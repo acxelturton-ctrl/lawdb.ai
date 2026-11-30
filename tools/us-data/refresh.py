@@ -70,6 +70,7 @@ def cmd_export(a):
     import random
     sts = ','.join("'" + s + "'" for s in a.states.split())
     only = ' AND ' + STALE if a.stale else ''   # --stale: only firms whose description still has the old wording
+    if a.live: only += " AND status = 'live'"   # --live: only the firms listed now (a hidden pass covers the rest)
     if a.hidden: only += " AND status = 'hidden'"   # --hidden: only firms not listed now (they are listed if they meet the bar today)
     rows = d1(f"SELECT slug, name, city, state, status, about, hours, data FROM firms WHERE state IN ({sts}){only} ORDER BY slug", json_out=True)[0]['results']
     if a.limit: random.Random(1).shuffle(rows); rows = rows[:a.limit]
@@ -185,7 +186,7 @@ def cmd_load(a):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
-    e = sub.add_parser('export'); e.add_argument('--states', required=True); e.add_argument('--limit', type=int, default=0); e.add_argument('--stale', action='store_true'); e.add_argument('--hidden', action='store_true')
+    e = sub.add_parser('export'); e.add_argument('--states', required=True); e.add_argument('--limit', type=int, default=0); e.add_argument('--stale', action='store_true'); e.add_argument('--hidden', action='store_true'); e.add_argument('--live', action='store_true')
     sub.add_parser('build'); sub.add_parser('load')
     au = sub.add_parser('audit'); au.add_argument('--hide', action='store_true')
     a = ap.parse_args(); {'export': cmd_export, 'build': cmd_build, 'load': cmd_load, 'audit': cmd_audit}[a.cmd](a)
