@@ -92,7 +92,10 @@
       // phones show the avatar next to the menu button; the menu button stays for the rest of the site
     }
 
-    // bottom tab bar on phones
+    // The bottom tab bar on phones (Home, Find, Following, Feed, Me) is switched off: it crowded the AI button and the back-to-top arrow. The avatar in the header
+    // opens the member menu (Your feed, My network ...) instead. Set TAB_BAR to true to bring the bar back.
+    var TAB_BAR = false;
+    if (TAB_BAR) {
     var bar = document.createElement('nav'); bar.className = 'lw-tabbar'; bar.setAttribute('aria-label', 'Member navigation');
     var tabs = [['home', 'Home', '/'], ['find', 'Find', '/find-lawyers'], ['network', 'Following', '/account/#network'], ['feed', 'Feed', '/account/#feed']];
     bar.innerHTML = tabs.map(function (t) { return '<a href="' + t[2] + '" data-t="' + t[0] + '">' + (ICON[t[0]] || ICON.users) + t[1] + '</a>'; }).join('') +
@@ -107,6 +110,7 @@
       all('[data-t]', bar).forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-t') === on); });
     };
     mark(); window.addEventListener('hashchange', mark);
+    }
     window.lawdbOpenPanel = open;
     dots();
   }
