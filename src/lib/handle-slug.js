@@ -30,7 +30,12 @@ function stripEnds(handle, cityN) {
   let s = handle;
   for (let again = true; again;) {
     again = false;
-    for (const l of HANDLE_LEGAL) if (s.endsWith(l) && s.length - l.length >= 4) { s = s.slice(0, -l.length); again = true; break; }
+    for (const l of HANDLE_LEGAL) {
+      if (!s.endsWith(l) || s.length - l.length < 4) continue;
+      // "...group" + "llc" must not lose the p of "group" to "pllc"
+      const cut = l === 'pllc' && /(?:grou|cor)pllc$/.test(s) ? 3 : l.length;
+      s = s.slice(0, -cut); again = true; break;
+    }
     if (cityN.length >= 4 && s.endsWith(cityN) && s.length - cityN.length >= 4) { s = s.slice(0, -cityN.length); again = true; }
   }
   return s;

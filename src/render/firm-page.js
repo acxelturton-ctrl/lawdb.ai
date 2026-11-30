@@ -4,7 +4,7 @@ import { cleanDetails } from '../lib/details.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
 import { renderFirmArticles, renderFirmArticlesPage } from './blog-cards.js';
-import { tabNavHtml, tabMeta, tabPath, lawyersBodyHtml, TABNAV_CSS } from './firm-tabs.js';
+import { tabNavHtml, tabMeta, tabPath, lawyersBodyHtml, PHOTO, TABNAV_CSS } from './firm-tabs.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
 import { CITY_HUBS } from './city-hubs.generated.js';
 import { PRACTICE } from '../lib/practice.js';
@@ -411,6 +411,17 @@ function stickyBar(f) {
 const MEMBER_RATINGS = false;
 const RATINGS_SLOT = MEMBER_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '';
 
+// The lawyers with an approved photo, as a row of cards on the main profile page (the whole list is on the Lawyers tab).
+const STRIP_CSS = '<style>.lp-strip{margin:22px 0}.lp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.lp-head h2{font-size:18px;margin:0}.lp-all{font:600 14px Inter,sans-serif;color:#8a6a1f;text-decoration:none}.lp-all:hover{text-decoration:underline}.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;list-style:none;margin:0;padding:0}.lp-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.3}.lp-card img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#f3ecd8;display:block;margin-bottom:6px}.lp-card b{font-weight:700}.lp-card span.lp-t{color:#5f5f5f;font-size:13px}</style>';
+const LAWYER_STRIP_MAX = 6;
+function lawyersStripHtml(f, lawyers, tabs) {
+  const withPhoto = lawyers.filter((l) => l.photo);
+  if (!withPhoto.length) return '';
+  const all = tabs.includes('lawyers') ? `<a class="lp-all" href="${esc(tabPath(f.slug, 'lawyers'))}">See all ${lawyers.length} lawyer${lawyers.length === 1 ? '' : 's'} &rarr;</a>` : '';
+  const cards = withPhoto.slice(0, LAWYER_STRIP_MAX).map((l) => `<li class="lp-card">${PHOTO(l, f, 88)}<b>${esc(l.name)}</b>${l.title ? `<span class="lp-t">${esc(l.title)}</span>` : ''}</li>`).join('');
+  return `\n    <section class="lp-strip" aria-label="Lawyers at ${esc(f.name)}"><div class="lp-head"><h2>Lawyers at ${esc(f.name)}</h2>${all}</div><ul class="lp-grid">${cards}</ul></section>${STRIP_CSS}`;
+}
+
 export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [] }) {
   const prov = STATES[f.state] || f.state;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
@@ -501,7 +512,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });
 
   // The Overview is the whole profile; a tab page is its own content, then the contact form.
-  const overviewBody = aboutHtml + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
+  const overviewBody = aboutHtml + lawyersStripHtml(f, lawyers, tabs) + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
   const tabBody = tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
 
   const page = [
