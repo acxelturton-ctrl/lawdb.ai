@@ -214,6 +214,10 @@
       nudge = el('div', 'aic-nudge'); nudge.appendChild(el('span', null, t('nudge')));
       var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', t('dismiss')); x.addEventListener('click', function (e) { e.stopPropagation(); nudge.remove(); nudge = null; try { sessionStorage.setItem(NUDGE, '1'); } catch (er) {} });
       nudge.appendChild(x); nudge.addEventListener('click', open); document.body.appendChild(nudge);
-    }, 7000);
+      // it appears 5 seconds after the page opens and fades away by itself 10 seconds later; once it has been shown it does not come back this visit
+      try { sessionStorage.setItem(NUDGE, '1'); } catch (er) {}
+      var shown = nudge;
+      setTimeout(function () { if (nudge !== shown) return; shown.classList.add('out'); setTimeout(function () { if (nudge === shown) { shown.remove(); nudge = null; } }, 450); }, 10000);
+    }, 5000);
   }
 })();
