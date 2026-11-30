@@ -71,6 +71,8 @@ body.aic-ready .to-top{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
   body.pg-firm.aic-ready .to-top{ bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
 }
 .aic-nudge{ position:fixed; right:92px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:min(240px,calc(100vw - 112px)); background:#fff; border:1px solid #e6d4a4; border-radius:16px 16px 16px 6px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; }
+.aic-nudge.out{ animation:aicOut .4s ease both; pointer-events:none; }
+@keyframes aicOut{ from{ opacity:1; transform:none; } to{ opacity:0; transform:translateY(8px); } }
 .aic-nudge button{ flex:none; width:24px; height:24px; border:0; border-radius:50%; background:rgba(42,42,42,.08); color:#2a2a2a; font:400 16px/1 Inter,sans-serif; cursor:pointer; }
 /* the button and the bubble sit side by side on one row, and the back-to-top arrow stacks above the button, so nothing overlaps */
 @media (max-width:760px){ body.pg-firm .aic-nudge{ bottom:calc(86px + env(safe-area-inset-bottom,0px)); } }
