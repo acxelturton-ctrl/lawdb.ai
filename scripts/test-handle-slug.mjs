@@ -44,6 +44,10 @@ assert.equal(domainLabel('smith-law.com'), 'smithlaw');
 // too short or too long is not a handle
 assert.equal(h({ name: 'Xi Law', city: 'Austin', website: 'https://xi.com' }), 'xi-law');
 
+// "group" + "llc" keeps its p (it once became "...grou")
+assert.equal(h({ name: 'Ziegler Law Group LLC', city: 'Austin', website: 'https://zieglerlawgroupllc.com' }), 'zieglerlawgroup');
+assert.equal(h({ name: 'Smith PLLC', city: 'Austin', website: 'https://smithpllc.com' }), 'smith', 'a real PLLC is still cut');
+
 // clashes: plain handle, then the state, then a number
 const taken = new Set(['smithlaw', 'smithlaw-tx']);
 const free = async (s) => !taken.has(s);

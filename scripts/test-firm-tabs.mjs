@@ -46,6 +46,12 @@ assert.match(ar, /Post 3/);
 // --- the Overview keeps its address and gains only the tab bar
 const ov = renderFirmPage({ firm, tabs, posts: [post(1)] });
 assert.match(ov, /rel="canonical" href="https:\/\/lawdb\.ai\/test-law"/);
+{ const withPhotos = renderFirmPage({ firm, tab: 'overview', tabs: ['overview', 'lawyers'], lawyers: [{ name: 'Jane Roe', title: 'Partner', photo: '/img/' + 'a'.repeat(24) }, { name: 'John Doe', title: '', photo: '/img/' + 'b'.repeat(24) }] });
+  assert.match(withPhotos, /<section class="lp-strip"/, 'lawyers with approved photos show on the main profile page');
+  assert.equal((withPhotos.match(/<li class="lp-card">/g) || []).length, 2); assert.match(withPhotos, /href="\/test-law\/lawyers">See all 2 lawyers/);
+  assert.ok(!ov.includes('lp-strip'), 'no photos, no strip');
+  const noPhoto = renderFirmPage({ firm, tab: 'overview', tabs: ['overview', 'lawyers'], lawyers: [{ name: 'Jane Roe', title: 'Partner', photo: '' }] });
+  assert.ok(!noPhoto.includes('lp-strip'), 'a lawyer without an approved photo is not shown on the main page'); }
 assert.ok(!ov.includes('data-slot="rate"') && !ov.includes('Rate this firm on LawDB') && !ov.includes('data-lawdb-rating'), 'LawDB member ratings are switched off on every profile page');
 assert.match(ov, /<meta name="lawdb-firm" content="test-law">/, 'the page tells the page-view script which firm it is');
 assert.match(ov, /<title>Test Law \| Miami, FL Lawyers \| LawDB<\/title>/);
