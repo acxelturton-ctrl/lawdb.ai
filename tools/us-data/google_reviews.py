@@ -154,8 +154,27 @@ def run_backfill(a):
         print('loaded')
 
 
+def diagnose():
+    """Asks Google about the key through three doors and prints its plain answers (never the key). Run from the workflow with diagnose = yes."""
+    import urllib.error, urllib.parse
+    if not KEY: print('NO KEY in GOOGLE_PLACES_API_KEY'); return
+    print(f'key present: {len(KEY)} characters, starts with "{KEY[:4]}", has spaces/newlines: {any(c.isspace() for c in KEY)}')
+    def show(label, req):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r: body = r.read().decode()
+            print(f'[{label}] HTTP {r.status}:', body[:500].replace(KEY, '***'))
+        except urllib.error.HTTPError as e:
+            print(f'[{label}] HTTP {e.code}:', e.read().decode()[:700].replace(KEY, '***'))
+        except Exception as e: print(f'[{label}] failed:', repr(e)[:200])
+    body = json.dumps({'textQuery': 'Smith Law Miami FL'}).encode()
+    show('Places API (New) text search', urllib.request.Request(URL, data=body, headers={'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'places.id,places.displayName'}))
+    show('Places API (legacy) find place', urllib.request.Request('https://maps.googleapis.com/maps/api/place/findplacefromtext/json?' + urllib.parse.urlencode({'input': 'Smith Law Miami FL', 'inputtype': 'textquery', 'fields': 'place_id', 'key': KEY})))
+    show('Geocoding API', urllib.request.Request('https://maps.googleapis.com/maps/api/geocode/json?' + urllib.parse.urlencode({'address': 'Miami FL', 'key': KEY})))
+
+
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == 'backfill':
+    if len(sys.argv) > 1 and sys.argv[1] == 'diagnose': diagnose()
+    elif len(sys.argv) > 1 and sys.argv[1] == 'backfill':
         ap = argparse.ArgumentParser(); ap.add_argument('cmd'); ap.add_argument('--states', default=''); ap.add_argument('--stale-days', type=int, default=25)
         ap.add_argument('--limit', type=int, default=0); ap.add_argument('--load', action='store_true')
         run_backfill(ap.parse_args())
