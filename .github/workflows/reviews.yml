@@ -17,6 +17,9 @@ on:
       load:
         description: 'yes = save the reviews in the live database'
         default: 'yes'
+      diagnose:
+        description: 'yes = only ask Google about the key and print its answers (no firms are fetched)'
+        default: 'no'
 
 concurrency:
   group: reviews
@@ -45,6 +48,7 @@ jobs:
           set -e
           if [ -z "$GOOGLE_PLACES_API_KEY" ]; then echo "::error::The repository secret GOOGLE_PLACES_API_KEY is missing (Settings -> Secrets and variables -> Actions)."; exit 1; fi
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::CLOUDFLARE_API_TOKEN secret is missing"; exit 1; fi
+          if [ "${{ inputs.diagnose }}" = "yes" ]; then python3 tools/us-data/google_reviews.py diagnose; exit 0; fi
           FLAGS=""
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.load }}" = "yes" ]; then FLAGS="--load"; fi
           LIMIT="${{ inputs.limit }}"; if [ -n "$LIMIT" ] && [ "$LIMIT" != "0" ]; then FLAGS="$FLAGS --limit $LIMIT"; fi
