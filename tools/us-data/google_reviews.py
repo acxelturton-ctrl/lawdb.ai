@@ -91,11 +91,22 @@ def search(name, city, st, lat=None, lng=None):
     with urllib.request.urlopen(req, timeout=30) as r: return json.load(r).get('places', [])
 
 
+_SEEN_ERRORS = set()
+
+
 def reviews_for(name, city, st, domain, phone, lat=None, lng=None):
     """-> the reviews package (items may be empty when the place or enough good reviews were not found); None when the request failed"""
     try: places = search(name, city, st, lat, lng)
     except Exception as e:
-        print('  places request failed:', repr(e)[:160], flush=True); return None
+        # Google says WHY in the body of the error (billing off, API not enabled, key restricted ...): print it, once per distinct reason, never the key.
+        why = ''
+        try:
+            j = json.loads(e.read().decode()); err = j.get('error', {}); det = (err.get('details') or [{}])[0]
+            why = f"{err.get('status', '')}: {err.get('message', '')[:300]} [{det.get('reason', '')}]"
+        except Exception: pass
+        if why not in _SEEN_ERRORS:
+            _SEEN_ERRORS.add(why); print('  places request failed:', repr(e)[:120], '|', why or 'no detail', flush=True)
+        return None
     for pl in places:
         if is_match(pl, domain, digits10(phone)): return package(pl, pick_reviews(pl.get('reviews')))
     return package({}, [])
