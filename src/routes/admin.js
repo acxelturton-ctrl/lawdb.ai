@@ -1,3 +1,4 @@
+import { mailBroken } from '../lib/mail-health.js';
 import { emailMatch } from '../lib/email-match.js';
 import { inUS } from '../lib/us.js';
 import { json, readJson, clampInt, NO_STORE, HttpError } from '../lib/http.js';
@@ -60,6 +61,7 @@ export async function stats({ request, env }) {
     trials: await trialFunnel(env),
     verifications: await pendingRequests(env),
     mailFailures24h: mailFail.results[0].n,
+    mailBroken: await mailBroken(env),
     lastBackupAt: backup.results[0].last,
     openReports: reports.results[0].n,
     paymentsToReview: payReview.results[0].n,
