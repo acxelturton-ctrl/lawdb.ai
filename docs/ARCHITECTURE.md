@@ -91,3 +91,9 @@ Because a handle sits right under the site's own pages, `src/lib/reserved-paths.
 
 ## Email health check
 `src/lib/mail-health.js`, run first by the hourly cron (`src/lib/hourly.js`). It asks Brevo (no email is sent) whether `BREVO_API_KEY` is accepted and whether `MAIL_FROM_EMAIL` is a verified sender or on an authenticated domain. A failure is logged as `mail.health_failed` every hour it lasts; the first good check after it logs `mail.health_ok`. While the latest check failed, the admin Overview shows a red "Email is not working" banner (`mailBroken` in `src/routes/admin.js`, shown in `admin/admin.js`). Added after the key was missing for over a week without anyone noticing, because an email problem can only be reported by email. Test: `scripts/test-mail-health.mjs`.
+
+## State, city and practice pages
+
+`/florida`, `/florida/miami`, `/florida/family-lawyers` and `/florida/miami/family-lawyers` are drawn from the database (`src/lib/hubs.js`, `src/render/hub-page.js`, `src/routes/hub-page.js`), so a new firm or state needs no new files. The worker sends any address that parses as one of those (`parseHubPath`) to the page; a city or practice with no firms is a 404. Cities are matched on a slug where "St.", "St" and "Saint" are one city.
+
+A page with fewer than `MIN_INDEXABLE` (3) firms loads but carries `noindex,follow` and stays out of `/sitemap-hubs.xml`, so thin pages are never offered to search engines. A firm's breadcrumb links to its state and city pages. `scripts/test-hubs.mjs` (part of `npm run check`) covers parsing, text, the noindex rule, the sitemap and the 404s.

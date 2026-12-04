@@ -6,7 +6,7 @@ import * as C from './firm-chunks.generated.js';
 import { renderFirmArticles, renderFirmArticlesPage } from './blog-cards.js';
 import { tabNavHtml, tabMeta, tabPath, lawyersBodyHtml, PHOTO, TABNAV_CSS } from './firm-tabs.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
-import { CITY_HUBS } from './city-hubs.generated.js';
+import { citySlug } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
 
 import { STATES, STATE_SLUG, STATE_TZ as TZ } from '../lib/us.js';
@@ -350,7 +350,6 @@ function locationHtml(f, { mapsSearch, dir, withMap }) {
 }
 
 // ---- the page frame, as on MSPdatabase: a breadcrumb above the card, and a "firms you may like" column beside the page on a wide screen ----
-const citySlug = (c) => String(c).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // +14168268610 -> (416) 826-8610 for display; the tel: link keeps the stored number. Anything that is not a plain North American number is shown as stored.
 const showPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); const m = d.length === 11 && d[0] === '1' ? d.slice(1) : d; return m.length === 10 ? `(${m.slice(0, 3)}) ${m.slice(3, 6)}-${m.slice(6)}` : String(p || ''); };
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -369,8 +368,8 @@ function breadcrumb(f, prov) {
   return '<nav class="pf-crumb" aria-label="Breadcrumb">' +
     `<a class="pf-crumb-home" href="/" aria-label="LawDB home"><img src="/images/logo-icon.png" alt="" width="20" height="20"></a>${sep}` +
     `<a href="/find-lawyers">United States</a>${sep}` +
-    (ps ? `<a href="/${ps}/">${esc(prov)}</a>` : `<span>${esc(prov)}</span>`) + sep +
-    (ps && CITY_HUBS.has(`${ps}/${cs}`) ? `<a href="/${ps}/${cs}/">${esc(f.city)}</a>` : `<span>${esc(f.city)}</span>`) +
+    (ps ? `<a href="/${ps}">${esc(prov)}</a>` : `<span>${esc(prov)}</span>`) + sep +
+    (ps && cs ? `<a href="/${ps}/${cs}">${esc(f.city)}</a>` : `<span>${esc(f.city)}</span>`) +
     '</nav>';
 }
 
@@ -444,7 +443,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
 
   // The same trail as the visible breadcrumb (United States, state, city when it has a page, the firm), so search engines can show it under the result.
   const ps = STATE_SLUG[f.state], cs = citySlug(f.city);
-  const trail = [['LawDB', `${origin}/`], ['United States', `${origin}/find-lawyers`], ...(ps ? [[prov, `${origin}/${ps}/`]] : []), ...(ps && CITY_HUBS.has(`${ps}/${cs}`) ? [[f.city, `${origin}/${ps}/${cs}/`]] : []), [f.name, baseUrl], ...(isTab ? [[tm.crumb, url]] : [])];
+  const trail = [['LawDB', `${origin}/`], ['United States', `${origin}/find-lawyers`], ...(ps ? [[prov, `${origin}/${ps}`]] : []), ...(ps && cs ? [[f.city, `${origin}/${ps}/${cs}`]] : []), [f.name, baseUrl], ...(isTab ? [[tm.crumb, url]] : [])];
   const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) };
   // No aggregateRating here on purpose: the rating on the page is Google's, collected on Google, and Google's structured data rules say ratings that are
   // marked up must come from the site itself (a business's own reviews of itself are not eligible either). The visible Google rating stays, named as Google's.
