@@ -67,20 +67,24 @@ export const TABNAV_CSS = `<style>
 export const initials = (name) => String(name).replace(/^(?:Me|Mr\.?|Ms\.?|Mrs\.?|Dr\.?)\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 // Page-level facts for a tab: title, description, heading text. Plain text; the caller escapes it.
+// Search results show about 60 characters of a title and 155 of a description, so a long firm name drops the town, then the site name, from the title,
+// and a description is cut at the last whole word.
+const fitTitle = (head, where) => [`${head} | ${where} | LawDB`, `${head} | ${where}`, `${head} | LawDB`].find((t) => t.length <= 62) || `${head} | LawDB`;
+const fitDesc = (text, max = 158) => (text.length <= max ? text : text.slice(0, max + 1).replace(/\s+\S*$/, '').replace(/[,;:(\s]+$/, '') + '.');
 export function tabMeta(f, tab, { lawyers = [], postCount = 0 } = {}) {
   const where = `${f.city}, ${f.state}`;
   if (tab === 'lawyers') {
     const n = lawyers.length;
     return {
-      title: `Lawyers at ${f.name} | ${where} | LawDB`,
-      description: `Meet the ${n} lawyers ${f.name} names on its website, with their titles. ${f.name} is a law firm in ${where}.`.slice(0, 300),
+      title: fitTitle(`Lawyers at ${f.name}`, where),
+      description: fitDesc(`Meet the ${n} lawyers at ${f.name} (${where}), with their titles as listed on the firm's website.`),
       crumb: 'Lawyers',
     };
   }
   if (tab === 'articles') {
     return {
-      title: `Articles by ${f.name} | ${where} | LawDB`,
-      description: `Recent articles from the ${f.name} blog (${where}): headlines and short excerpts, with links to the full articles on the firm's website.`.slice(0, 300),
+      title: fitTitle(`Articles by ${f.name}`, where),
+      description: fitDesc(`Recent articles from ${f.name} (${where}): headlines and excerpts, with links to the full articles on the firm's website.`),
       crumb: 'Articles',
     };
   }

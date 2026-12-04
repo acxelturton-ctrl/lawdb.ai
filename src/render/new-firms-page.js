@@ -58,7 +58,8 @@ export function renderNewFirmsPage({ firms }) {
     '<title>New listed firms | LawDB.ai</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ai/new-firms">',
-    '<meta property="og:title" content="New listed firms | LawDB.ai"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ai/new-firms">' + `<meta property="og:description" content="${esc(desc)}">`,
+    '<meta property="og:title" content="New listed firms | LawDB.ai"><meta property="og:type" content="website"><meta property="og:url" content="https://lawdb.ai/new-firms">' + `<meta property="og:description" content="${esc(desc)}">` + '<meta property="og:image" content="https://lawdb.ai/images/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="LawDB.ai"><meta name="twitter:card" content="summary_large_image">',
+    '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'New listed firms', url: 'https://lawdb.ai/new-firms', description: desc, isPartOf: { '@type': 'WebSite', name: 'LawDB.ai', url: 'https://lawdb.ai/' } }).replace(/</g, '\\u003c') + '</script>',
     C.STYLE + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
     '<body>\n  ' + C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, ''),
     '  <header class="nf-band"><p class="nf-eyebrow">Newest on LawDB</p><h1>New listed firms</h1>' +
