@@ -127,7 +127,7 @@ const EXTRA_CSS = `<style>
 
 function pageHtml([id, t]) {
   const url = `${SITE}/${t.slug}`;
-  const title = `${t.h1} | LawDB.ai`;
+  const title = `${t.h1} | LawDB.ai`.length > 62 ? `${t.name} Lawyers | LawDB.ai` : `${t.h1} | LawDB.ai`; // long titles are cut in search results
   const pages = pagesFor(t.slug);
   const crumbName = `${t.name} Lawyers`;
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
