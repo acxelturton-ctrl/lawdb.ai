@@ -105,6 +105,7 @@ async function viewOverview() {
     backupBtn.disabled = false;
   } }, 'Back up now');
   return h('div', null, h('h1', null, 'Overview'),
+    s.mailBroken && note('msg-err', `Email is not working: ${s.mailBroken.error || 'the last check failed'} (checked ${s.mailBroken.at} UTC). No sign-in links, approvals or inquiry emails are going out until this is fixed.`),
     s.mailFailures24h > 0 && note('msg-err', `${s.mailFailures24h} email${s.mailFailures24h === 1 ? '' : 's'} failed to send in the last 24 hours. Owners may not be getting sign-in links. Check the Activity tab and your Brevo account.`),
     s.paymentsToReview > 0 && h('div', { class: 'msg-err' }, `${s.paymentsToReview} Featured payment${s.paymentsToReview === 1 ? '' : 's'} need${s.paymentsToReview === 1 ? 's' : ''} your review. `, h('a', { href: '#payments' }, 'Open Payments')),
     s.openReports > 0 && h('div', { class: 'msg-err' }, `${s.openReports} listing report${s.openReports === 1 ? '' : 's'} waiting. `, h('a', { href: '#leads' }, 'Open Leads')),
