@@ -12,6 +12,20 @@ const mount = (...nodes) => app.replaceChildren(...nodes);
 let user = null;
 let memberships = [];
 
+// The firm-name box on List Your Firm sends people here with ?q=<name>. The name is kept (it survives the sign-up, even through the confirmation email) and fills the search on the
+// "Add or claim a firm" screen, so a person who typed their firm's name once never has to type it again. It is kept for a day, and used once.
+const FIND_KEY = 'lawdb_find';
+(function keepFind() {
+  const u = new URL(location.href);
+  if (!u.searchParams.has('q')) return;
+  const q = (u.searchParams.get('q') || '').trim().slice(0, 120);
+  u.searchParams.delete('q');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+  if (q.length >= 2) { try { localStorage.setItem(FIND_KEY, JSON.stringify({ q, t: Date.now() })); } catch (e) { /* not remembered */ } }
+})();
+const peekFind = () => { try { const v = JSON.parse(localStorage.getItem(FIND_KEY) || 'null'); return v && typeof v.q === 'string' && Date.now() - v.t < 864e5 ? v.q : ''; } catch (e) { return ''; } };
+const dropFind = () => { try { localStorage.removeItem(FIND_KEY); } catch (e) { /* nothing to drop */ } };
+
 // ---------------------------------------------------------------- sign in / create account
 const ICONS = {
   google: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#8c8c8c" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#c9a050" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>`,
@@ -340,6 +354,8 @@ function viewFind(slug) {
   }
 
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(find, 250); });
+  const typedBefore = slug ? '' : peekFind(); // the name typed on List Your Firm
+  if (typedBefore) { dropFind(); search.value = typedBefore; find(); }
   if (slug) { // opened from a firm page's "Claim this listing"
     api('GET', '/api/account/search?slug=' + encodeURIComponent(slug)).then(({ firms }) => { if (firms[0]) claimForm(firms[0]); }).catch(() => {});
   }
@@ -805,6 +821,10 @@ async function loadMe() {
 let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq; // a slower, older render must never overwrite a newer one
+  if (user && !location.hash && peekFind()) { // came from the firm-name box on List Your Firm: straight to the search, with no questions first (the claim form asks for their name and role)
+    if (!user.onboarded) { try { Object.assign(user, (await api('PATCH', '/api/account/profile', { complete: true })).profile); } catch (e) { /* the welcome questions are the fallback */ } }
+    if (user.onboarded) { location.hash = '#find'; return; } // the hash change draws the search
+  }
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg, sub] = location.hash.slice(1).split('/');
