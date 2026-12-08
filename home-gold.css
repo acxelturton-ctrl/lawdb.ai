@@ -1,28 +1,16 @@
 /* LawDB homepage, white-gold theme: light gold instead of navy. Loaded after the page's own styles. */
-:root{ --wg1:#fffaf0; --wg2:#fbf3dc; --wg3:#f6ebc9; --wg4:#efdca0; --wg-line:#e6d4a4; --wg-deep:#8a6a1f; }
+:root{ --wg1:#fff; --wg2:#fff; --wg3:#fff; --wg4:#fff; --wg-line:#e6d4a4; --wg-deep:#8a6a1f; }
 
-/* hero */
-body .hero5{ color:#2a2a2a; background:linear-gradient(180deg,var(--wg1) 0%,var(--wg2) 55%,var(--wg4) 100%); padding-top:232px; }
-body .hero5::before{ display:none; }
-/* the skyline photo: a banner that fades into the gold on phones and tablets (only the bottom quarter fades), the right three quarters of the hero on wide screens (a short fade on its left edge) */
-body .h5-photo{ inset:0 0 auto 0; width:100%; height:244px; left:0; object-position:27% 28%; -webkit-mask-image:linear-gradient(180deg,#000 0,#000 74%,transparent 100%); mask-image:linear-gradient(180deg,#000 0,#000 74%,transparent 100%); }
-@media(min-width:900px){ body .hero5{ padding-top:76px; } body .h5-photo{ height:300px; } }
-@media(min-width:1100px){
-  body .hero5{ background:linear-gradient(90deg,var(--wg1) 0%,var(--wg2) 45%,var(--wg4) 100%); }
-  body .h5-photo{ inset:0 0 0 auto; left:auto; width:76%; height:100%; object-position:38% 30%; -webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 10%,#000 40%); mask-image:linear-gradient(90deg,transparent 0,transparent 10%,#000 40%); }
+/* hero: the same on every screen, charcoal with the skyline behind the words and white type, as on lawdb.ca.
+   Phones and tablets: the photo is a band at the top that runs down behind the eyebrow and the headline and fades into the charcoal under them. Wide screens (below) put it behind everything. */
+@media(max-width:899px){
+  body .hero5{ --h5-band:clamp(300px,92vw,500px); padding-top:calc(var(--h5-band) - 150px); }
+  body .h5-bg{ bottom:auto; height:var(--h5-band); -webkit-mask-image:linear-gradient(180deg,#2a2a2a 0,#2a2a2a 50%,rgba(42,42,42,.55) 78%,transparent 100%); mask-image:linear-gradient(180deg,#2a2a2a 0,#2a2a2a 50%,rgba(42,42,42,.55) 78%,transparent 100%); }
+  body .h5-photo{ object-position:50% 20%; }
+  body .hero5::before{ bottom:auto; height:var(--h5-band); background:linear-gradient(180deg,rgba(42,42,42,.35) 0%,rgba(42,42,42,0) 24%,rgba(42,42,42,0) 46%,rgba(42,42,42,.55) 76%,rgba(42,42,42,.92) 100%); }
+  body .h5-eyebrow, body .hero5 h1, body .h5-sub{ text-shadow:0 1px 14px rgba(42,42,42,.7); }
+  body .h5-eyebrow{ color:#e2bd6a; }
 }
-body .h5-eyebrow{ color:var(--wg-deep); }
-body .hero5 h1{ color:#2a2a2a; }
-body .hero5 h1 em{ color:#a9812f; }
-body .h5-sub{ color:#555555; }
-body .hero5 .ls-field{ border:1px solid var(--wg-line); box-shadow:0 14px 30px -18px rgba(138,106,31,.6); }
-body .hero5 .ls-field:focus-within{ box-shadow:0 14px 30px -18px rgba(138,106,31,.6),0 0 0 2px #c9a050,0 0 0 7px rgba(201,160,80,.25); }
-body .h5-filter{ color:#a9812f; }
-body .h5-go{ background:#2a2a2a; color:#fff; box-shadow:0 16px 28px -16px rgba(42,42,42,.85); }
-body .h5-go:hover{ background:#444444; }
-body .h5-formula{ background:rgba(255,255,255,.62); border:1px solid rgba(42,42,42,.14); }
-body .h5-formula strong{ color:#2a2a2a; } body .h5-formula small{ color:#5f5f5f; } body .h5-formula i{ color:#8c8c8c; }
-body .h5-formula .h5-sep{ background:rgba(42,42,42,.14); }
 
 /* desktop: the photo fills the whole hero, so it shows behind the headline too. The only tint is a light dark wash on the left for the white headline. */
 @media(min-width:900px){

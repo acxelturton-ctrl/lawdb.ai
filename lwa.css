@@ -1,5 +1,5 @@
 /* LawDB animation blocks. Everything is scoped under .lwa so it cannot touch other page styles. */
-.lwa{--c:#2a2a2a;--c2:#3a3a3a;--g:#c9a050;--gd:#e2bd6a;--cr:#fffdf8;--ln:#ece6d3;--sf:#5f5f5f;--dk:#2a2a2a;--dkln:#3a3a3a;--mu:#8c8c8c;
+.lwa{--c:#2a2a2a;--c2:#3a3a3a;--g:#c9a050;--gd:#e2bd6a;--cr:#fff;--ln:#e8e8e8;--sf:#5f5f5f;--dk:#2a2a2a;--dkln:#3a3a3a;--mu:#8c8c8c;
  font-family:'Inter',system-ui,sans-serif;color:var(--c);display:grid;gap:14px;max-width:820px;margin-inline:auto;text-align:left}
 .lwa *{box-sizing:border-box}
 .lwa-stage{position:relative;width:100%;aspect-ratio:16/11;border-radius:14px;overflow:hidden;border:1px solid var(--ln);container-type:inline-size;background:var(--cr)}
@@ -48,7 +48,7 @@
 .lwa--search [data-s="2"] .lwa-row,.lwa--search [data-s="3"] .lwa-row,.lwa--search [data-s="4"] .lwa-row{opacity:1;transform:translateX(0) translateY(calc(var(--i)*11.4cqw))}
 .lwa--search [data-s="2"] .lwa-cnt,.lwa--search [data-s="3"] .lwa-cnt,.lwa--search [data-s="4"] .lwa-cnt{opacity:1}
 .lwa--search [data-s="2"] .lwa-row{transition-delay:calc(var(--i)*.14s)}
-.lwa--search [data-s="3"] .lwa-you,.lwa--search [data-s="4"] .lwa-you{--i:0;border-color:var(--g);background:#f4ecd8;box-shadow:0 1.4cqw 3.6cqw rgba(226,189,106,0.22);z-index:2}
+.lwa--search [data-s="3"] .lwa-you,.lwa--search [data-s="4"] .lwa-you{--i:0;border-color:var(--g);background:#fff;box-shadow:0 1.4cqw 3.6cqw rgba(226,189,106,0.22);z-index:2}
 .lwa--search [data-s="3"] .lwa-r1,.lwa--search [data-s="4"] .lwa-r1{--i:1}
 .lwa--search [data-s="3"] .lwa-r2,.lwa--search [data-s="4"] .lwa-r2{--i:2}
 .lwa--search [data-s="3"] .lwa-r3,.lwa--search [data-s="4"] .lwa-r3{--i:3}
@@ -122,7 +122,7 @@
 .lwa--list .lwa-send{margin-top:1.6cqw;display:inline-flex;height:5cqw;align-items:center;padding:0 2.6cqw;border-radius:999px;background:var(--c);color:#fff;font:600 1.9cqw 'Inter',sans-serif}
 .lwa--list .lwa-arrow{position:absolute;left:46cqw;top:28cqw;font:700 6cqw 'Inter',sans-serif;color:var(--g);opacity:0;transform:translateX(-3cqw);transition:.6s .2s}
 .lwa--list .lwa-prof{position:absolute;right:5cqw;top:16cqw;width:38cqw;background:#fff;border:1px solid var(--ln);border-radius:1.6cqw;padding:2.6cqw;opacity:0;transform:translateY(4cqw);transition:.7s .2s cubic-bezier(.3,.9,.3,1),border-color .6s,box-shadow .6s}
-.lwa--list .lwa-sk{height:2cqw;border-radius:1cqw;background:linear-gradient(90deg,var(--ln) 25%,#f4ecd8 50%,var(--ln) 75%);background-size:200% 100%;animation:lwash2 1.2s linear infinite;margin-top:1.6cqw}
+.lwa--list .lwa-sk{height:2cqw;border-radius:1cqw;background:linear-gradient(90deg,var(--ln) 25%,#ffffff 50%,var(--ln) 75%);background-size:200% 100%;animation:lwash2 1.2s linear infinite;margin-top:1.6cqw}
 @keyframes lwash2{to{background-position:-200% 0}}
 .lwa--list .lwa-real{display:none}
 .lwa--list .lwa-real .lwa-nm{font-size:3cqw}

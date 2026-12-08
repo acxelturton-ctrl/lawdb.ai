@@ -16,11 +16,11 @@ const ICON = {
 const ORDER = ['linkedin', 'x', 'facebook', 'instagram', 'youtube'];
 const LABEL = Object.fromEntries(NETWORKS.map((n) => [n.key, n.label]));
 
-const CSS = '<style>.lw-prof{margin:18px 0 24px;max-width:440px;border:1px solid var(--line,#ece6d3);border-radius:10px;padding:14px 18px 16px;background:#fff}' +
+const CSS = '<style>.lw-prof{margin:18px 0 24px;max-width:440px;border:1px solid var(--line,#e8e8e8);border-radius:10px;padding:14px 18px 16px;background:#fff}' +
   '.lw-prof-h{margin:0 0 12px;font:500 15px/1.2 Inter,system-ui,sans-serif;color:var(--ink,#2a2a2a)}' +
   '.lw-prof-row{display:flex;justify-content:space-around;align-items:center;gap:12px}' +
   '.lw-prof-row a{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px}' +
-  '.lw-prof-row a:hover,.lw-prof-row a:focus-visible{background:#f7f1e0}' +
+  '.lw-prof-row a:hover,.lw-prof-row a:focus-visible{background:#f5f5f5}' +
   '.lw-prof-row svg{width:30px;height:30px}</style>';
 
 // The firm's profile addresses (only valid ones are shown, whatever is stored) as the box, or '' when it has none.

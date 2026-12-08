@@ -12,18 +12,18 @@ const CSS = `<style>
 .lp-wrap{max-width:860px;margin:0 auto;padding:22px 18px 40px}
 .lp-crumb{font-size:13px;color:#5f5f5f;margin:0 0 14px}.lp-crumb a{color:inherit}
 .lp-head{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:0 0 20px}
-.lp-head img,.lp-head .tl-av{width:140px;height:140px;border-radius:16px;object-fit:cover;background:#f3ecd8;display:flex;align-items:center;justify-content:center;font-size:38px}
+.lp-head img,.lp-head .tl-av{width:140px;height:140px;border-radius:16px;object-fit:cover;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:38px}
 .lp-head h1{margin:0 0 4px;font-size:30px;line-height:1.15}
 .lp-role{margin:0 0 12px;color:#5f5f5f}.lp-role a{color:inherit}
 .lp-tag{display:inline-block;margin:0 0 10px;padding:3px 12px;border-radius:999px;background:#b8892b;color:#fff;font-size:12px;font-weight:700}
 .lp-links{display:flex;flex-wrap:wrap;gap:8px}
-.lp-btn{display:inline-block;padding:9px 14px;border:1px solid #b8892b;border-radius:8px;background:#fff;color:#1a1a1a;text-decoration:none;font-weight:600;font-size:14px}.lp-btn:hover{background:#faf6ea}
+.lp-btn{display:inline-block;padding:9px 14px;border:1px solid #b8892b;border-radius:8px;background:#fff;color:#1a1a1a;text-decoration:none;font-weight:600;font-size:14px}.lp-btn:hover{background:#fff}
 .lp-soc{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
 .lp-p{margin:0 0 12px;line-height:1.65}
 .lp-areas{margin:22px 0 0}.lp-areas h2{margin:0 0 8px;font-size:18px}
 .lp-areas ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.lp-areas li{padding:6px 12px;border:1px solid #e3dcc7;border-radius:999px;font-size:14px;background:#faf6ea}
-.lp-firm{margin:22px 0 0;padding:14px 16px;border:1px solid #e3dcc7;border-radius:12px;background:#fff}
+.lp-areas li{padding:6px 12px;border:1px solid #e8e8e8;border-radius:999px;font-size:14px;background:#fff}
+.lp-firm{margin:22px 0 0;padding:14px 16px;border:1px solid #e8e8e8;border-radius:12px;background:#fff}
 </style>`;
 
 const abs = (html) => html.replace(/\b(href|src)="\.\.\//g, '$1="/');
