@@ -10,6 +10,7 @@ import { citySlug } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
 
 import { STATES, STATE_SLUG, STATE_TZ as TZ } from '../lib/us.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 export { STATES };
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -515,7 +516,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const tabBody = tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
 
   const page = [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${title}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<meta property="og:title" content="${ogTitle}">`,

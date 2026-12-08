@@ -6,6 +6,7 @@ import { BLOG_CSS, cardHtml, safePostUrl } from './blog-cards.js';
 import { STATES } from '../lib/us.js';
 import { ICON as SOCIAL_ICON } from './story-page.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 
 const CSS = `<style>
@@ -273,7 +274,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     mainEntity: { '@type': 'ItemList', itemListElement: shown.filter((p) => p.storyHref && p.indexable !== false).slice(0, 20).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `https://lawdb.ai${p.storyHref}`, name: p.title })) },
   };
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>LawDB News | Articles from US Law Firms | LawDB.ai</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ai/news">',

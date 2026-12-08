@@ -12,6 +12,7 @@ import { isReserved } from '../lib/reserved-paths.js';
 import { siblingsOf } from '../lib/locations.js';
 import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 const CACHE_GENERATION = 4; // 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
@@ -137,7 +138,7 @@ export async function firmPage({ request, env, ctx }) {
   }
   // No real description yet: keep the page out of Google (it stays reachable and its links still count) until there is one.
   const held = !isIndexable(row.about);
-  if (held) html = html.replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>');
+  if (held) html = html.replace(ADSENSE_HEAD + '\n', '').replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>'); // and no ad lines on a page kept out of search
   const managed = await managedBy(env, m[1]);
   const res = withFollow(new Response(html, {
     headers: {
