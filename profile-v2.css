@@ -1,5 +1,5 @@
 /* LawDB profile pages, second look: navy hero, gold accents, rounded cards (same language as /add-your-firm). Loaded after site.css. */
-body.pg-firm.pg-msp{ background:#fffdf8; }
+body.pg-firm.pg-msp{ background:#fff; }
 body.pg-firm.pg-msp .wrap.pf-wrap{ max-width:880px; padding:20px 16px 120px; }
 @keyframes pfIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
 body.pg-firm.pg-msp .pf-main > *{ animation:pfIn .55s cubic-bezier(.2,.7,.2,1) both; }
@@ -7,7 +7,7 @@ body.pg-firm.pg-msp .pf-main > *:nth-child(2){ animation-delay:.04s } body.pg-fi
 @media (prefers-reduced-motion:reduce){ body.pg-firm.pg-msp .pf-main > *{ animation:none; } }
 
 /* ---- hero (light gold) ---- */
-body.pg-firm.pg-msp .pf-card{ background:linear-gradient(180deg,#f8efd4 0%,#eed99d 100%); border:1px solid #e2c97d; border-radius:26px; color:#2a2a2a; overflow:hidden; margin:0 0 20px; box-shadow:0 26px 54px -34px rgba(138,106,31,.6); position:relative; }
+body.pg-firm.pg-msp .pf-card{ background:linear-gradient(180deg,#fff 0%,#eed99d 100%); border:1px solid #e2c97d; border-radius:26px; color:#2a2a2a; overflow:hidden; margin:0 0 20px; box-shadow:0 26px 54px -34px rgba(138,106,31,.6); position:relative; }
 body.pg-firm.pg-msp .pf-card::before{ content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(520px 260px at 85% 0,rgba(255,255,255,.55),transparent 70%); }
 body.pg-firm.pg-msp .pf-card .li-cover{ aspect-ratio:auto; height:176px; }
 body.pg-firm.pg-msp .pf-card .li-cover.gen{ aspect-ratio:auto; height:176px; }
@@ -60,7 +60,7 @@ body.pg-firm.pg-msp .lw-rate,
 body.pg-firm.pg-msp .lw-prof,
 body.pg-firm.pg-msp .fa,
 body.pg-firm.pg-msp .photos,
-body.pg-firm.pg-msp .lead-slim{ background:#fff; border:1px solid #ece6d3; border-radius:22px; padding:24px 24px 22px; margin:0 0 18px; box-shadow:0 18px 40px -34px rgba(42,42,42,.5); }
+body.pg-firm.pg-msp .lead-slim{ background:#fff; border:1px solid #e8e8e8; border-radius:22px; padding:24px 24px 22px; margin:0 0 18px; box-shadow:0 18px 40px -34px rgba(42,42,42,.5); }
 body.pg-firm.pg-msp .pa-wrap h2,
 body.pg-firm.pg-msp .pf-about h2,
 body.pg-firm.pg-msp .glance h2,
@@ -85,7 +85,7 @@ body.pg-firm.pg-msp .pf-about .article p:last-child{ margin-bottom:0; }
 
 /* practice areas */
 body.pg-firm.pg-msp .pa-tags{ display:flex; flex-wrap:wrap; gap:10px; margin:0; padding:0; list-style:none; }
-body.pg-firm.pg-msp .pa-tags li{ background:#fffdf8; border:1px solid #e6d4a4; color:#2a2a2a; border-radius:12px; padding:10px 16px; font:600 14.5px Inter,sans-serif; }
+body.pg-firm.pg-msp .pa-tags li{ background:#fff; border:1px solid #e6d4a4; color:#2a2a2a; border-radius:12px; padding:10px 16px; font:600 14.5px Inter,sans-serif; }
 
 /* at a glance */
 body.pg-firm.pg-msp .glance dl{ display:grid; grid-template-columns:max-content 1fr; gap:10px 26px; margin:0; align-items:baseline; }
@@ -107,7 +107,7 @@ body.pg-firm.pg-msp .pf-loc .pf-addr{ padding:12px 8px 2px; }
 body.pg-firm.pg-msp .pf-loc .pf-btn.pf-dir{ background:#2a2a2a; color:#fff; border:0; border-radius:12px; height:40px; padding:0 16px; }
 
 /* articles, profiles, rating, browse */
-body.pg-firm.pg-msp .fa .fa-row{ border-top:1px solid #f6efdc; }
+body.pg-firm.pg-msp .fa .fa-row{ border-top:1px solid #efefef; }
 body.pg-firm.pg-msp .fa .fa-row:first-of-type{ border-top:0; }
 body.pg-firm.pg-msp .fa .fa-pic img{ border-radius:12px; }
 body.pg-firm.pg-msp .lw-prof .lw-prof-row a{ border-radius:12px; }
@@ -116,7 +116,7 @@ body.pg-firm.pg-msp .socials a{ border-radius:12px; }
 /* phone: a bar that keeps Call and Request consultation in reach */
 .pf-sticky{ display:none; }
 @media (max-width:719px){
-  .pf-sticky{ display:flex; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:400; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #ece6d3; }
+  .pf-sticky{ display:flex; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:400; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #e8e8e8; }
   .pf-sticky a{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:14px; font:700 15px Inter,sans-serif; text-decoration:none; }
   .pf-sticky .sk-call{ flex:0 0 38%; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
   .pf-sticky .sk-msg{ background:linear-gradient(180deg,#e2bd6a,#c9a050); color:#2a2a2a; box-shadow:0 10px 22px -12px rgba(201,160,80,.9); }
@@ -138,8 +138,8 @@ body.pg-firm.pg-msp .socials a{ border-radius:12px; }
 
 /* "Firms you may like" and "Recent articles" as two tabs; shown under the page on a phone, beside it on a wide screen */
 body.pg-firm.pg-msp .pf-aside{ display:block; margin:0 0 18px; }
-body.pg-firm.pg-msp .pf-like{ background:#fff; border:1px solid #ece6d3; border-radius:22px; padding:18px 20px 20px; box-shadow:0 18px 40px -34px rgba(42,42,42,.5); }
-body.pg-firm.pg-msp .pf-tabs{ display:flex; gap:6px; background:#f4ecd8; border-radius:14px; padding:5px; margin:0 0 14px; }
+body.pg-firm.pg-msp .pf-like{ background:#fff; border:1px solid #e8e8e8; border-radius:22px; padding:18px 20px 20px; box-shadow:0 18px 40px -34px rgba(42,42,42,.5); }
+body.pg-firm.pg-msp .pf-tabs{ display:flex; gap:6px; background:#fff; border-radius:14px; padding:5px; margin:0 0 14px; }
 body.pg-firm.pg-msp .pf-tabs button{ flex:1; border:0; background:transparent; border-radius:10px; padding:10px 8px; font:700 13.5px Inter,sans-serif; color:#6b5a2e; cursor:pointer; transition:background .2s,color .2s; }
 body.pg-firm.pg-msp .pf-tabs button[aria-selected="true"]{ background:#2a2a2a; color:#f2d98f; box-shadow:0 8px 18px -10px rgba(42,42,42,.7); }
 body.pg-firm.pg-msp .pf-pan[hidden]{ display:none; }
@@ -157,7 +157,7 @@ body.pg-firm.pg-msp .pf-tabcard .fa .fa-pic img{ width:64px; height:64px; object
 .pf-rv-sum{display:inline-block;margin:0 0 12px;color:#5f5f5f;font-size:15px}
 .pf-rv-list{display:grid;gap:14px}
 @media(min-width:900px){.pf-rv-list{grid-template-columns:repeat(3,1fr)}}
-.pf-rv{margin:0;padding:16px 18px;border:1px solid #e3dcc7;border-radius:10px;background:#fffdf7}
+.pf-rv{margin:0;padding:16px 18px;border:1px solid #e8e8e8;border-radius:10px;background:#fff}
 .pf-rv-stars{color:#b8892b;letter-spacing:2px;font-size:16px;margin-bottom:8px}
 .pf-rv blockquote{margin:0 0 10px;font-size:15px;line-height:1.55;color:#1a1a1a;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 .pf-rv figcaption{font-size:13px;color:#5f5f5f}

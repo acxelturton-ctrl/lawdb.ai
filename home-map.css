@@ -1,5 +1,5 @@
 /* Decorative US map on /find-lawyers: a ring of firm logos over the map (home-map.js). Purely a picture: no hover, no clicks. */
-.hm{ background:radial-gradient(120% 90% at 50% 0%, #fffdf8 0%, #faf5e6 70%, #f6efd9 100%); padding:28px 20px 12px; border-top:1px solid #ece6d3; border-bottom:1px solid #ece6d3; }
+.hm{ background:radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #ffffff 70%, #fff 100%); padding:28px 20px 12px; border-top:1px solid #e8e8e8; border-bottom:1px solid #e8e8e8; }
 .hm-in{ max-width:1180px; margin:0 auto; }
 .hm-head{ text-align:center; margin:0 auto 4px; max-width:760px; }
 .hm-eyebrow{ display:inline-block; font:600 12px/1 Inter,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#8a6a1f; margin:0 0 12px; padding:7px 12px; border:1px solid #e3d3a4; border-radius:99px; background:rgba(255,255,255,.7); }

@@ -212,7 +212,7 @@ function description(f) {
     : `${lead}. Practice areas, address, phone and directions on LawDB.`;
 }
 
-const PHOTO_CSS = '<style>.photos{margin:22px 0}.photos h2{font-size:18px;margin:0 0 10px}.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#f7f1e0}</style>';
+const PHOTO_CSS = '<style>.photos{margin:22px 0}.photos h2{font-size:18px;margin:0 0 10px}.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#fff}</style>';
 const BLOCK_CSS = '<style>.article-photo{width:100%;height:auto;border-radius:6px;margin:12px 0;display:block}</style>';
 
 // A small hand-written block under the description ("From the Firm", "Related reading"): headline, teaser, optional picture, one link.
@@ -227,7 +227,7 @@ function blockHtml(b) {
     `<p class="article-teaser">${esc(String(b.teaser).slice(0, 500))}</p><a class="read-link" href="${esc(b.href)}"${ext ? ' target="_blank" rel="noopener nofollow"' : ''}>${esc(String(b.linkText || 'Read more').slice(0, 120))}</a></div>`;
 }
 
-const PRACTICE_CSS = '<style>.pa-wrap{margin-bottom:20px}.pa-wrap h2{font-family:\'Source Serif 4\',serif;font-size:16px;margin:0 0 10px}.pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.pa-card{display:block;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:8px;padding:14px 16px;text-decoration:none;color:var(--ink)}.pa-card:hover{border-color:var(--brass);box-shadow:0 2px 10px rgba(42,42,42,0.08)}.pa-card b{display:block;font-size:15px;margin-bottom:4px}.pa-card span{display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.45}.pa-card em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--brass-deep);margin-top:8px}.pa-tags{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.pa-tags li{background:#f4ecd8;border:1px solid #e6d4a4;border-radius:999px;padding:6px 14px;font:600 13.5px Inter,system-ui,sans-serif;color:#2a2a2a}</style>';
+const PRACTICE_CSS = '<style>.pa-wrap{margin-bottom:20px}.pa-wrap h2{font-family:\'Source Serif 4\',serif;font-size:16px;margin:0 0 10px}.pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.pa-card{display:block;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:8px;padding:14px 16px;text-decoration:none;color:var(--ink)}.pa-card:hover{border-color:var(--brass);box-shadow:0 2px 10px rgba(42,42,42,0.08)}.pa-card b{display:block;font-size:15px;margin-bottom:4px}.pa-card span{display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.45}.pa-card em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--brass-deep);margin-top:8px}.pa-tags{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.pa-tags li{background:#f5f5f5;border:1px solid #e6d4a4;border-radius:999px;padding:6px 14px;font:600 13.5px Inter,system-ui,sans-serif;color:#2a2a2a}</style>';
 
 // The "Practice areas" block, right under the description: the areas the firm practises as pills (its own list, or the categories it is filed under when it
 // has none), then cards to the state practice pages for its case types (only pages that exist), with how many firms each page compares.
@@ -242,7 +242,7 @@ function practiceHtml(f, cards) {
 }
 
 // Two things a visitor wants to know before calling: is the firm taking new clients, and does it do consultations online. Both are set by the firm's owner.
-const CHIPS_CSS = '<style>.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid #e6d4a4;border-radius:999px;background:#f4ecd8;color:#2a2a2a;font-size:13px;font-weight:600;line-height:1.4}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#2a2a2a;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
+const CHIPS_CSS = '<style>.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid #e6d4a4;border-radius:999px;background:#f5f5f5;color:#2a2a2a;font-size:13px;font-weight:600;line-height:1.4}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#2a2a2a;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function chipsHtml(f, v) {
   const chips = [];
@@ -260,7 +260,7 @@ function chipsHtml(f, v) {
 
 // "Verified by LawDB": what the admin checked, when, and a link to the state bar's own directory. It never shows the name or number the firm gave us,
 // and says plainly that it is a check made on a date, not an endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#f4ecd8;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
+const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#fff;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
 function verifiedHtml(v) {
   if (!v) return '';
   let when = v.at;
@@ -412,7 +412,7 @@ const MEMBER_RATINGS = false;
 const RATINGS_SLOT = MEMBER_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '';
 
 // The lawyers with an approved photo, as a row of cards on the main profile page (the whole list is on the Lawyers tab).
-const STRIP_CSS = '<style>.lp-strip{margin:22px 0}.lp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.lp-head h2{font-size:18px;margin:0}.lp-all{font:600 14px Inter,sans-serif;color:#8a6a1f;text-decoration:none}.lp-all:hover{text-decoration:underline}.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;list-style:none;margin:0;padding:0}.lp-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.3}.lp-card img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#f3ecd8;display:block;margin-bottom:6px}.lp-card b{font-weight:700}.lp-card span.lp-t{color:#5f5f5f;font-size:13px}</style>';
+const STRIP_CSS = '<style>.lp-strip{margin:22px 0}.lp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.lp-head h2{font-size:18px;margin:0}.lp-all{font:600 14px Inter,sans-serif;color:#8a6a1f;text-decoration:none}.lp-all:hover{text-decoration:underline}.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;list-style:none;margin:0;padding:0}.lp-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.3}.lp-card img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#fff;display:block;margin-bottom:6px}.lp-card b{font-weight:700}.lp-card span.lp-t{color:#5f5f5f;font-size:13px}</style>';
 const LAWYER_STRIP_MAX = 6;
 function lawyersStripHtml(f, lawyers, tabs) {
   const withPhoto = lawyers.filter((l) => l.photo);

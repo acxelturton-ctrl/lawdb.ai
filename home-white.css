@@ -1,10 +1,10 @@
 /* Two background colors on the home page, and nothing else: white and the pale cream (#fffdf8). The gold-tinted bands are gone; gold stays on buttons, chips, badges and lines.
    The bands alternate in the order they appear. To undo, delete the <link> to this file in index.html. */
-:root{ --cream:#fffdf8; }
-body{ background:#fffdf8; }
+:root{ --cream:#fff; }
+body{ background:#fff; }
 /* cream */
-body .h5-stats, .hv-firms, section.bs, .hv-insights, .hv-why, .hv-faq, .seo-city{ background:#fffdf8; }
+body .h5-stats, .hv-firms, section.bs, .hv-insights, .hv-why, .hv-faq, .seo-city{ background:#fff; }
 /* white */
 body .h4-cases, body section.bsl, .hv-how, .hv-fc-sec{ background:#fff; }
-.hv-how, .hv-faq, section.bs, body section.bsl{ border-top:1px solid #ece6d3; border-bottom:0; }
+.hv-how, .hv-faq, section.bs, body section.bsl{ border-top:1px solid #e8e8e8; border-bottom:0; }
 body .h4-banner{ background:#fff; }

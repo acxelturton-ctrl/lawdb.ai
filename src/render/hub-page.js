@@ -23,24 +23,24 @@ const CSS = `<style>
 .hb-main h2{font-family:'Source Serif 4',serif;font-size:clamp(22px,3.4vw,28px);margin:34px 0 14px}
 .hb-main h2:first-child{margin-top:0}
 .hb-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
-.hb-chips a{display:inline-flex;gap:6px;align-items:baseline;font-size:14px;color:#2a2a2a;background:#fffdf8;border:1px solid #ece6d3;border-radius:999px;padding:7px 14px;text-decoration:none}
-.hb-chips a:hover{border-color:#c9a050;background:#f7f1e0}
+.hb-chips a{display:inline-flex;gap:6px;align-items:baseline;font-size:14px;color:#2a2a2a;background:#fff;border:1px solid #e8e8e8;border-radius:999px;padding:7px 14px;text-decoration:none}
+.hb-chips a:hover{border-color:#c9a050;background:#f5f5f5}
 .hb-chips small{color:#8a8a8a;font-size:12px}
 .hb-list{display:grid;gap:14px;list-style:none;margin:0;padding:0}
-.hb-firm{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;background:#fff;border:1px solid #ece6d3;border-radius:16px;padding:16px 18px;box-shadow:0 2px 6px #ece6d3}
+.hb-firm{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;background:#fff;border:1px solid #e8e8e8;border-radius:16px;padding:16px 18px;box-shadow:0 2px 6px #ece6d3}
 .hb-firm:hover{border-color:#c9a050}
-.hb-logo{position:relative;display:flex;align-items:center;justify-content:center;width:64px;height:64px;background:#fff;border:1px solid #ece6d3;border-radius:14px;overflow:hidden;font:700 18px/1 'Source Serif 4',serif;color:#8a6d2b}
+.hb-logo{position:relative;display:flex;align-items:center;justify-content:center;width:64px;height:64px;background:#fff;border:1px solid #e8e8e8;border-radius:14px;overflow:hidden;font:700 18px/1 'Source Serif 4',serif;color:#8a6d2b}
 .hb-logo img{position:absolute;inset:0;width:100%;height:100%;background:#fff;object-fit:contain;padding:6px;box-sizing:border-box}
 .hb-name{font-family:'Source Serif 4',serif;font-size:19px;line-height:1.25;font-weight:700;color:#2a2a2a;text-decoration:none}
 .hb-name:hover{text-decoration:underline}
 .hb-feat{display:inline-block;margin-left:8px;font:700 10.5px/1 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;background:#c9a050;color:#2a2a2a;border-radius:999px;padding:4px 8px;vertical-align:middle}
 .hb-meta{font-size:13.5px;color:#5f5f5f;margin-top:3px}
 .hb-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hb-tags i{font-style:normal;font-size:12px;background:#f4ecd8;border-radius:999px;padding:3px 9px}
+.hb-tags i{font-style:normal;font-size:12px;background:#f5f5f5;border-radius:999px;padding:3px 9px}
 .hb-act{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .hb-act a{font:700 13.5px/1 'Inter',sans-serif;color:#2a2a2a;text-decoration:none;border:1px solid #2a2a2a;border-radius:999px;padding:9px 16px;white-space:nowrap}
 .hb-act a:hover{background:#2a2a2a;color:#fff}
-.hb-act a.hb-tel{border-color:#ece6d3;font-weight:600}
+.hb-act a.hb-tel{border-color:#e8e8e8;font-weight:600}
 .hb-more{margin:16px 0 0;font-size:14px;color:#5f5f5f}
 @media(max-width:640px){.hb-firm{grid-template-columns:52px 1fr}.hb-logo{width:52px;height:52px}.hb-act{grid-column:1/-1;flex-direction:row;align-items:center}}
 </style>`;
