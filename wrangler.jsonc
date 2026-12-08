@@ -14,7 +14,7 @@
       "/api/*",
       "/firms_data.json", "/blog_data.json", "/firms_hours.json",
       "/find-lawyers",
-      "/", "/for-firms",
+      "/", "/for-firms", "/list-your-firm",
       "/firms/*",
       "/report-listing",
       "/news", "/news/*", "/sitemap-news.xml", "/sitemap-firms.xml", "/sitemap-hubs.xml", "/sitemap-lawyers.xml", "/lawyers/*", "/*.html",

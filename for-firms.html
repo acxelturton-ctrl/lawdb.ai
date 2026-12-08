@@ -161,7 +161,7 @@
   .ly-wrap{ max-width:1080px; margin:0 auto; padding:0 20px; }
   .ly-hero{ background:radial-gradient(900px 420px at 88% -5%, #f4ecd8 0%, rgba(244,236,216,0) 60%), #ffffff; border-bottom:1px solid var(--line); padding:44px 0 52px; }
   .ly-hero .ly-wrap{ display:grid; gap:28px; align-items:center; }
-  .ly-eyebrow{ font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--brass-deep); margin:0 0 10px; }
+  .ly-eyebrow{ font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#e2bd6a; margin:0 0 10px; }
   .ly-hero h1{ font-family:'Source Serif 4',serif; font-size:40px; line-height:1.08; margin:0 0 14px; color:var(--ink); }
   .ly-lead{ font-size:18px; line-height:1.55; color:#3a3a3a; margin:0 0 22px; max-width:34em; }
   .ly-btns{ display:flex; flex-wrap:wrap; gap:12px; }
@@ -170,8 +170,51 @@
   .ly-btn.go:hover{ background:#c9a050; }
   .ly-btn:not(.go):hover{ background:#f4ecd8; }
   .ly-note{ margin:16px 0 0; font-size:14.5px; color:var(--ink-soft); }
-  .ly-photo{ display:block; width:100%; height:auto; border-radius:18px; border:1px solid var(--line); box-shadow:0 10px 30px rgba(42,42,42,0.12); }
-  @media (min-width:900px){ .ly-hero{ padding:64px 0 72px; } .ly-hero .ly-wrap{ grid-template-columns:1.1fr .9fr; gap:48px; } .ly-hero h1{ font-size:56px; } }
+  .ly-copy{ min-width:0; }
+  .ly-find{ margin:0 0 6px; max-width:34em; }
+  .ly-find label{ display:block; font-weight:700; font-size:15px; margin:0 0 8px; color:var(--ink); }
+  .ly-find-row{ display:flex; flex-wrap:wrap; gap:10px; }
+  .ly-find-row input{ flex:1 1 220px; min-width:0; box-sizing:border-box; font:inherit; font-size:17px; padding:14px 18px; border-radius:999px; border:2px solid var(--ink); background:#fff; color:var(--ink); }
+  .ly-find-row input::placeholder{ color:#8c8c8c; }
+  .ly-find-row input:focus{ outline:3px solid #e6d4a4; outline-offset:1px; border-color:var(--brass); }
+  .ly-find-row .ly-btn{ cursor:pointer; flex:0 0 auto; font-family:inherit; }
+  @media (max-width:520px){ .ly-find-row .ly-btn{ width:100%; box-sizing:border-box; } }
+  .ly-find-help{ margin:10px 0 0; font-size:15px; color:var(--ink-soft); }
+  .ly-find-help a{ color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-color:var(--brass); text-underline-offset:3px; }
+  .ly-trust{ list-style:none; margin:18px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px 20px; font-size:14.5px; color:var(--ink-soft); }
+  .ly-trust li{ display:flex; align-items:center; gap:7px; }
+  .ly-trust li::before{ content:''; width:16px; height:16px; flex:none; background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23c9a050' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat; }
+  .ly-demo{ position:relative; min-width:0; }
+  .ly-demo-tag{ margin:0 0 10px; font-size:12.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); }
+  .ly-demo-card{ background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 30px rgba(42,42,42,0.12); padding:20px; }
+  .ly-demo-top{ display:flex; align-items:center; gap:14px; }
+  .ly-demo-logo{ flex:none; width:56px; height:56px; border-radius:50%; background:var(--ink); color:var(--brass); display:flex; align-items:center; justify-content:center; font-family:'Source Serif 4',serif; font-weight:700; font-size:20px; letter-spacing:.02em; }
+  .ly-demo-top b{ display:block; font-family:'Source Serif 4',serif; font-size:21px; line-height:1.2; color:var(--ink); }
+  .ly-demo-top small{ display:block; margin-top:3px; font-size:14px; color:var(--ink-soft); }
+  .ly-demo-pin{ margin-left:auto; flex:none; width:38px; height:38px; border-radius:50%; background:#f4ecd8; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .ly-demo-pin img{ width:24px; height:24px; display:block; }
+  .ly-demo-meta{ margin:14px 0 0; font-size:15px; color:var(--ink-soft); }
+  .ly-demo-ok{ display:inline-flex; align-items:center; gap:7px; margin:12px 0 0; padding:6px 12px; border-radius:999px; background:#f4ecd8; border:1px solid var(--line); font-size:13.5px; font-weight:700; color:var(--ink); }
+  .ly-demo-ok::before{ content:''; width:14px; height:14px; background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23c9a050' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat; }
+  .ly-demo-btns{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:16px; }
+  .ly-demo-btns span{ text-align:center; padding:10px 4px; border:1px solid var(--line); border-radius:10px; font-size:13.5px; font-weight:700; color:var(--ink); background:var(--cream); }
+  .ly-demo-btns span:first-child{ background:var(--brass); border-color:var(--brass); }
+  .ly-demo-list{ list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px; }
+  .ly-demo-list li{ display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink-soft); line-height:1.45; }
+  .ly-demo-list li::before{ content:''; width:8px; height:8px; margin-top:7px; border-radius:50%; background:var(--brass); flex:none; }
+  .ly-demo-list b{ color:var(--ink); }
+  .ly-stats{ list-style:none; margin:34px 0 0; padding:18px 0 0; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
+  .ly-stats b{ display:block; font-family:'Source Serif 4',serif; font-size:28px; line-height:1.1; color:var(--ink); }
+  .ly-stats span{ font-size:14px; color:var(--ink-soft); }
+  .ly-step-cta{ margin:26px 0 0; }
+  .ly-sticky{ display:none; }
+  @media (max-width:899px){
+    .ly-sticky{ display:block; position:sticky; bottom:var(--lwcons-h,0px); z-index:40; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,253,248,.97); border-top:1px solid var(--line); box-shadow:0 -6px 18px rgba(42,42,42,.08); transform:translateY(110%); transition:transform .2s ease; }
+    .ly-sticky.on{ transform:none; }
+    .ly-sticky .ly-btn{ width:100%; box-sizing:border-box; }
+  }
+  @media (prefers-reduced-motion:reduce){ .ly-sticky{ transition:none; } }
+  @media (min-width:900px){ .ly-hero{ padding:64px 0 72px; } .ly-hero .ly-wrap{ grid-template-columns:1.1fr .9fr; gap:48px; } .ly-hero h1{ font-size:56px; } .ly-stats b{ font-size:32px; } }
   .ly-sec{ padding:52px 0 8px; }
   .ly-sec h2{ font-family:'Source Serif 4',serif; font-size:30px; line-height:1.15; margin:0 0 8px; color:var(--ink); }
   .ly-sec .ly-sub{ font-size:17px; color:var(--ink-soft); margin:0 0 24px; max-width:40em; line-height:1.6; }
@@ -185,7 +228,6 @@
   .ly-card b{ display:block; font-family:'Source Serif 4',serif; font-size:18px; margin-bottom:6px; }
   .ly-card span{ font-size:15px; line-height:1.6; color:var(--ink-soft); }
   .ly-promo{ margin:26px 0 0; }
-  .ly-promo img{ display:block; width:100%; height:auto; border-radius:16px; border:1px solid var(--line); box-shadow:0 8px 28px rgba(42,42,42,0.1); }
   .ly-fine{ font-size:14.5px; color:var(--ink-soft); line-height:1.6; margin:18px 0 0; }
   .ly-faq{ padding:52px 0 8px; }
   .ly-faq h2{ font-family:'Source Serif 4',serif; font-size:30px; margin:0 0 18px; }
@@ -234,7 +276,7 @@
 </style>
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="/plan-compare.css">
+<link rel="stylesheet" href="/plan-cards.css">
 </head>
 <body class="pg-list">
 
@@ -294,44 +336,73 @@
 <main>
 <section class="ly-hero">
   <div class="ly-wrap">
-    <div>
+    <div class="ly-copy">
       <p class="ly-eyebrow">For law firms</p>
       <h1>Get featured. Get found first.</h1>
-      <p class="ly-lead">Featured firms are listed above Basic firms for their city and case type, with a gold pin on the map, your own logo, cover and photos, a Book a call button and an analytics dashboard. Featured is $89 a month, and your first 30 days are free. Not listed yet? Create a free account and add or claim your firm first.</p>
+      <p class="ly-lead">Featured firms are listed above Basic firms for their city and case type, with a gold pin on the map, your own logo, cover and photos, and an analytics dashboard. $89 a month, and your first 30 days are free.</p>
       <div class="ly-btns">
         <a class="ly-btn go" href="/account/#firms">Start your free 30 days</a>
         <a class="ly-btn" href="#plans">Compare Basic and Featured</a>
       </div>
-      <p class="ly-note">No credit card. No email back and forth. Try Featured free for 30 days, and cancel any time.</p>
+      <p class="ly-find-help">Not listed yet? <a href="/account/?join=1#find">List your firm free first</a></p>
+      <ul class="ly-trust">
+        <li>No credit card</li>
+        <li>Cancel any time</li>
+        <li>No contract</li>
+      </ul>
     </div>
-    <img class="ly-photo" src="/images/find-hero.jpg" srcset="/images/find-hero-1280.webp 1280w, /images/find-hero-2560.webp 2560w" sizes="(min-width:900px) 45vw, 100vw" width="1672" height="941" alt="A glowing network of connected points over a map of the United States, above the New York skyline at night" fetchpriority="high" decoding="async">
+    <div class="ly-demo" role="img" aria-label="An example of a LawDB listing: a firm card with its name, the kinds of law it practises, its city, a Verified badge and Call, Message, Website and Directions buttons.">
+      <p class="ly-demo-tag">An example Featured listing</p>
+      <div class="ly-demo-card">
+        <div class="ly-demo-top">
+          <span class="ly-demo-logo">YF</span>
+          <div><b>Your Firm Name</b><small>Family law &middot; Wills and estates</small></div>
+          <span class="ly-demo-pin"><img src="/images/logo-icon.png" alt="" width="24" height="24"></span>
+        </div>
+        <p class="ly-demo-meta">Your city, State</p>
+        <span class="ly-demo-ok">Featured &middot; Verified by LawDB</span>
+        <div class="ly-demo-btns"><span>Call</span><span>Message</span><span>Website</span><span>Directions</span></div>
+        <ul class="ly-demo-list">
+          <li><b>Above Basic firms</b> in your city and case type</li>
+          <li><b>A gold pin</b> on the map</li>
+          <li><b>Your logo, cover and photos</b> and a Book a call button</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="ly-wrap">
+    <ul class="ly-stats" aria-label="LawDB today">
+      <li><b data-live="firms">3,490</b><span>law firms listed</span></li>
+      <li><b data-live="cities">1,245</b><span>cities</span></li>
+      <li><b data-live="states">51</b><span>states</span></li>
+    </ul>
   </div>
 </section>
 
 <section class="ly-sec" id="how">
   <div class="ly-wrap">
     <h2>How getting featured works</h2>
-    <p class="ly-sub">Four steps, all in your account.</p>
+    <p class="ly-sub">Three steps, all in your account.</p>
     <ol class="ly-steps">
-      <li><b>Create a free account</b><span>Continue with Google, or sign up with your email and a password of your own. You can also sign in with a one-time link by email.</span></li>
-      <li><b>Add or claim your firm</b><span>Search the directory. If your firm is listed, ask to manage it. If not, add it with your address, phone, hours and practice areas. We check, then you are live.</span></li>
-      <li><b>Start your free 30 days</b><span>Open Your plan in your dashboard and press Start my free month. No card is needed. Your firm is Featured straight away, and goes back to Basic by itself when the month ends unless you subscribe.</span></li>
-      <li><b>Make the page yours</b><span>Add your logo, cover and photos and a Book a call button with your own booking link, then watch page views, visitors and inquiries in your dashboard.</span></li>
+      <li><b>Create a free account</b><span>Use your email and a password, or continue with Google.</span></li>
+      <li><b>Find your firm and ask to manage it</b><span>Search the directory. If your firm is not listed, add it with your address, phone and practice areas. We check, then you are live.</span></li>
+      <li><b>Start your free 30 days</b><span>Press Start my free month in your dashboard. No card is needed, and your firm is Featured straight away.</span></li>
     </ol>
+    <p class="ly-step-cta"><a class="ly-btn go" href="/account/#firms">Start your free 30 days</a></p>
   </div>
 </section>
 
 <section class="ly-sec" id="adds">
   <div class="ly-wrap">
     <h2>What Featured adds</h2>
-    <p class="ly-sub">Everything on a free listing, plus placement, a page of your own and numbers.</p>
+    <p class="ly-sub">Everything on a free listing, plus placement, a page of your own and your numbers.</p>
     <div class="ly-grid">
-      <div class="ly-card"><b>Ranked first in your area</b><span>Featured firms are listed above Basic firms for their city and case type, with a large Featured Partner card at the top of the Find results and first place in the live search box.</span></div>
-      <div class="ly-card"><b>A gold pin on the map</b><span>Your firm appears with a highlighted gold pin, a gold verified tick and a Featured badge, so people can spot you at a glance.</span></div>
-      <div class="ly-card"><b>Your page, your way</b><span>Add your logo, cover and photos, and a Book a call button with your own booking link.</span></div>
-      <div class="ly-card"><b>Analytics dashboard</b><span>See page views, visitors, every button clicked and where visitors come from, with a weekly email.</span></div>
+      <div class="ly-card"><b>Ranked first in your area</b><span>Above Basic firms for your city and case type, with a Featured Partner card at the top of the Find results and first place in the live search box.</span></div>
+      <div class="ly-card"><b>A gold pin and badge</b><span>A highlighted gold pin on the map, a gold tick and a Featured badge, so people spot you at a glance.</span></div>
+      <div class="ly-card"><b>Your page, your way</b><span>Your logo, cover and photos, and a Book a call button with your own booking link.</span></div>
+      <div class="ly-card"><b>Analytics dashboard</b><span>Page views, visitors, every button clicked and where visitors come from, with a weekly email.</span></div>
       <div class="ly-card"><b>Inquiries dashboard</b><span>Read, filter, add notes, reply and export every inquiry, and send them to a second email address.</span></div>
-      <div class="ly-card"><b>LawDB Connect</b><span>Find and connect with law firms in other cities and states for referrals and co-counsel.</span></div>
+      <div class="ly-card"><b>LawDB Connect</b><span>Find and connect with firms in other cities and states for referrals and co-counsel.</span></div>
     </div>
   </div>
 </section>
@@ -339,87 +410,70 @@
 <section class="ly-sec" id="plans">
   <div class="ly-wrap">
     <h2>Basic or Featured</h2>
-    <p class="ly-sub">Start free, or try Featured free for 30 days from your dashboard, with no card.</p>
+    <p class="ly-sub">Start free. Try Featured free for 30 days from your dashboard, with no card, when you want priority placement and analytics.</p>
     <!-- plan-table:start -->
-    <div class="pc" id="plan-compare"><svg class="pc-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pc-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="pc-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
-    <table>
-      <caption class="sr">Basic and Featured compared. First what every free listing gets, then what Featured adds, which is locked on Basic.</caption>
-      <thead><tr>
-        <th class="pc-lab pc-corner" scope="col">What you get</th>
-        <th class="pc-h pc-b" scope="col"><span class="pc-name">Basic</span><span class="pc-price">Free</span><span class="pc-sub">Always free</span><a class="pc-btn" href="/account/#find"><span class="pc-long">Create your free account</span><span class="pc-short">Join free</span></a></th>
-        <th class="pc-h pc-f" id="planFeatured" scope="col"><span class="pc-tag">First 30 days free</span><span class="pc-name">Featured</span><span class="pc-price">$89<small> / month</small></span><span class="pc-sub">No card to start. Cancel any time.</span><a class="pc-btn go" href="/account/#firms"><span class="pc-long">Start your free month</span><span class="pc-short">Free month</span></a></th>
-      </tr></thead>
-      <tbody>
-      <tr class="pc-band pc-band-free"><th colspan="3" scope="colgroup"><b>Free on every listing</b><span>Create an account, add or claim your firm, and run your profile yourself. No card needed.</span></th></tr>
-      <tr><th scope="row" class="pc-lab">List your firm and manage your own profile<small>Create a free account, add or claim your firm</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Keep your details up to date yourself<small>Name, address, phone, website, hours and practice areas, any time</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Write your own description and tagline<small>Tell clients about your firm in your own words</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Say who you serve and whether you are taking clients<small>Languages, the year you started practising, new-client status and virtual consultations</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Get verified by LawDB<small>We check your state bar registration and show a Verified badge, with what we checked and a link to the directory</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Listed by case type and city<small>Your firm has its own page in the directory</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Every inquiry emailed to you<small>Straight to your inbox</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Your numbers for the last 30 days<small>Page views, visitors, clicks and inquiries as totals, with a weekly email</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Your latest blog posts on your page<small>Shown as cards that link to your own site</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Your articles on LawDB News<small>Shown as cards</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr><th scope="row" class="pc-lab">Followers and member ratings<small>You see how many, never who</small></th><td class="pc-b"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-band pc-band-feat"><th colspan="3" scope="colgroup"><svg class="pc-i pc-bandlock" aria-hidden="true"><use href="#pc-lock"/></svg><b>Featured adds</b><span>Locked on Basic. All of it opens the day you start your free month.</span></th></tr>
-      <tr class="pc-group"><th colspan="3" scope="colgroup">Be seen first</th></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Above Basic firms in search results<small>With a Featured Partner card. Basic firms follow, sorted by rating</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">First in the live search box<small>With a gold badge. Basic firms come after</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Gold highlighted pin on the map<small>Basic firms get a standard pin</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Gold tick and Featured badge<small>On your profile and wherever your firm appears</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">First among nearby firms<small>On other firms' profiles and story pages</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Featured badge and story pages on LawDB News<small>Story pages that search engines can find, with higher placement</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-group"><th colspan="3" scope="colgroup">Your page, your way</th></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Your logo, cover picture and photos<small>Make the page look like your firm</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Book a call button with your own booking link<small>Clients book you straight from your page</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-group"><th colspan="3" scope="colgroup">More than one office</th></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">A page for every office<small>Each office gets its own page, in its own city and on the map. One plan covers every page</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-group"><th colspan="3" scope="colgroup">Inquiries</th></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Inquiries dashboard<small>Filters, private notes, one-tap reply, spreadsheet export</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Inquiries also sent to a second email address<small>For example your intake desk</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-group"><th colspan="3" scope="colgroup">Analytics</th></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Full analytics dashboard<small>Every button clicked, where visitors came from, phone or computer, states and busiest days, compared with the period before</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      <tr class="pc-lk"><th scope="row" class="pc-lab">Spreadsheet export of your numbers<small>Open it in Excel or Google Sheets</small></th><td class="pc-b"><span class="pc-mark lock"><svg class="pc-i" aria-hidden="true"><use href="#pc-lock"/></svg></span><span class="sr">Locked on Basic, Featured only</span></td><td class="pc-f"><span class="pc-mark ok"><svg class="pc-i" aria-hidden="true"><use href="#pc-check"/></svg></span><span class="sr">Included</span></td></tr>
-      </tbody>
-      <tfoot><tr>
-        <td class="pc-lab pc-end"><b>Start free. Upgrade when you are ready.</b><small>Featured is free for your first 30 days. No card to start.</small></td>
-        <td class="pc-b"><a class="pc-btn" href="/account/#find"><span class="pc-long">Create your free account</span><span class="pc-short">Join free</span></a></td>
-        <td class="pc-f"><a class="pc-btn go" href="/account/#firms"><span class="pc-long">Start your free month</span><span class="pc-short">Free month</span></a></td>
-      </tr></tfoot>
-    </table>
-  </div>
-    <!-- plan-table:end -->
-
-  <!-- more-plans:start -->
-  <style>
-  .mpl{margin:34px auto 0;max-width:900px;text-align:left}
-  .mpl h3{margin:0 0 6px;font-size:20px;text-align:center}
-  .mpl .mpl-lead{margin:0 auto 18px;max-width:640px;text-align:center;font-size:14.5px;line-height:1.65;opacity:.9}
-  .mpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .mpl-card{border:1px solid rgba(184,137,43,.55);border-radius:14px;padding:18px;background:rgba(255,255,255,.05)}
-  .mpl-card.now{border-width:2px}
-  .mpl-card h4{margin:0 0 2px;font-size:17px}
-  .mpl-card .mpl-pr{font-size:26px;font-weight:700;margin:2px 0 8px}.mpl-card .mpl-pr small{font-size:14px;font-weight:500;opacity:.8}
-  .mpl-card .mpl-tag{display:inline-block;margin:0 0 8px;padding:2px 10px;border-radius:999px;background:#b8892b;color:#fff;font-size:12px;font-weight:700}
-  .mpl-card ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
-  .mpl-note{margin:14px auto 0;max-width:720px;font-size:12.5px;line-height:1.6;opacity:.85;text-align:center}
-  </style>
-  <section class="mpl" id="more-plans" aria-labelledby="mplh">
-    <h3 id="mplh">Featured, Firm and Lawyer plans</h3>
-    <p class="mpl-lead">On LawDB a law firm and a lawyer are two separate listings, like a company page and a person's profile on a social network. They are linked when they belong together, but each is bought on its own: a lawyer never has to wait for their firm to sign up, and a firm does not have to pay for its lawyers.</p>
-    <div class="mpl-grid">
-      <div class="mpl-card now"><span class="mpl-tag">Available now</span><h4>Featured</h4><div class="mpl-pr">$89<small> / month</small></div>
-        <ul><li>Everything in the Featured column above</li><li>Your first 30 days are free</li><li>The $89 price stays the same for every firm that is Featured today</li></ul></div>
-      <div class="mpl-card"><span class="mpl-tag">Coming soon</span><h4>Firm</h4><div class="mpl-pr">$199<small> / month</small></div>
-        <ul><li>Everything in Featured</li><li>A Lawyers tab on your profile listing up to 10 of your lawyers, each with a photo, name and title</li><li>Your pin on the map carries your lawyers</li></ul></div>
-      <div class="mpl-card"><span class="mpl-tag">Coming soon</span><h4>Lawyer</h4><div class="mpl-pr">$99<small> / month</small></div>
-        <ul><li>For an individual lawyer. Sign up on your own: your firm does not need to be listed or on any plan</li><li>Your own page at lawdb.ai/lawyers, with your photo, biography, practice areas and direct contact details</li><li>If you are linked to a listed firm, your card on its Lawyers tab links to your page</li></ul></div>
+    <div class="pp" id="plan-compare" role="group" aria-label="Basic and Featured plans"><svg class="pp-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="pp-star" viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2Z" fill="currentColor"/></symbol></svg>
+      <article class="pp-card">
+        <h3 class="pp-name">Basic</h3>
+        <p class="pp-tag">A free page that gets your firm found.</p>
+        <p class="pp-price">Free</p>
+        <p class="pp-bill">Always free. No card.</p>
+        <a class="pp-btn" href="/account/?join=1#find">Create your free account</a>
+        <p class="pp-head">Every listing includes</p>
+        <ul class="pp-list">
+          <li>List your firm and manage your own profile</li>
+          <li>Keep your details up to date yourself</li>
+          <li>Write your own description and tagline</li>
+          <li>Say who you serve and whether you are taking clients</li>
+          <li>Get verified by LawDB</li>
+          <li>Listed by case type and city</li>
+          <li>Every inquiry emailed to you</li>
+          <li>Your numbers for the last 30 days</li>
+          <li>Your latest blog posts on your page</li>
+          <li>Your articles on LawDB News</li>
+          <li>Followers and member ratings</li>
+        </ul>
+      </article>
+      <article class="pp-card pp-feat" id="planFeatured">
+        <span class="pp-flag">First 30 days free</span>
+        <h3 class="pp-name"><svg class="pp-star" aria-hidden="true"><use href="#pp-star"/></svg>Featured firm</h3>
+        <p class="pp-tag">Be found first, and make your page your own.</p>
+        <p class="pp-price">$89<small> / month</small></p>
+        <p class="pp-bill">No card to start. Cancel any time.</p>
+        <a class="pp-btn go" href="/account/#firms">Start your free month</a>
+        <p class="pp-head">Everything in Basic, plus</p>
+        <p class="pp-group">Be seen first</p>
+        <ul class="pp-list">
+          <li>Above Basic firms in search results</li>
+          <li>First in the live search box</li>
+          <li>Gold highlighted pin on the map</li>
+          <li>Gold tick and Featured badge</li>
+          <li>First among nearby firms</li>
+          <li>Featured badge and story pages on LawDB News</li>
+        </ul>
+        <p class="pp-group">Your page, your way</p>
+        <ul class="pp-list">
+          <li>Your logo, cover picture and photos</li>
+          <li>Book a call button with your own booking link</li>
+        </ul>
+        <p class="pp-group">More than one office</p>
+        <ul class="pp-list">
+          <li>A page for every office</li>
+        </ul>
+        <p class="pp-group">Inquiries</p>
+        <ul class="pp-list">
+          <li>Inquiries dashboard</li>
+          <li>Inquiries also sent to a second email address</li>
+        </ul>
+        <p class="pp-group">Analytics</p>
+        <ul class="pp-list">
+          <li>Full analytics dashboard</li>
+          <li>Spreadsheet export of your numbers</li>
+        </ul>
+      </article>
+      <p class="pp-note">No setup fees &middot; No contract &middot; Cancel Featured any time</p>
     </div>
-    <p class="mpl-note">Firm and Lawyer are not open for sign-up yet, so there is nothing to buy today and no change to Featured. A lawyer's own page is only published once the lawyer has been checked against the state bar. Featured and paid plans change where and how you are shown; they are not an endorsement and do not guarantee calls, clients or search rankings.</p>
-  </section>
-  <!-- more-plans:end -->
-
+    <!-- plan-table:end -->
     <p class="ly-fine">To try it, first list or claim your firm (it is free), then press <b>Start my free month</b> in your dashboard: your firm is Featured straight away, with no card, and goes back to Basic by itself after 30 days unless you subscribe (each firm gets one free month). To keep Featured, press <b>Upgrade to Featured</b>; your firm stays Featured as soon as payment is confirmed. LawDB is a new directory: Featured changes where and how your firm is shown on LawDB. It does not guarantee calls, clients or search-engine rankings. Basic stays free, and you can cancel Featured whenever you like.</p>
   </div>
 </section>
@@ -450,6 +504,7 @@
     </div>
   </section>
 </div>
+<div class="ly-sticky" id="lySticky"><a class="ly-btn go" href="/account/#firms">Start your free 30 days</a></div>
 </main>
 <footer class="site-footer">
   <div class="foot-grid">
@@ -494,6 +549,14 @@
 if (new URLSearchParams(location.search).get('plan') === 'featured') {
   window.addEventListener('load', function () { var el = document.getElementById('planFeatured'); if (el) el.scrollIntoView({ block: 'center' }); });
 }
+</script>
+<script>
+// On a phone, a "List your firm, free" bar stays at the bottom once the first screen has scrolled away.
+(function () {
+  var bar = document.getElementById('lySticky'), hero = document.querySelector('.ly-hero');
+  if (!bar || !hero || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (e) { bar.classList.toggle('on', !e[0].isIntersecting); }).observe(hero);
+})();
 </script>
 <script src="site.js" defer></script>
 </body>
