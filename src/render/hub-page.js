@@ -4,6 +4,7 @@ import { esc } from './firm-page.js';
 import { PRACTICE } from '../lib/practice.js';
 import { PRACTICE_NOUN, hubPath, MAX_FIRMS_SHOWN } from '../lib/hubs.js';
 import { STATE_SLUG } from '../lib/us.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 const ORIGIN = 'https://lawdb.ai';
 // The shared header, footer and icons were written for pages one folder down ("../images/..."); these pages are two or three deep, so make them absolute.
@@ -134,7 +135,7 @@ export function renderHubPage(h) {
   const ldHtml = ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
 
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + abs(C.FAVICONS) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + (h.indexable ? ADSENSE_HEAD + '\n' : '') + abs(C.FAVICONS) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${esc(w.title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     h.indexable ? '' : '<meta name="robots" content="noindex,follow">',

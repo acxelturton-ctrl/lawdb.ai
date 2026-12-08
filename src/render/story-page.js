@@ -6,6 +6,7 @@ import { esc, safeUrl } from './firm-page.js';
 import { BLOG_CSS, safePostUrl } from './blog-cards.js';
 import { storyPath } from '../lib/stories.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 const fmtDate = (d) => {
   const t = d ? new Date(String(d).replace(' ', 'T') + 'Z') : null;
@@ -89,7 +90,7 @@ export function renderStoryPage({ post, firm, more, nearby, origin = 'https://la
     itemListElement: [{ '@type': 'ListItem', position: 1, name: 'LawDB News', item: origin + '/news' }, { '@type': 'ListItem', position: 2, name: firm.name, item: origin + '/' + firm.slug }, { '@type': 'ListItem', position: 3, name: post.title, item: url }],
   }).replace(/</g, '\\u003c');
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${esc(post.title)} | ${esc(firm.name)} | LawDB News</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<link rel="canonical" href="${esc(url)}">` + (indexable ? '' : '<meta name="robots" content="noindex,follow">'),

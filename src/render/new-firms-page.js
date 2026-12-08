@@ -2,6 +2,7 @@
 // the firm's logo on it, the name, the place and its practice areas, and opens the firm's profile. Text is always escaped.
 import * as C from './firm-chunks.generated.js';
 import { esc, STATES } from './firm-page.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 const CSS = `<style>
 .nf-band{max-width:1120px;margin:0 auto;padding:clamp(28px,5vw,56px) clamp(16px,4vw,40px) 10px;box-sizing:border-box;color:#2a2a2a}
@@ -54,7 +55,7 @@ export function renderNewFirmsPage({ firms }) {
     ? `<p class="nf-count">Showing the ${firms.length} most recently added firms</p><div class="nf-grid">${firms.map(card).join('')}</div>`
     : '<p class="nf-empty">No firms are listed yet. Check back soon.</p>';
   return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     '<title>New listed firms | LawDB.ai</title>',
     `<meta name="description" content="${esc(desc)}">`,
     '<link rel="canonical" href="https://lawdb.ai/new-firms">',

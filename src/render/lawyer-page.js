@@ -6,6 +6,7 @@ import { PHOTO, TABNAV_CSS } from './firm-tabs.js';
 import { NET_LABEL, showPhone } from '../lib/lawyers.js';
 import { lawyerAbout } from '../lib/lawyer-bio.js';
 import { STATES, STATE_SLUG } from '../lib/us.js';
+import { ADSENSE_HEAD } from '../lib/adsense.js';
 
 const CSS = `<style>
 .lp-wrap{max-width:860px;margin:0 auto;padding:22px 18px 40px}
@@ -67,7 +68,7 @@ export function renderLawyerPage(l, { origin = 'https://lawdb.ai' } = {}) {
   const firm = l.firmSlug ? `<p class="lp-firm">${esc(first)} is listed with <a href="/${esc(l.firmSlug)}">${esc(l.firmName)}</a>, a law firm in ${esc(l.city)}, ${esc(l.state)}.</p>` : '';
   const role = `${l.title ? `${esc(l.title)} &middot; ` : ''}${esc(l.city)}, ${esc(l.state)}`;
   const page = [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
     `<meta property="og:title" content="${esc(title.replace(/ \| LawDB$/, ''))}">`,
