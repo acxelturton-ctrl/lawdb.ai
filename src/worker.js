@@ -102,6 +102,8 @@ const ROUTES = [
 
   route('POST', '/api/auth/request-link', auth.requestLink),
   route('POST', '/api/auth/verify', auth.verify),
+  route('POST', '/api/auth/login', auth.login),
+  route('POST', '/api/auth/password', auth.setPassword),
   route('POST', '/api/auth/invite-accept', invite.accept),
   route('POST', '/api/auth/logout', auth.logout),
   route('POST', '/api/auth/logout-all', auth.logoutAll),

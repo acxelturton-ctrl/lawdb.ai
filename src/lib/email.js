@@ -59,6 +59,24 @@ export function loginEmail(link) {
 
 export const sendLoginEmail = (env, to, link) => sendMail(env, { to, ...loginEmail(link) });
 
+// The link behind "Create account" with a password: opening it confirms the address and finishes creating the account.
+export function confirmEmail(link) {
+  return {
+    subject: 'Confirm your email to finish creating your LawDB account',
+    text: `Use this link to confirm your email address and finish creating your LawDB account. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, you can ignore this email and no account will be created.`,
+    html: `<p>Use this button to confirm your email address and finish creating your LawDB account. The link works once and expires in 15 minutes.</p>${button(link, 'Confirm my email')}${small('If you did not ask for this, you can ignore this email and no account will be created.')}`,
+  };
+}
+
+// "Forgot password": the link signs the person in and opens the screen where they choose a new one.
+export function resetEmail(link) {
+  return {
+    subject: 'Reset your LawDB password',
+    text: `Use this link to choose a new LawDB password. It works once and expires in 15 minutes.\n\n${link}\n\nIf you did not ask for this, you can ignore this email. Your password has not changed.`,
+    html: `<p>Use this button to choose a new LawDB password. The link works once and expires in 15 minutes.</p>${button(link, 'Choose a new password')}${small('If you did not ask for this, you can ignore this email. Your password has not changed.')}`,
+  };
+}
+
 export function inviteEmail(link, { firmName, days }) {
   return {
     subject: `Your ${firmName} profile on LawDB is ready`,

@@ -34,11 +34,15 @@ async function renderLogin() {
   const join = new URLSearchParams(location.search).get('join') === '1';
   const social = ['google', 'linkedin'].filter((k) => providers[k]).map((k) => h('a', { class: 'provider', href: `/api/auth/${k}/start` }, icon(k), k === 'google' ? 'Continue with Google' : 'Continue with LinkedIn'));
 
-  // The email link. It is offered only when the server can really send it, so nobody is told to "check their email" for a message that will never come.
+  // Three ways in, besides Google and LinkedIn: an email and password (sign in, or create an account), and an emailed one-time link. Creating an account and the
+  // link need email to work, so they are offered only when the server can really send it; nobody is told to "check their email" for a message that will never come.
+  const canMail = !!providers.email;
+  let mode = join && canMail ? 'create' : 'signin'; // 'signin' | 'create' | 'link'
+  const slot = h('div', { class: 'auth-slot' });
   const email = h('input', { type: 'email', id: 'email', required: true, autocomplete: 'email', placeholder: 'you@yourfirm.com' });
-  const btn = h('button', { class: 'auth-continue', type: 'submit' }, 'Email me a sign-in link');
-  let form;
-  const showSent = (address, res) => {
+  const pw = h('input', { type: 'password', id: 'pw', required: true, maxlength: 128, placeholder: 'Password' });
+  const eye = h('button', { type: 'button', class: 'auth-eye', 'aria-label': 'Show password', onclick: () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; eye.textContent = on ? 'Hide' : 'Show'; eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); } }, 'Show');
+  const showSent = (address, res, resend, kind) => {
     const again = h('button', { type: 'button', class: 'auth-again', disabled: true }, 'Send it again');
     let left = 30;
     const tick = setInterval(() => {
@@ -49,36 +53,71 @@ async function renderLogin() {
     again.textContent = `Send it again in ${left}s`;
     again.addEventListener('click', async () => {
       again.disabled = true;
-      try { await api('POST', '/api/auth/request-link', { email: address, signup: true }); again.textContent = 'Sent again'; } catch (err) { msg.replaceChildren(note('msg-err', err.message)); again.disabled = false; }
+      try { await resend(); again.textContent = 'Sent again'; } catch (err) { msg.replaceChildren(note('msg-err', err.message)); again.disabled = false; }
     });
-    form.replaceChildren(
+    const what = kind === 'confirm' ? ' Open it on this device to confirm your email and finish creating your account.' : kind === 'reset' ? ' Open it to choose a new password.' : ' Open it on this device to finish.';
+    slot.replaceChildren(...[
       h('h2', { class: 'auth-sent-h' }, 'Check your email'),
-      h('p', { class: 'muted' }, 'We sent a one-time link to ', h('b', null, address), '. Open it on this device to finish. It works once and expires in 15 minutes.'),
+      h('p', { class: 'muted' }, 'We sent a one-time link to ', h('b', null, address), '.' + what + ' It works once and expires in 15 minutes.'),
       h('p', { class: 'muted small' }, 'Nothing there? Look in your spam or promotions folder.'),
-      res && res.dev_link ? h('p', null, h('a', { href: res.dev_link }, 'Open the sign-in link (local development only)')) : null,
-      h('div', { class: 'auth-sent-row' }, again, h('a', { href: location.pathname + location.search }, 'Use a different email')));
+      res && res.dev_link ? h('p', null, h('a', { href: res.dev_link }, 'Open the link (local development only)')) : null,
+      h('div', { class: 'auth-sent-row' }, again, h('a', { href: location.pathname + location.search }, 'Use a different email'))].filter(Boolean));
   };
-  form = h('form', {
-    class: 'auth-form',
-    onsubmit: async (e) => {
-      e.preventDefault();
-      btn.disabled = true;
-      msg.replaceChildren();
-      try {
-        const res = await api('POST', '/api/auth/request-link', { email: email.value, signup: true });
-        showSent(email.value.trim(), res);
-      } catch (err) {
-        msg.replaceChildren(note('msg-err', err.message));
-        btn.disabled = false;
-      }
+  const asLink = (label, fn) => h('button', { type: 'button', class: 'auth-text', onclick: fn }, label);
+  const draw = () => {
+    msg.replaceChildren();
+    const btn = h('button', { class: 'auth-continue', type: 'submit' }, mode === 'create' ? 'Create account' : mode === 'link' ? 'Email me a sign-in link' : 'Sign in');
+    const tab = (k, label) => h('button', { type: 'button', role: 'tab', class: 'auth-tab' + ((mode === k || (k === 'signin' && mode === 'link')) ? ' on' : ''), 'aria-selected': String(mode === k), onclick: () => { mode = k; draw(); } }, label);
+    const form = h('form', {
+      class: 'auth-form',
+      onsubmit: async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        msg.replaceChildren();
+        const addr = email.value.trim();
+        try {
+          if (mode === 'signin') {
+            await api('POST', '/api/auth/login', { email: addr, password: pw.value });
+            return boot(); // signed in: the page now shows the account
+          }
+          if (mode === 'create') {
+            const send = () => api('POST', '/api/auth/request-link', { email: addr, signup: true, password: pw.value });
+            return showSent(addr, await send(), send, 'confirm');
+          }
+          const send = () => api('POST', '/api/auth/request-link', { email: addr, signup: true });
+          showSent(addr, await send(), send, 'link');
+        } catch (err) {
+          msg.replaceChildren(note('msg-err', err.message));
+          btn.disabled = false;
+        }
+      },
     },
-  }, h('label', { for: 'email' }, join ? 'Your email address' : 'Email address'), email, btn,
-  h('p', { class: 'auth-hint' }, join ? 'Use your firm email (the one on your website) and your firm is approved on the spot.' : 'No password. We email you a link that signs you in.'));
+    h('label', { for: 'email' }, join && mode !== 'signin' ? 'Your email address' : 'Email address'), email,
+    mode === 'link' ? null : [h('label', { for: 'pw' }, 'Password'), h('div', { class: 'auth-pw' }, pw, eye)],
+    btn,
+    mode === 'create' ? h('p', { class: 'auth-hint' }, 'At least 10 characters. We email you a link to confirm your address' + (join ? '. Use your firm email (the one on your website) and your firm is approved on the spot.' : '.'))
+      : mode === 'link' ? h('p', { class: 'auth-hint' }, 'No password. We email you a link that signs you in.')
+      : null,
+    mode === 'signin' && canMail ? asLink('Forgot password?', async () => {
+      const addr = email.value.trim();
+      if (!addr) { msg.replaceChildren(note('msg-err', 'Type your email address first, then choose Forgot password.')); email.focus(); return; }
+      msg.replaceChildren();
+      try { const send = () => api('POST', '/api/auth/request-link', { email: addr, signup: true, reset: true }); showSent(addr, await send(), send, 'reset'); } catch (err) { msg.replaceChildren(note('msg-err', err.message)); }
+    }) : null);
+    pw.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
+    pw.required = mode !== 'link'; pw.minLength = mode === 'create' ? 10 : 0;
+    slot.replaceChildren(...[
+      canMail ? h('div', { class: 'auth-tabs', role: 'tablist' }, tab('signin', 'Sign in'), tab('create', 'Create account')) : null,
+      form,
+      canMail && mode !== 'link' ? asLink('Email me a sign-in link instead', () => { mode = 'link'; draw(); }) : null,
+      canMail && mode === 'link' ? asLink('Use a password instead', () => { mode = 'signin'; draw(); }) : null].filter(Boolean));
+  };
+  draw();
 
   const off = h('div', { class: 'auth-off' }, h('b', null, 'Sign-up is opening very soon.'),
     h('p', null, 'We are finishing setting up sign-in. Write to ', h('a', { href: 'mailto:info@lawdb.ai' }, 'info@lawdb.ai'), ' and we will add you right away.'));
-  const options = [...social, social.length && providers.email ? h('div', { class: 'auth-or' }, h('span', null, 'or')) : null, providers.email ? form : null];
-  if (!social.length && !providers.email) options.push(off);
+  const options = [...social, social.length ? h('div', { class: 'auth-or' }, h('span', null, 'or')) : null, slot];
+  if (!canMail && !social.length) options.push(off);
 
   const STEPS = [
     ['Create your account', 'With Google, LinkedIn or an email link. No password to remember.'],
@@ -648,7 +687,22 @@ async function viewProfile() {
     return h('div', { class: 'audit' }, h('div', null, h('a', { href: `/${r.slug}#rate` }, h('b', null, r.name)), ' ', h('span', { class: 'muted' }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + (r.commentStatus === 'pending' ? ' · comment waiting for review' : ''))), r.comment && h('div', { class: 'muted' }, r.comment), h('div', { class: 'row' }, del));
   }) : [h('p', { class: 'muted' }, 'You have not rated any firms yet. Open a firm page and use "Rate this firm".')]));
   drawMine();
-  return h('div', null, h('h1', null, 'Your profile'), h('p', { class: 'muted' }, `Signed in as ${user.email}. Your name personalizes your dashboard and emails.`), photoCard(), h('div', { class: 'card' }, form), h('h2', null, 'Your ratings'), mine,
+  // Sign in with a password: set one (for someone who signs in with Google or an email link), or change it. Every other device is signed out when it changes.
+  const who = await api('GET', '/api/auth/me').catch(() => ({ user: {} }));
+  const hasPw = !!(who.user && who.user.hasPassword);
+  const pwMsg = h('div');
+  const cur = h('input', { type: 'password', id: 'pwcur', autocomplete: 'current-password', maxlength: 128 });
+  const next = h('input', { type: 'password', id: 'pwnew', autocomplete: 'new-password', minlength: 10, maxlength: 128, required: true });
+  const pwForm = h('form', { onsubmit: async (e) => {
+    e.preventDefault(); pwMsg.replaceChildren();
+    try { await api('POST', '/api/auth/password', { current: cur.value, password: next.value }); cur.value = ''; next.value = ''; pwMsg.replaceChildren(note('msg-ok', hasPw ? 'Password changed. Other devices were signed out.' : 'Password saved. You can now sign in with your email and password.')); }
+    catch (err) { pwMsg.replaceChildren(note('msg-err', err.message)); }
+  } }, hasPw ? [h('label', { for: 'pwcur' }, 'Current password'), cur] : null,
+  h('label', { for: 'pwnew' }, hasPw ? 'New password' : 'Choose a password'), next,
+  h('p', { class: 'muted small' }, 'At least 10 characters.'),
+  h('div', { class: 'row' }, h('button', { class: 'primary', type: 'submit' }, hasPw ? 'Change password' : 'Save password')), pwMsg);
+  const pwCard = h('div', { class: 'card', id: 'password' }, h('b', null, hasPw ? 'Password' : 'Add a password'), h('p', { class: 'muted' }, hasPw ? 'Change the password you use to sign in with your email.' : 'You sign in with Google or an email link now. Add a password if you would like to sign in with your email and password too.'), pwForm);
+  return h('div', null, h('h1', null, 'Your profile'), h('p', { class: 'muted' }, `Signed in as ${user.email}. Your name personalizes your dashboard and emails.`), photoCard(), h('div', { class: 'card' }, form), pwCard, h('h2', null, 'Your ratings'), mine,
     h('p', { class: 'muted' }, h('a', { href: '#', title: 'Ends every session on every device', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/auth/logout-all').catch(() => {}); try { localStorage.setItem('lawdb_in', '0'); sessionStorage.removeItem('lawdb_me'); } catch (err) {} location.replace('/account/'); } }, 'Sign out of every device')));
 }
 
@@ -754,7 +808,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg, sub] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace'].includes(name) ? name : name === 'following' ? 'network' : 'firms';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : 'firms';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
