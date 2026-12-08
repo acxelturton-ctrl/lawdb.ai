@@ -131,4 +131,22 @@ const lh = renderHubPage(long);
 const title = /<title>([^<]*)<\/title>/.exec(lh)[1];
 assert.ok(title.length <= 65, `title too long (${title.length}): ${title}`);
 assert.ok(/name="description" content="([^"]*)"/.exec(lh)[1].length <= 160, 'description too long');
+// ---- scale: with caching on, many pages of one state share one database read, and a second visit to a page reads none
+{
+  let reads = 0;
+  const counted = { DB: { prepare: (sql) => { if (/FROM firms WHERE status = 'live' AND state = \?/.test(sql)) reads++; return new Stmt(sql); } }, HUB_CACHE_TTL: '3600' };
+  const store = new Map();
+  globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, v) => { store.set(k.url, v); } } };
+  const waits = []; const c2 = { waitUntil: (p) => waits.push(p) };
+  for (const p of ['/florida', '/florida/miami', '/florida/family-lawyers', '/florida/miami/family-lawyers']) {
+    const r = await hubPage({ request: new Request('https://lawdb.ai' + p), env: counted, ctx: c2 });
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('cache-control'), /max-age=3600/);
+  }
+  await Promise.all(waits);
+  assert.equal(reads, 1, 'four pages of one state, one query');
+  await hubPage({ request: new Request('https://lawdb.ai/florida/miami'), env: counted, ctx: c2 });
+  assert.equal(reads, 1, 'a repeat visit is served from the edge cache');
+  globalThis.caches = { default: cache };
+}
 console.log('hubs: ok');

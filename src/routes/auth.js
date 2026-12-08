@@ -141,7 +141,8 @@ export async function login({ request, env, url, exec }) {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO login_attempts (kind, key_hash) VALUES ('email', ?)").bind(emailKey),
       env.DB.prepare("INSERT INTO login_attempts (kind, key_hash) VALUES ('ip', ?)").bind(ipKey),
-      env.DB.prepare("DELETE FROM login_attempts WHERE created_at < datetime('now','-1 day')"),
+      // Tidy up now and then rather than on every failure, so an attacker cannot make each guess scan the table.
+      ...(Math.random() < 0.05 ? [env.DB.prepare("DELETE FROM login_attempts WHERE created_at < datetime('now','-1 day')")] : []),
     ]);
     if (good && user.disabled) throw new HttpError(403, 'This account is disabled.');
     throw new HttpError(401, WRONG);
