@@ -43,12 +43,12 @@ eq(siteOrigin({}, new URL('https://x.test/y')), 'https://x.test', 'no setting: t
 ok(!emailConfigured({}) && !emailConfigured({ BREVO_API_KEY: '   ' }), 'no mail key: no email sign-in is promised');
 ok(emailConfigured({ BREVO_API_KEY: 'xkeysib-abc' }) && emailConfigured({ DEV_ECHO_LINK: '1' }), 'a mail key, or local development');
 const providers = await authRoutes.providers({ env: {} }).json();
-eq(providers, { google: false, linkedin: false, email: false }, 'nothing configured: nothing offered');
-eq(await authRoutes.providers({ env: { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', BREVO_API_KEY: 'k' } }).json(), { google: true, linkedin: false, email: true }, 'Google and email configured');
+eq(providers, { google: false, linkedin: false, email: false, password: true }, 'nothing configured: only the password form is offered');
+eq(await authRoutes.providers({ env: { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', BREVO_API_KEY: 'k' } }).json(), { google: true, linkedin: false, email: true, password: true }, 'Google and email configured');
 
 // ---- a D1-shaped wrapper over SQLite
 const raw = new DatabaseSync(':memory:');
-for (const f of ['0001_schema.sql', '0002_network.sql']) raw.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+for (const f of ['0001_schema.sql', '0002_network.sql', '0006_passwords.sql']) raw.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
 const plainRow = (r) => (r ? { ...r } : r);
 class Stmt {
   constructor(sql) { this.sql = sql; this.args = []; }

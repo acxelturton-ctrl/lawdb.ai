@@ -97,3 +97,15 @@ Because a handle sits right under the site's own pages, `src/lib/reserved-paths.
 `/florida`, `/florida/miami`, `/florida/family-lawyers` and `/florida/miami/family-lawyers` are drawn from the database (`src/lib/hubs.js`, `src/render/hub-page.js`, `src/routes/hub-page.js`), so a new firm or state needs no new files. The worker sends any address that parses as one of those (`parseHubPath`) to the page; a city or practice with no firms is a 404. Cities are matched on a slug where "St.", "St" and "Saint" are one city.
 
 A page with fewer than `MIN_INDEXABLE` (3) firms loads but carries `noindex,follow` and stays out of `/sitemap-hubs.xml`, so thin pages are never offered to search engines. A firm's breadcrumb links to its state and city pages. `scripts/test-hubs.mjs` (part of `npm run check`) covers parsing, text, the noindex rule, the sitemap and the 404s.
+
+## Signing in: password, email link, Google, LinkedIn
+
+People can sign in four ways. All of them end in the same session cookie, and `ADMIN_EMAILS` stays the only thing that makes anyone an admin.
+
+- **Email and password** (`POST /api/auth/login`, `src/lib/password.js`). PBKDF2-SHA256, 100,000 iterations (the most Workers allow), a new salt per password, stored as `pbkdf2-sha256$iterations$salt$hash` in `users.password_hash`. At least 10 characters, not common, not containing the email. Every failure says the same words, an unknown address takes as long as a wrong password, and 8 wrong tries for one address (or 40 from one visitor address) in 15 minutes lock it out (`login_attempts`, activity log entry `login.locked`).
+- **Create account with a password** (`request-link` with `signup` and `password`). The password is checked and hashed at once but kept on the emailed link (`login_tokens.pw_hash`). The account, and the password, exist only when the link is opened, so nobody can create an account for an email address they cannot read. If the address already has an account the password is ignored, so knowing someone's email never lets you set their password.
+- **Forgot password** (`request-link` with `reset`): an emailed link that signs the person in and opens `/account/#password`. Only addresses with an account get one.
+- **Add or change a password** (`POST /api/auth/password`, on the profile page). Changing needs the current password; every other session is ended.
+- **Email link, Google, LinkedIn:** unchanged. A person who signed up one way can add the others later.
+
+Tests: `scripts/test-passwords.mjs`. Migration: `migrations/0006_passwords.sql`.
