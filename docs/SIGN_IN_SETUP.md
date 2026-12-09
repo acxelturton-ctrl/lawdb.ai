@@ -11,6 +11,7 @@ All values go in Cloudflare: Workers & Pages -> **lawdb-ai** -> Settings -> Vari
 - The sender must be verified in Brevo: Brevo -> Senders, domains & dedicated IPs.
   - Once the domain is bought: authenticate the domain `lawdb.ai` (the two DNS records Brevo shows) and use `info@lawdb.ai` (already the default, `MAIL_FROM_EMAIL`).
   - Until then: add a single sender address you own and can read (Brevo mails it a confirmation link), and set `MAIL_FROM_EMAIL` (**Text**) to that address.
+- `NOTIFY_EMAILS` (**Secret**, optional): extra addresses that get the owner alerts (new sign-ups, claims, listings, reports, payment problems). They only receive mail and get no admin access. The admins in `ADMIN_EMAILS` get the same alerts.
 - `ADMIN_EMAILS` (**Secret**): your email, comma-separated for more than one. Whoever signs in with these addresses is an admin (the admin area is `/admin/`).
 - Until the real domain is live, links in the emails open the preview itself (the `*.workers.dev` address the request came to). On `lawdb.ai` they use `SITE_ORIGIN`.
 

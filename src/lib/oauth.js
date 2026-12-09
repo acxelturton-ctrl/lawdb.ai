@@ -6,10 +6,10 @@
 //  - an account is matched by e-mail address, and ONLY if the provider says that e-mail is verified;
 //  - ADMIN_EMAILS still decides who is an admin; disabled accounts cannot sign in; new accounts per day are capped.
 import { randomToken, sha256Hex } from './crypto.js';
-import { adminEmails, createSession, siteOrigin } from './auth.js';
+import { adminEmails, alertEmails, createSession, siteOrigin } from './auth.js';
 import { isEmail } from './http.js';
 import { audit } from './audit.js';
-import { mailInBackground, welcomeEmail } from './email.js';
+import { mailInBackground, welcomeEmail, newSignupEmail } from './email.js';
 
 const PROVIDERS = {
   google: {
@@ -85,7 +85,12 @@ async function readProfile(c, code, verifier, redirectUri) {
 // Sends the welcome email the first time an account is signed in (any method), exactly once.
 export async function welcomeOnce(env, exec, origin, user, name) {
   const first = await env.DB.prepare("UPDATE users SET welcomed_at = datetime('now') WHERE id = ? AND welcomed_at IS NULL RETURNING id").bind(user.id).first();
-  if (first) mailInBackground(env, exec, { to: user.email, ...welcomeEmail(origin, { name }) });
+  if (first) {
+    mailInBackground(env, exec, { to: user.email, ...welcomeEmail(origin, { name }) });
+    // Tell the owners someone signed up (once per account, whichever way they signed in). Not when the new person is one of the owners.
+    const to = [...alertEmails(env)].filter((a) => a !== user.email.toLowerCase());
+    if (to.length) mailInBackground(env, exec, { to, ...newSignupEmail(origin, { email: user.email, name }) });
+  }
 }
 
 export async function finishOAuth(env, request, url, exec, key) {

@@ -1,7 +1,7 @@
 // LawDB Connect API (see src/lib/network.js). Every route needs a signed-in user who is an APPROVED manager of the acting firm (:slug).
 // The Network is part of the Featured plan (paid or the free month): a Basic firm gets the locked preview from GET .../network.
 import { json, readJson, NO_STORE, HttpError } from '../lib/http.js';
-import { requireUser, requireAdmin, adminEmails } from '../lib/auth.js';
+import { requireUser, requireAdmin, alertEmails } from '../lib/auth.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { bump } from '../lib/counter.js';
 import { planInfo, ownerEmails } from '../lib/stripe.js';
@@ -108,7 +108,7 @@ export async function report({ request, env, params, url, exec }) {
   const user = await owner(env, request, params.slug);
   const body = await readJson(request, 2000);
   const r = await net.reportFirm(env, user, params.slug, body);
-  const to = [...adminEmails(env)];
+  const to = [...alertEmails(env)];
   if (to.length) mailInBackground(env, exec, { to, ...networkReportEmail(env.SITE_ORIGIN || url.origin, { reporterName: (await firmName(env, params.slug)).name, reportedName: r.name, reportedSlug: String(body.slug), reason: r.reason, detail: r.detail }) });
   return reply({ ok: true }, 201);
 }

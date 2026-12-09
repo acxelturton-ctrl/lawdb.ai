@@ -1,7 +1,7 @@
 import { json, cached, clampInt, HttpError, isEmail } from '../lib/http.js';
 import { mailInBackground, leadEmail, leadAdminCopyEmail, reportEmail, marketplaceWaitlistEmail, marketplaceWaitlistAdminEmail } from '../lib/email.js';
 import { sha256Hex } from '../lib/crypto.js';
-import { adminEmails } from '../lib/auth.js';
+import { alertEmails } from '../lib/auth.js';
 import { PRACTICE } from '../lib/practice.js';
 
 export async function listFirms({ url, env }) {
@@ -104,7 +104,7 @@ export async function createLead({ request, env, url, exec }) {
 
   // A report about a listing goes to the admin, never to the firm it is about.
   if (form === 'report-listing') {
-    const to = [...adminEmails(env)];
+    const to = [...alertEmails(env)];
     if (to.length) mailInBackground(env, exec, { to, ...reportEmail(env.SITE_ORIGIN || url.origin, { slug: extra.reportedFirm, reason: extra.reason, name, email, message }) });
     return json({ ok: true }, 201);
   }
@@ -114,7 +114,7 @@ export async function createLead({ request, env, url, exec }) {
     if (!extra.firm) throw new HttpError(422, 'Firm name is required');
     const origin = env.SITE_ORIGIN || url.origin;
     mailInBackground(env, exec, { to: email, ...marketplaceWaitlistEmail(origin, { name, firm: extra.firm }) });
-    const admins = [...adminEmails(env)];
+    const admins = [...alertEmails(env)];
     if (admins.length) mailInBackground(env, exec, { to: admins, ...marketplaceWaitlistAdminEmail(origin, { name, email, firm: extra.firm, state: extra.state, areas: extra.areas }) });
     return json({ ok: true }, 201);
   }
@@ -136,7 +136,7 @@ export async function createLead({ request, env, url, exec }) {
   }
 
   // A copy for the site's admin(s), whatever the form: nothing a visitor sends is only in the database. Capped per hour so a flood cannot become a flood of email.
-  const admins = [...adminEmails(env)];
+  const admins = [...alertEmails(env)];
   if (admins.length) {
     const copies = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE created_at > datetime('now','-1 hour')").first();
     if (copies.n <= MAX_ADMIN_COPIES_PER_HOUR) mailInBackground(env, exec, { to: admins, ...leadAdminCopyEmail(env.SITE_ORIGIN || url.origin, { form, firmName: firm ? firm.name : '', firmSlug: firm ? firm.slug : '', ownersNotified, name, email, phone, message }) });

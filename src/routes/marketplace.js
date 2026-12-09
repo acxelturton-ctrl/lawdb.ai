@@ -9,7 +9,7 @@ import { requireUser, requireAdmin } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { STATES } from '../lib/us.js';
 import * as mp from '../lib/marketplace.js';
-import { adminEmails } from '../lib/auth.js';
+import { alertEmails } from '../lib/auth.js';
 import { mailInBackground, esc } from '../lib/email.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
@@ -76,7 +76,7 @@ export async function firmReport({ request, env, params, url, exec }) {
   if (!id) throw new HttpError(404, 'Inquiry not found');
   const body = await readJson(request, 1500);
   const r = await mp.reportLead(env, params.slug, user.id, id, body);
-  const to = [...adminEmails(env)];
+  const to = [...alertEmails(env)];
   if (to.length) mailInBackground(env, exec, { to, subject: 'A firm reported a Marketplace inquiry', text: `${params.slug} reported inquiry #${id} (${body.reason}). Decide it in Admin, then Marketplace: ${(env.SITE_ORIGIN || url.origin)}/admin/#marketplace`, html: `<p><b>${esc(params.slug)}</b> reported inquiry #${id} (${esc(body.reason)}).</p><p>Decide it in Admin, then Marketplace.</p>` });
   return reply({ ok: true, id: r.id }, 201);
 }

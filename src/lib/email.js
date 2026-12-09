@@ -85,6 +85,15 @@ export function inviteEmail(link, { firmName, days }) {
   };
 }
 
+export function newSignupEmail(origin, { email, name }) {
+  const link = `${origin}/admin/`;
+  return {
+    subject: `New LawDB sign-up: ${email}`,
+    text: `${name ? `${name}, ` : ''}${email} just created a LawDB account.\n\nSee all accounts: ${link}`,
+    html: `<p>${name ? `<b>${esc(name)}</b>, ` : ''}${esc(email)} just created a LawDB account.</p>${button(link, 'Open LawDB admin')}`,
+  };
+}
+
 export function newClaimEmail(origin, { email, contactName, jobTitle, firmName, city, isNew, auto }) {
   const link = `${origin}/admin/#approvals`;
   const who = `${contactName}${jobTitle ? ` (${jobTitle})` : ''}, ${email}`;

@@ -22,6 +22,11 @@ export const siteOrigin = (env, url) => (env.DEV_ECHO_LINK === '1' || /\.workers
 export const adminEmails = (env) =>
   new Set((env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 
+// Who gets the "something happened" alerts (sign-ups, claims, listings, reports, payments): the admins plus anyone in NOTIFY_EMAILS.
+// Being on NOTIFY_EMAILS only receives mail; it grants no access. Admin rights still come from ADMIN_EMAILS alone.
+export const alertEmails = (env) =>
+  new Set([...adminEmails(env), ...(env.NOTIFY_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)]);
+
 function cookieHeader(request, value, maxAgeSeconds) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
   return `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
