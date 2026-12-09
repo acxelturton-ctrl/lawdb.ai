@@ -324,13 +324,14 @@ function postal(f) {
 
 // The Location card on a profile, right under the contact card ("Contact <firm>" / Send message): the map (MapLibre, the same map as the Find page) with a "Maps" chip that
 // opens the same place on Google Maps, and under it the address with a Directions link. The map shows the office pin only: no shaded service-area circle
-// (the owner does not want one anywhere on the site). The site has no Google Maps key, so the map is drawn here. A firm with no usable coordinates still gets the address row.
+// (the owner does not want one anywhere on the site). The site has no Google Maps key, so the map is drawn here. The map's own attribution bar is switched off: the credit that
+// OpenFreeMap, OpenMapTiles and OpenStreetMap require sits in a small line under the map instead, so it is still shown but never covers the map. A firm with no usable coordinates still gets the address row.
 function firmMapHtml(f, mapsSearch) {
   const lat = Number(f.lat), lng = Number(f.lng);
   const script = `(function(){var lng=${lng},lat=${lat};` +
     "window.addEventListener('load',function(){var el=document.getElementById('firmMap');if(!el||!window.maplibregl)return;" +
     "var st=window.LawdbMapStyle?window.LawdbMapStyle.load('bright'):Promise.resolve('https://tiles.openfreemap.org/styles/bright');" +
-    "st.then(function(style){var map=new maplibregl.Map({container:el,style:style,center:[lng,lat],zoom:14,dragRotate:false,touchPitch:false});" +
+    "st.then(function(style){var map=new maplibregl.Map({container:el,style:style,center:[lng,lat],zoom:14,dragRotate:false,touchPitch:false,attributionControl:false});" +
     "map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');" +
     "map.on('load',function(){" +
     "new maplibregl.Marker({color:'#c9a050'}).setLngLat([lng,lat]).addTo(map);});});});})();";
@@ -339,6 +340,7 @@ function firmMapHtml(f, mapsSearch) {
     '      <script src="/map-style.js" defer></script>\n' +
     `      <a class="pf-maps" href="${esc(mapsSearch)}" target="_blank" rel="noopener">Maps ${IC.out}</a>\n` +
     `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the area around its office"></div>\n` +
+    '      <p class="pf-attr">&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &middot; <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>\n' +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
     `      <script>${script}</script>\n    </div>`;
 }
