@@ -11,7 +11,7 @@ import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, requestVerification, verifiedSlugs, STATE_BARS } from '../lib/verification.js';
 import { geocode } from '../lib/geocode.js';
 import { mailInBackground, newClaimEmail, verificationRequestEmail } from '../lib/email.js';
-import { adminEmails } from '../lib/auth.js';
+import { alertEmails } from '../lib/auth.js';
 import { LEAD_STATUSES } from './admin.js';
 import { isFeatured, leadSummary, leadsCsv } from '../lib/leads.js';
 import { getFeedInfo, updateFeedSettings, checkFeedNow } from '../lib/feeds.js';
@@ -33,7 +33,7 @@ async function requireOwner(env, user, slug) {
 }
 
 function notifyAdmins(env, exec, origin, details) {
-  const to = [...adminEmails(env)];
+  const to = [...alertEmails(env)];
   if (to.length) mailInBackground(env, exec, { to, ...newClaimEmail(origin, details) });
 }
 
@@ -494,7 +494,7 @@ export async function verificationRequest({ request, env, params, url, exec }) {
   const firm = await env.DB.prepare('SELECT name, state, featured FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   const v = await requestVerification(env, user, params.slug, body, { state: firm.state, featured: !!firm.featured });
-  const to = [...adminEmails(env)];
+  const to = [...alertEmails(env)];
   if (to.length) mailInBackground(env, exec, { to, ...verificationRequestEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, society: STATE_BARS[v.lawSociety].name, registrant: v.registrant, email: user.email }) });
   return reply(fullView(await getVerification(env, params.slug), firm.state), 201);
 }

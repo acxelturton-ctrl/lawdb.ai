@@ -28,7 +28,7 @@
   "preview_urls": false,
   // Keep anything added by hand in the dashboard (e.g. a "Text" variable) when this config is deployed.
   "keep_vars": true,
-  // Non-secret settings. Secrets (BREVO_API_KEY, ADMIN_EMAILS) are set in the Cloudflare dashboard:
+  // Non-secret settings. Secrets (BREVO_API_KEY, ADMIN_EMAILS, NOTIFY_EMAILS) are set in the Cloudflare dashboard:
   // Workers & Pages -> lawdb -> Settings -> Variables and Secrets.
   "vars": {
     "SITE_ORIGIN": "https://lawdb.ai",
