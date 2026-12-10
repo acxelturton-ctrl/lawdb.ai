@@ -5,6 +5,7 @@ import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
 import { renderFirmArticles, renderFirmArticlesPage } from './blog-cards.js';
 import { tabNavHtml, tabMeta, tabPath, lawyersBodyHtml, PHOTO, TABNAV_CSS } from './firm-tabs.js';
+import { jobsTabHtml, JOBS_CSS } from './jobs-page.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
 import { citySlug } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
@@ -424,7 +425,7 @@ function lawyersStripHtml(f, lawyers, tabs) {
   return `\n    <section class="lp-strip" aria-label="Lawyers at ${esc(f.name)}"><div class="lp-head"><h2>Lawyers at ${esc(f.name)}</h2>${all}</div><ul class="lp-grid">${cards}</ul></section>${STRIP_CSS}`;
 }
 
-export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [] }) {
+export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [], jobs = [] }) {
   const prov = STATES[f.state] || f.state;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
   const ogImage = customCover ? `${origin}/${f.heroImage}` : `${origin}/images/og-default.jpg`;
@@ -435,7 +436,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const desc0 = metaFromAbout(about) || description(f);
   const rated = num(f.rating) > 0 && num(f.count) > 0;
   const glance = cleanDetails(f.details);
-  const tm = isTab ? tabMeta(f, tab, { lawyers: lawyers.length ? lawyers : (glance && glance.lawyers) || [], postCount: allPosts.length }) : null;
+  const tm = isTab ? tabMeta(f, tab, { lawyers: lawyers.length ? lawyers : (glance && glance.lawyers) || [], postCount: allPosts.length, jobs }) : null;
   const desc = tm ? tm.description : desc0;
   const title = tm ? esc(tm.title) : `${esc(f.name)} | ${esc(f.city)}, ${esc(f.state)} Lawyers | LawDB`;
   const ogTitle = tm ? esc(tm.title.replace(/ \| LawDB$/, '')) : `${esc(f.name)}, ${esc(f.city)}, ${esc(f.state)}`;
@@ -515,7 +516,8 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
 
   // The Overview is the whole profile; a tab page is its own content, then the contact form.
   const overviewBody = aboutHtml + lawyersStripHtml(f, lawyers, tabs) + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
-  const tabBody = tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
+  const jobsBody = () => `<section class="pf-tabpage" aria-label="Jobs at ${esc(f.name)}"><h2>Jobs at ${esc(f.name)}</h2><p class="pf-lead">${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${esc(f.name)}, a firm in ${esc(f.city)}, ${esc(f.state)}. Each opens on its own page, with how to apply. Applications go straight to the firm: LawDB does not collect them.</p>${jobsTabHtml(jobs)}</section>`;
+  const tabBody = tab === 'jobs' ? jobsBody() : tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
 
   const page = [
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
@@ -533,7 +535,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     `<script type="application/ld+json">\n${jsonForHtml(ld)}\n</script>`,
     `<script type="application/ld+json">\n${jsonForHtml(crumbLd)}\n</script>`,
-    C.STYLE + (tabs.length > 1 ? TABNAV_CSS : '') + PHOTO_CSS + GLANCE_CSS + OFFICES_CSS + (chipsHtml(f, verified) ? CHIPS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n<link rel="stylesheet" href="/profile-v2.css?v=1">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tabs.length > 1 ? TABNAV_CSS : '') + PHOTO_CSS + GLANCE_CSS + OFFICES_CSS + (chipsHtml(f, verified) ? CHIPS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n<link rel="stylesheet" href="/profile-v2.css?v=1">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
     '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov) + card + tabNavHtml(f, tabs, tab) + (isTab ? tabBody + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + '' + RATINGS_SLOT + '' : overviewBody),
     carousel(f, nearby),

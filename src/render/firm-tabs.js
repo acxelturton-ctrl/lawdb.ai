@@ -1,4 +1,4 @@
-// Tabs on a firm profile: /<handle> (Overview), /<handle>/lawyers, /<handle>/articles.
+// Tabs on a firm profile: /<handle> (Overview), /<handle>/lawyers, /<handle>/articles, /<handle>/jobs.
 // Every tab is its own page with its own address, title, description, canonical and breadcrumb, so each can be found in search on its own.
 // A tab exists only when the firm has real content for it (tabsFor); a firm without it has no page at that address and no tab button, so nothing thin is published.
 import { cleanDetails } from '../lib/details.js';
@@ -8,22 +8,23 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 export const MIN_LAWYERS = 2;  // a "Lawyers" page of one name would be a stub
 export const MIN_ARTICLES = 3; // same for the articles page
-export const TAB_SLUGS = ['lawyers', 'articles'];
+export const TAB_SLUGS = ['lawyers', 'articles', 'jobs'];
 
 // Which tabs this firm has. `postCount` is how many of its blog posts are shown on LawDB (the feed is switched on); `lawyerCount` is how many lawyers
 // with their own profile (and checked photo) it has. One full profile is real content; a bare list needs MIN_LAWYERS names.
-export function tabsFor(firm, postCount = 0, lawyerCount = 0) {
+export function tabsFor(firm, postCount = 0, lawyerCount = 0, jobCount = 0) {
   const d = cleanDetails(firm && firm.details);
   const tabs = ['overview'];
   if (lawyerCount >= 1 || (d && d.lawyers && d.lawyers.length >= MIN_LAWYERS)) tabs.push('lawyers');
   if (postCount >= MIN_ARTICLES) tabs.push('articles');
+  if (jobCount >= 1) tabs.push('jobs'); // a Jobs page shows only while the firm has a live job (src/lib/jobs.js)
   return tabs;
 }
 
 export const tabPath = (slug, tab) => `/${slug}${tab && tab !== 'overview' ? `/${tab}` : ''}`;
 export const lawyerPath = (slug) => `/lawyers/${slug}`; // a lawyer's own page is not under a firm
 
-const LABEL = { overview: 'Overview', lawyers: 'Lawyers', articles: 'Articles' };
+const LABEL = { overview: 'Overview', lawyers: 'Lawyers', articles: 'Articles', jobs: 'Jobs' };
 
 // The tab bar: real links to separate pages (not a script that hides and shows parts of one page). Nothing is drawn for a firm with only an Overview.
 export function tabNavHtml(f, tabs, current) {
@@ -71,7 +72,7 @@ export const initials = (name) => String(name).replace(/^(?:Me|Mr\.?|Ms\.?|Mrs\.
 // and a description is cut at the last whole word.
 const fitTitle = (head, where) => [`${head} | ${where} | LawDB`, `${head} | ${where}`, `${head} | LawDB`].find((t) => t.length <= 62) || `${head} | LawDB`;
 const fitDesc = (text, max = 158) => (text.length <= max ? text : text.slice(0, max + 1).replace(/\s+\S*$/, '').replace(/[,;:(\s]+$/, '') + '.');
-export function tabMeta(f, tab, { lawyers = [], postCount = 0 } = {}) {
+export function tabMeta(f, tab, { lawyers = [], postCount = 0, jobs = [] } = {}) {
   const where = `${f.city}, ${f.state}`;
   if (tab === 'lawyers') {
     const n = lawyers.length;
@@ -79,6 +80,15 @@ export function tabMeta(f, tab, { lawyers = [], postCount = 0 } = {}) {
       title: fitTitle(`Lawyers at ${f.name}`, where),
       description: fitDesc(`Meet the ${n} lawyers at ${f.name} (${where}), with their titles as listed on the firm's website.`),
       crumb: 'Lawyers',
+    };
+  }
+  if (tab === 'jobs') {
+    const names = jobs.slice(0, 2).map((j) => (j.title.length > 50 ? j.title.slice(0, 49).trimEnd() + '\u2026' : j.title));
+    const open = jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`;
+    return {
+      title: fitTitle(`Jobs at ${f.name}`, where),
+      description: fitDesc(`${open} at ${f.name} (${where}): ${names.join('; ')}. Apply on the firm's own site.`),
+      crumb: 'Jobs',
     };
   }
   if (tab === 'articles') {

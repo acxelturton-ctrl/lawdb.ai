@@ -62,8 +62,8 @@ export async function me({ request, env }) {
 
 // Your profile: shown to nobody else for now; it personalizes your dashboard and emails.
 export const KINDS = ['lawyer', 'staff', 'public', 'other'];
-export const GOALS = ['find', 'clients', 'staff', 'follow', 'study', 'other'];
-const KIND_OF_GOAL = { find: 'public', clients: 'lawyer', staff: 'staff', follow: 'lawyer', study: 'other', other: 'other' };
+export const GOALS = ['find', 'jobs', 'clients', 'hiring', 'staff', 'follow', 'study', 'other'];
+const KIND_OF_GOAL = { find: 'public', jobs: 'other', clients: 'lawyer', hiring: 'lawyer', staff: 'staff', follow: 'lawyer', study: 'other', other: 'other' };
 const profileOf = async (env, id) => {
   const p = await env.DB.prepare('SELECT name, kind, city, state, job_title AS jobTitle, employer, goal, onboarded_at, avatar_at, cover_at, photo_offer_url AS offerUrl, photo_offer_provider AS offerProvider FROM users WHERE id = ?').bind(id).first();
   return { name: p?.name || '', kind: p?.kind || '', city: p?.city || '', state: p?.state || '', jobTitle: p?.jobTitle || '', employer: p?.employer || '', goal: p?.goal || '', onboarded: !!p?.onboarded_at, avatar: p?.avatar_at ? `/api/account/avatar?v=${p.avatar_at.replace(/\D/g, '')}` : '', cover: p?.cover_at ? `/api/account/cover?v=${p.cover_at.replace(/\D/g, '')}` : '',
