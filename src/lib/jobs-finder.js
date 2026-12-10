@@ -69,7 +69,7 @@ async function page(url) {
 }
 
 // ---------------------------------------------------------------- reading a page
-const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#8217;|&rsquo;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#x([0-9a-f]+);/gi, (m, h) => (parseInt(h, 16) < 65536 ? String.fromCharCode(parseInt(h, 16)) : m)).replace(/&#(\d+);/g, (m, n) => (n < 65536 ? String.fromCharCode(n) : m));
+export const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#8217;|&rsquo;|&lsquo;|&#8216;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#8212;|&mdash;/g, '—').replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"').replace(/&bull;|&#8226;/g, '•').replace(/&hellip;|&#8230;/g, '…').replace(/&#x([0-9a-f]+);/gi, (m, h) => (parseInt(h, 16) < 65536 ? String.fromCharCode(parseInt(h, 16)) : m)).replace(/&#(\d+);/g, (m, n) => (n < 65536 ? String.fromCharCode(n) : m));
 const strip = (h) => decode(String(h).replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 // the same, but a posting keeps its shape: each list item on its own line after a bullet, a heading on a line of its own (the saver lays it out again)
 const richStrip = (h) => decode(String(h).replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, ' ').replace(/<li[^>]*>/gi, '\n• ').replace(/<\/?(ul|ol)[^>]*>/gi, '\n').replace(/<h[1-6][^>]*>/gi, '\n\n').replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr|section|article)>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -146,7 +146,7 @@ export function jsonLdPostings(html) {
     walk(data);
   }
   return found.map((o) => ({
-    title: String(o.title || '').replace(/\s+/g, ' ').trim(), url: typeof o.url === 'string' ? o.url : '', description: richStrip(/&lt;\/?[a-z]/i.test(String(o.description || '')) ? decode(String(o.description)) : String(o.description || '')).slice(0, 20000),
+    title: decode(String(o.title || '')).replace(/\s+/g, ' ').trim(), url: typeof o.url === 'string' ? o.url : '', description: richStrip(/&lt;\/?[a-z]/i.test(String(o.description || '')) ? decode(String(o.description)) : String(o.description || '')).slice(0, 20000),
     datePosted: o.datePosted || '', validThrough: o.validThrough || '', employmentType: [].concat(o.employmentType || []).join(','), source: 'jsonld',
     salary: o.baseSalary && o.baseSalary.value ? o.baseSalary.value : null, image: imgOf(o.image),
   })).filter((p) => p.title);

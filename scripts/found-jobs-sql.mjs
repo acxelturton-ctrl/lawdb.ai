@@ -7,7 +7,7 @@
 // so the Worker's finder looks at those firms again after a week, not at once. Nothing here reads a website: it only reads the finder's result file.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { foundRow, FOUND_DAYS } from '../src/lib/jobs-found.js';
-import { looksLikeJob } from '../src/lib/jobs-finder.js';
+import { looksLikeJob, decode } from '../src/lib/jobs-finder.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const IN = arg('--in'), OUT = arg('--out'), IMAGES = arg('--images'), REFRESH = process.argv.includes('--refresh');
@@ -20,7 +20,7 @@ for (const f of found) {
   const good = [];
   for (const p of f.postings) {
     if (p.source === 'page' && !looksLikeJob(p.title, p.url)) { skipped++; continue; } // a service page, not a job
-    const row = foundRow(chosen ? { ...p, image: chosen[p.url] || '' } : p, { name: f.name });
+    const row = foundRow(chosen ? { ...p, image: chosen[p.url] || '' } : { ...p, title: decode(String(p.title || '')), description: decode(String(p.description || '')) }, { name: f.name });
     if (!row) { skipped++; continue; }
     good.push(row);
   }
