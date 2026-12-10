@@ -5,6 +5,7 @@ import { h, api, when, note, hoursEditor, categoryChecks, splitTags, field, pict
 import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { viewPro } from '/account/network.js';
 import { viewMarketplace } from '/account/marketplace.js';
+import { viewJobs } from '/account/jobs.js';
 import { profileEditor } from '/admin/profile-editor.js';
 
 const app = document.getElementById('app');
@@ -181,6 +182,7 @@ function shell(active, content, { wide = false } = {}) {
     ['leads', 'Inquiries', !unlocked],
     ['pro', 'Connect', !unlocked],
     ['marketplace', 'Marketplace'],
+    ['jobs', 'Jobs'],
   ];
   const more = [['profile', 'My profile'], ['find', mine.length ? 'Add or claim a firm' : 'Find or add my firm'], ['feed', 'Feed'], ['network', 'Following'], ['saved', 'Saved']];
   const moreActive = more.some(([id]) => id === active);
@@ -204,6 +206,24 @@ function shell(active, content, { wide = false } = {}) {
         h('summary', { 'aria-current': moreActive ? 'page' : false }, moreActive ? (more.find(([id]) => id === active) || [])[1] : 'More', ' ▾'),
         h('div', { class: 'mb-menu' }, more.map(([id, label]) => h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : false, onclick: (e) => e.currentTarget.closest('details').removeAttribute('open') }, label)))))),
     h('main', { class: 'page' + (wide ? '' : ' narrow') }, content));
+}
+
+// Jobs: post, edit, close and renew the firm's openings (account/jobs.js), for one firm at a time. Someone who manages no firm yet is shown the way to the open jobs.
+async function viewJobsTab(slug) {
+  const mine = approved();
+  const title = h('h1', null, 'Jobs');
+  if (!mine.length) {
+    const waiting = memberships.some((m) => m.status === 'pending');
+    return h('div', null, title,
+      h('div', { class: 'card' }, h('h2', null, 'Looking for a job in law?'), h('p', { class: 'muted' }, 'Browse open jobs at law firms across the United States: attorneys, law students and interns, paralegals, clerks and other staff. You apply on the firm\'s own site or by email.'),
+        h('a', { href: '/jobs' }, h('button', { class: 'primary', type: 'button' }, 'Browse open jobs'))),
+      h('div', { class: 'card' }, h('h2', null, 'Is your firm hiring?'),
+        h('p', { class: 'muted' }, waiting ? 'Your request to manage a firm is waiting for approval. As soon as it is approved you can post a job here, free.' : 'Posting a job is free. First find your firm, or add it (we check each one before you can manage it). Then post your job here.'),
+        waiting ? null : h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  }
+  const m = mine.find((x) => x.slug === slug) || mine[0];
+  const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm '), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#jobs/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, pick, await viewJobs({ slug: m.slug, name: m.name }, '#firms'));
 }
 
 let flash = null; // one-time message shown on the next My firm page (for example right after a claim is approved at once)
@@ -741,7 +761,9 @@ async function finishPending() {
 // Four short screens, like a signup wizard: your name, where you are, your current role, and what brings you to LawDB.
 const GOALS = [
   ['find', 'I am looking for a lawyer', 'Find a firm near me'],
+  ['jobs', 'I am looking for a job in law', 'Attorney, intern, paralegal or staff roles'],
   ['clients', 'I am a lawyer who wants more clients', 'List or claim my firm'],
+  ['hiring', 'My firm is hiring', 'Post a job, free'],
   ['staff', 'I work at a law firm', 'Help manage our listing'],
   ['follow', 'I follow the legal profession', 'Follow firms and read their news'],
   ['study', 'I am a student or researcher', 'Learn about firms and the law'],
@@ -772,8 +794,9 @@ function renderWizard() {
       const r = await api('PATCH', '/api/account/profile', body);
       Object.assign(user, r.profile);
       if (skipped) { location.hash = '#feed'; return render(); }
+      if (d.goal === 'jobs') return location.assign('/jobs'); // straight to the open jobs
       if (d.goal === 'find') return location.assign('/find-lawyers');
-      location.hash = d.goal === 'clients' || d.goal === 'staff' ? '#find' : '#feed';
+      location.hash = d.goal === 'clients' || d.goal === 'staff' ? '#find' : d.goal === 'hiring' ? '#jobs' : '#feed'; // a firm that is hiring lands on Jobs, which says what to do first when it has no listing yet
       return render();
     } catch (err) { go.disabled = false; msgBox.replaceChildren(note('msg-err', err.message)); }
   }
@@ -828,7 +851,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg, sub] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : 'firms';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : 'firms';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -840,6 +863,7 @@ async function render() {
     else if (name === 'edit' && arg) { view = await viewEdit(arg); if (seq !== renderSeq) return; return mount(shell('firms', view, { wide: true })); }
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'stats') view = viewStats(arg);
+    else if (name === 'jobs') view = await viewJobsTab(arg);
     else if (name === 'marketplace') view = await viewMarketplace({ mine: approved(), slug: arg });
     else if (name === 'pro') view = await viewPro({ mine: approved(), slug: arg, tab: sub, onPlanChange: () => loadMe().catch(() => {}) });
     else { await loadMe(); view = viewFirms(); }

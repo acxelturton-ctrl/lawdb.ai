@@ -161,3 +161,13 @@ body.lw-auth .site-footer{ margin-top:0; }
 .auth-form .auth-text{ align-self:flex-start; margin-top:10px; }
 .auth-slot{ display:flex; flex-direction:column; }
 .auth-slot > .auth-text{ align-self:flex-start; }
+
+/* Jobs screen: a form in two or three columns on a wide screen, one on a phone */
+.jb-form .jb-f { display: block; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.jb-form .jb-f > span, .jb-form legend { display: block; margin: 0 0 4px; font-weight: 600; padding: 0; }
+.jb-form .jb-f small { display: block; margin-top: 4px; }
+.jb-form .jb-two, .jb-form .jb-three { display: grid; gap: 0 12px; grid-template-columns: 1fr; }
+.jb-form fieldset.jb-f input { margin-bottom: 8px; }
+@media (min-width: 640px) { .jb-form .jb-two { grid-template-columns: 1fr 1fr; } .jb-form .jb-three { grid-template-columns: 1fr 1fr 1fr; } }
+.jb-row .row { flex-wrap: wrap; gap: 8px; }
+.jb-row .row.spread { align-items: flex-start; }

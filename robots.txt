@@ -11,3 +11,4 @@ Sitemap: https://lawdb.ai/sitemap-news.xml
 Sitemap: https://lawdb.ai/sitemap-firms.xml
 Sitemap: https://lawdb.ai/sitemap-hubs.xml
 Sitemap: https://lawdb.ai/sitemap-lawyers.xml
+Sitemap: https://lawdb.ai/sitemap-jobs.xml
