@@ -14,7 +14,8 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // column is missing here, so a table added later cannot be forgotten.
 export const SLUG_TABLES = ['firm_members', 'firm_images', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites',
   'firm_stats_daily', 'firm_trials', 'firm_verifications', 'leads', 'outreach', 'lawyers',
-  'mp_accounts', 'mp_reports', 'mp_alerts', 'firm_jobs', 'job_scans'];   // Marketplace. mp_ledger is append-only (see below) and mp_leads.unlocked_by is moved separately
+  'mp_accounts', 'mp_reports', 'mp_alerts', 'firm_jobs', 'job_scans',
+  'research_jobs', 'research_sources', 'research_claims', 'firm_profiles', 'firm_offices', 'firm_research'];   // the AI research layer (migration 0009)   // Marketplace. mp_ledger is append-only (see below) and mp_leads.unlocked_by is moved separately
 
 export function cleanSlug(v) {
   const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
