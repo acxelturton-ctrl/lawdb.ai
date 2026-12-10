@@ -365,6 +365,7 @@
     .site-header .mark .wordmark .name{ font-size:22px; }
     .site-header .mark .wordmark .tagline{ font-size:8.5px; }
     .desktop-nav{ display:flex; align-items:center; }
+    @media (max-width:1199px){ .desktop-nav{ display:none; } }
     .desktop-nav a{ font-size:clamp(14px,1.45vw,15.5px); font-weight:600; color:#2a2a2a; text-decoration:none; white-space:nowrap; margin-right:clamp(14px,1.8vw,30px); display:inline-block; }
     .desktop-nav a:hover{ color:#e2bd6a; }
     .desktop-nav .nav-cta{ background:#c9a050; color:#2a2a2a; padding:12px 24px; border-radius:5px; font-weight:700; margin-right:0; font-size:15px; }
@@ -386,7 +387,7 @@
 <header class="site-header">
   <a class="mark" href="/"><img src="images/logo-icon.png" alt="LawDB"><span class="wordmark"><span class="name"><span class="law">Law</span><span class="db">DB</span><span class="ai" style="font-size:.62em;font-weight:500;margin-left:1px;color:#c9a050">.ai</span></span><span class="tagline">The Legal Directory</span></span></a>
   <div class="header-right">
-    <nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/marketplace">Marketplace</a><a href="/add-your-firm">List Your Firm</a><button type="button" class="nav-ai" data-open-ai><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z"/></svg><span>LawDB AI</span></button><a href="/news">LawDB News</a><a href="/jobs">Jobs</a><a href="/account/">Sign in</a></nav>
+    <nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/marketplace">Marketplace</a><button type="button" class="nav-ai" data-open-ai><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z"/></svg><span>LawDB AI</span></button><a href="/jobs">Apply for Jobs</a><a href="/add-your-firm">List Your Firm</a><a href="/news">LawDB News</a><a href="/account/">Sign in</a></nav>
     <button class="hamburger-btn" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -395,13 +396,13 @@
   <button class="menu-close" id="menuClose" aria-label="Close menu">&times;</button>
   <a href="/find-lawyers">Find Your Lawyer</a>
   <a href="/marketplace">Marketplace</a>
-  <a href="/jobs">Jobs</a>
+  <a href="/jobs">Apply for Jobs</a>
   <a href="/new-firms">New listed firms</a>
   <a href="/add-your-firm">List Your Firm</a>
   <a href="/for-firms">Get Featured</a>
   <a href="/news">LawDB News</a>
-  <a href="/contact">Contact Us</a>
   <a href="/about">About Us</a>
+  <a href="/contact">Contact Us</a>
   <a class="menu-cta" href="/account/">Sign in</a>
   <div class="menu-promo">
     <p class="mp-eyebrow">For law firms</p>
