@@ -263,9 +263,6 @@ body{ animation:lwFade .4s ease both; }
 .rv.in{ opacity:1; transform:none; }
 /* image fade-in */
 img.lz{ opacity:0; transition:opacity .45s ease; } img.lz.lz-in{ opacity:1; }
-/* back to top */
-.to-top{ position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); width:44px; height:44px; border-radius:50%; border:none; background:#2a2a2a; color:#fff; font-size:20px; line-height:1; cursor:pointer; box-shadow:0 6px 18px rgba(42,42,42,0.28); opacity:0; transform:translateY(12px); pointer-events:none; transition:opacity .25s ease, transform .25s ease, background .2s ease; z-index:600; }
-.to-top.show{ opacity:1; transform:none; pointer-events:auto; }
 /* Featured badge sheen */
 .lc-feat{ overflow:hidden; }
 .lc-feat::after{ content:''; position:absolute; top:0; bottom:0; width:40%; left:-60%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); animation:lwSheen 5s ease-in-out infinite; }
@@ -281,7 +278,6 @@ img.lz{ opacity:0; transition:opacity .45s ease; } img.lz.lz-in{ opacity:1; }
   .case-tile:hover{ transform:translateY(-5px); border-color:#c9a050; box-shadow:0 12px 26px rgba(226,189,106,0.18); }
   .compare-card:hover,.pillar:hover,.news-item:hover,.firm-card:hover{ transform:translateY(-4px); box-shadow:0 14px 30px rgba(42,42,42,0.12); border-color:#c9a050; }
   .cb-col li a:hover{ background:#f5f5f5; }
-  .to-top:hover{ background:#e2bd6a; }
   .menu-drawer a{ transition:padding-left .15s ease, color .15s ease; } .menu-drawer a:hover{ padding-left:10px; }
 }
 @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } body{ animation:none; } .rv{ opacity:1; transform:none; transition:none; } img.lz{ opacity:1; transition:none; } .lc-feat::after{ animation:none; } }

@@ -402,12 +402,6 @@ const TABS_JS = "<script>(function(){var t=document.querySelectorAll('.pf-tabs [
 const CONTACT_JS = "<script>(function(){var bs=document.querySelectorAll('[data-open-contact]'),s=document.querySelector('.lead-slim');if(s)for(var i=0;i<bs.length;i++)bs[i].addEventListener('click',function(){s.classList.add('open');});var a=(new URLSearchParams(location.search).get('ask')||'').slice(0,240),m=document.querySelector('.lead-slim textarea[name=message]');if(a&&m&&s){if(!m.value)m.value=(new URLSearchParams(location.search).get('lang')==='es'?'Hola, encontr\u00e9 su firma a trav\u00e9s de LawDB AI. (Escribo en espa\u00f1ol.) ':'Hello, I found your firm through LawDB AI. ')+a;s.classList.add('open');}})();</script>";
 
 
-// On a phone a bar stays at the bottom with Call and Request a consultation.
-function stickyBar(f) {
-  const call = f.phone ? `<a class="sk-call" href="tel:${esc(f.phone)}" aria-label="Call ${esc(f.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Call</a>` : '';
-  return `<div class="pf-sticky">${call}<a class="sk-msg" href="#contact" data-open-contact>Request a consultation</a></div>\n  `;
-}
-
 // `tab` is 'overview' (the whole profile, at /<handle>) or one of the sub-pages (see firm-tabs.js); `tabs` is the list this firm has; `allPosts` feeds the Articles tab.
 // LawDB member ratings (the stars box on the page and the "Rate this firm on LawDB" link) are switched off until the site has real traffic.
 // To bring them back set this to true: follow.js, /api/firms/:slug/ratings and the Worker's rating box are all still in place.
@@ -541,7 +535,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
     carousel(f, nearby),
     '\n\n    ' + leadScript,
     '\n    ' + CONTACT_JS,
-    '\n   </div>' + likeAside(nearby, articlesHtml) + '\n  </div>\n  ' + stickyBar(f) + C.FOOTER,
+    '\n   </div>' + likeAside(nearby, articlesHtml) + '\n  </div>\n  ' + C.FOOTER,
   ].join('\n');
   // The Overview sits one folder below the site root, so the shared chunks link to ../site.css; a tab is one folder deeper, so make those links absolute.
   return isTab ? page.replace(/\b(href|src)="\.\.\//g, '$1="/') : page;

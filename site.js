@@ -42,14 +42,11 @@
   }catch(e){}
 })();
 
-/* ===== polish pass: header shadow, scroll reveal, image fade, back-to-top, count-up ===== */
+/* ===== polish pass: header shadow, scroll reveal, image fade, count-up ===== */
 (function(){
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var hdr=document.querySelector('.site-header');
-  var top=document.createElement('button'); top.type='button'; top.className='to-top'; top.setAttribute('aria-label','Back to top'); top.innerHTML='&#8593;';
-  top.addEventListener('click',function(){ window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); });
-  document.body.appendChild(top);
-  function onScroll(){ var y=window.scrollY||0; if(hdr) hdr.classList.toggle('scrolled',y>8); top.classList.toggle('show',y>900); }
+  function onScroll(){ var y=window.scrollY||0; if(hdr) hdr.classList.toggle('scrolled',y>8); }
   window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
   if(reduce) return;
   /* image fade for lazy images that are not loaded yet */
