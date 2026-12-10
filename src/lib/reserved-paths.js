@@ -4,7 +4,7 @@ import { SLUG_STATE } from './us.js';
 
 const OWN = [
   // folders and routes
-  'api', 'admin', 'account', 'img', 'images', 'firms', 'firm', 'news', 'lawyers', 'lawyer', 'new-firms', 'report-listing', 'data', 'docs', 'migrations', 'scripts', 'src', 'tools',
+  'api', 'admin', 'account', 'img', 'images', 'firms', 'firm', 'news', 'lawyers', 'lawyer', 'new-firms', 'jobs', 'sitemap-jobs', 'report-listing', 'data', 'docs', 'migrations', 'scripts', 'src', 'tools',
   'node-modules', 'index', 'sitemap', 'robots', 'favicon',
   // pages (every top-level .html file)
   'add-your-firm', 'badge', 'book-a-call', 'business-lawyers', 'contact', 'criminal-defense-lawyers', 'employment-lawyers', 'family-lawyers', 'find-lawyers', 'for-firms',
@@ -20,5 +20,5 @@ export const RESERVED = new Set([...OWN, ...Object.keys(SLUG_STATE)]);
 export const isReserved = (s) => RESERVED.has(String(s || '').toLowerCase());
 
 // "/smithlaw" or "/smithlaw/lawyers" (and not one of the site's own pages)
-export const FIRM_ROOT = /^\/([a-z0-9][a-z0-9-]*)(?:\/(lawyers|articles))?$/;
+export const FIRM_ROOT = /^\/([a-z0-9][a-z0-9-]*)(?:\/(lawyers|articles|jobs))?$/;
 export function isFirmRoot(path) { const m = FIRM_ROOT.exec(path); return !!m && !isReserved(m[1]); }

@@ -41,6 +41,8 @@ import * as stats from './routes/stats.js';
 import * as projects from './routes/projects.js';
 import * as outreach from './routes/outreach.js';
 import * as marketplace from './routes/marketplace.js';
+import * as jobs from './routes/jobs.js';
+import { jobsFinderTick } from './lib/jobs-found.js';
 
 const route = (method, pattern, handler) => ({
   method,
@@ -120,6 +122,8 @@ const ROUTES = [
   route('POST', '/api/admin/firms/:slug/logo-from-url', admin.logoAccept),
   route('GET', '/api/admin/leads', admin.listLeads),
   route('PATCH', '/api/admin/leads/:id', admin.updateLead),
+  route('GET', '/api/admin/jobs', jobs.adminList),
+  route('PATCH', '/api/admin/jobs/:id', jobs.adminSet),
   route('GET', '/api/admin/firms', admin.listFirms),
   route('GET', '/api/admin/firms/:slug', admin.getFirm),
   route('GET', '/api/admin/firms/:slug/analytics', admin.firmAnalyticsReport),
@@ -212,6 +216,10 @@ const ROUTES = [
   route('GET', '/api/account/firms/:slug/images', account.imagesList),
   route('POST', '/api/account/firms/:slug/images', account.imagesAdd),
   route('DELETE', '/api/account/firms/:slug/images/:id', account.imagesRemove),
+  route('GET', '/api/account/firms/:slug/jobs', jobs.ownerList),
+  route('POST', '/api/account/firms/:slug/jobs', jobs.ownerCreate),
+  route('PATCH', '/api/account/firms/:slug/jobs/:id', jobs.ownerUpdate),
+  route('DELETE', '/api/account/firms/:slug/jobs/:id', jobs.ownerRemove),
   route('PATCH', '/api/account/leads/:id', account.updateLead),
   route('PATCH', '/api/account/profile', account.updateProfile),
   route('GET', '/api/cities', account.cities),
@@ -254,7 +262,9 @@ export default {
     if (!env.DB) return; // preview mode: nothing to run without a database
     ctx.waitUntil(event.cron === '37 7 * * *' ? searchNightly(env).catch((err) => console.error('search console run failed', err))
       : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), processAlerts(env).catch((err) => console.error('marketplace alerts failed', err))])
-      : event.cron === '* * * * *' ? shortenSlugs(env).catch((err) => console.error('address shortening failed', err))   // every minute, but only does anything while the owner has switched it on
+      // every minute: the address shortener (only does anything while the owner has switched it on) and, two minutes past every fifth minute, the jobs finder (one firm's website a run).
+      // It shares this trigger because the account allows only so many cron triggers; each run has its own limit on outgoing requests.
+      : event.cron === '* * * * *' ? Promise.all([shortenSlugs(env).catch((err) => console.error('address shortening failed', err)), new Date(event.scheduledTime).getUTCMinutes() % 5 === 2 ? jobsFinderTick(env).catch((err) => console.error('jobs finder run failed', err)) : null])
       : event.cron === '7 * * * *' ? hourly(env).catch((err) => console.error('hourly run failed', err))
       : nightly(env));
   },
@@ -275,7 +285,7 @@ export default {
         if (path === '/google2ac42884da01fc7b.html') return new Response('google-site-verification: google2ac42884da01fc7b.html', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
         const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
         if (moved) return moved;
-        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path === '/sitemap-hubs.xml' ? hubSitemap : path === '/sitemap-lawyers.xml' ? lawyerSitemap : path.startsWith('/lawyers/') ? lawyerPage : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') ? firmPage : isFirmRoot(path) ? firmPage : parseHubPath(path) ? hubPage : dyn.page);
+        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : path === '/new-firms' ? newFirmsPage : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path === '/sitemap-hubs.xml' ? hubSitemap : path === '/sitemap-lawyers.xml' ? lawyerSitemap : path.startsWith('/lawyers/') ? lawyerPage : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') ? firmPage : isFirmRoot(path) ? firmPage : parseHubPath(path) ? hubPage : dyn.page);
         return await handler({ request, env, ctx });
       }
       const method = request.method === 'HEAD' ? 'GET' : request.method;

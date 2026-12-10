@@ -16,8 +16,8 @@ import { cleanSlug } from './firm-slug.js';
 
 // Where every table that has a firm_slug column goes in a merge. scripts/test-firm-merge.mjs reads the migrations and fails if a table with such a
 // column is in neither list, so a table added later cannot be forgotten.
-export const MERGE_MOVED = ['firm_members', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites', 'firm_stats_daily', 'leads', 'outreach'];
-export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications'];
+export const MERGE_MOVED = ['firm_members', 'firm_feeds', 'firm_posts', 'firm_subscriptions', 'follows', 'firm_ratings', 'firm_invites', 'firm_stats_daily', 'leads', 'outreach', 'firm_jobs'];
+export const MERGE_DROPPED = ['firm_images', 'firm_trials', 'firm_verifications', 'job_scans']; // (job_scans: when a firm's website was last looked at for jobs; the kept firm's own record stays)
 
 export async function mergeFirms(env, admin, fromSlug, rawInto) {
   const into = cleanSlug(rawInto);
@@ -51,6 +51,7 @@ export async function mergeFirms(env, admin, fromSlug, rawInto) {
     db.prepare('UPDATE leads SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
     db.prepare('UPDATE outreach SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
     db.prepare('UPDATE firm_invites SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
+    db.prepare('UPDATE firm_jobs SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug), // the firm's job postings
     db.prepare('UPDATE OR IGNORE follows SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
     db.prepare('UPDATE OR IGNORE firm_ratings SET firm_slug = ? WHERE firm_slug = ?').bind(into, fromSlug),
     // The blog feed and its posts come along only if the kept listing has no feed of its own (one feed per firm).

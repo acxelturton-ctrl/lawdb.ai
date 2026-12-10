@@ -11,6 +11,7 @@ import { refreshAllFeeds } from './feeds.js';
 import { sendLeadDigests } from './leads.js';
 import { prune as pruneStats } from './stats.js';
 import { journalNightly } from './journal.js';
+import { PRUNE_JOBS_SQL } from './jobs.js';
 
 export const RETENTION = { leadMonths: 12, ipHashDays: 7, auditMonths: 24, backupDays: 30 };
 
@@ -27,6 +28,7 @@ const TABLES = {
   site_settings: 'SELECT * FROM site_settings ORDER BY key',
   users: 'SELECT id, email, role, disabled, created_at, last_login_at FROM users ORDER BY id', // never tokens or sessions
   firm_images: 'SELECT * FROM firm_images ORDER BY created_at, id', // the files themselves are in the lawdb-images bucket
+  firm_jobs: 'SELECT * FROM firm_jobs ORDER BY id', // a firm's job postings (the Jobs board)
   leads: 'SELECT * FROM leads ORDER BY id',
   firm_ratings: 'SELECT * FROM firm_ratings ORDER BY user_id, firm_slug',
   follows: 'SELECT * FROM follows ORDER BY user_id, firm_slug',
@@ -71,7 +73,7 @@ export async function runBackup(env, actor) {
 
 export async function housekeeping(env) {
   const run = (sql) => env.DB.prepare(sql).run();
-  const [sessions, tokens, ips1, ips2, leads, logs, , statsPruned] = await Promise.all([
+  const [sessions, tokens, ips1, ips2, leads, logs, , statsPruned, jobsPruned] = await Promise.all([
     run("DELETE FROM sessions WHERE expires_at < datetime('now')"),
     run("DELETE FROM login_tokens WHERE expires_at < datetime('now', '-1 day')"),
     run(`UPDATE login_tokens SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < datetime('now', '-${RETENTION.ipHashDays} days')`),
@@ -82,9 +84,10 @@ export async function housekeeping(env) {
     run(`DELETE FROM audit_log WHERE at < datetime('now', '-${RETENTION.auditMonths} months')`),
     run("DELETE FROM stripe_events WHERE received_at < datetime('now', '-90 days')"),
     pruneStats(env), // traffic counts: 400 days, and the unmatched search words 90 days (see the privacy policy)
+    run(PRUNE_JOBS_SQL), // job postings closed or ended for 180 days (src/lib/jobs.js)
   ]);
   const n = (r) => r.meta?.changes ?? 0;
-  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2), leadsAnonymised: n(leads), auditDeleted: n(logs), statsDeleted: statsPruned };
+  const detail = { sessions: n(sessions), tokens: n(tokens), ipHashes: n(ips1) + n(ips2), leadsAnonymised: n(leads), auditDeleted: n(logs), statsDeleted: statsPruned, jobsDeleted: n(jobsPruned) };
   await audit(env, null, 'housekeeping.ok', 'system', 'nightly', detail);
   return detail;
 }

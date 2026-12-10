@@ -5,6 +5,7 @@ import { storyPath } from '../lib/stories.js';
 import { renderFirmPage } from '../render/firm-page.js';
 import { tabsFor, TAB_SLUGS } from '../render/firm-tabs.js';
 import { listLawyers } from '../lib/lawyers.js';
+import { liveJobsOfFirm } from '../lib/jobs.js';
 import { isIndexable } from '../lib/indexing.js';
 import { getVerification, publicView } from '../lib/verification.js';
 import { redirectTarget } from '../lib/firm-slug.js';
@@ -14,7 +15,7 @@ import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 
-const CACHE_GENERATION = 4; // 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 5; // 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -78,8 +79,8 @@ export async function firmPage({ request, env, ctx }) {
   const url = new URL(request.url);
   // A firm's page is lawdb.ai/<handle> (the Overview); /<handle>/lawyers and /articles are sub-pages that exist only for firms with that content (see src/render/firm-tabs.js).
   // The old /firms/<slug> addresses go permanently to the new ones.
-  const legacy = url.pathname.match(/^\/firms\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles))?\/?$/);
-  const m = legacy || url.pathname.match(/^\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles))?\/?$/);
+  const legacy = url.pathname.match(/^\/firms\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles|jobs))?\/?$/);
+  const m = legacy || url.pathname.match(/^\/([a-z0-9][a-z0-9-]*?)(?:\/(lawyers|articles|jobs))?\/?$/);
   if (!m || (!legacy && isReserved(m[1]))) return env.ASSETS.fetch(request);
   const tab = m[2] || 'overview';
   if (tab !== 'overview' && !TAB_SLUGS.includes(tab)) return env.ASSETS.fetch(request);
@@ -128,10 +129,12 @@ export async function firmPage({ request, env, ctx }) {
     const verified = publicView(await getVerification(env, m[1])); // only a firm the admin has checked; never the name or number the firm gave us
     const allPosts = await feedPosts(env, m[1], 20);
     const lawyers = await listLawyers(env, m[1]);
-    const tabs = tabsFor(firm, allPosts.length, lawyers.length);
+    // a firm's live jobs make its Jobs tab (src/lib/jobs.js); the page always works without them
+    const jobs = await liveJobsOfFirm(env, m[1]).catch((err) => { console.error('jobs lookup failed', m[1], err); return []; });
+    const tabs = tabsFor(firm, allPosts.length, lawyers.length, jobs.length);
     // A tab the firm has no content for has no page (a plain 404, not a thin page).
     if (!tabs.includes(tab)) return env.ASSETS.fetch(new Request(url.origin + '/__no-such-tab__'));
-    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]), stats: await firmStats(env, firm), verified, origin: env.SITE_ORIGIN || url.origin });
+    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]), stats: await firmStats(env, firm), verified, origin: env.SITE_ORIGIN || url.origin });
   } catch (err) {
     console.error('profile render failed, serving the saved copy', m[1], err);
     return env.ASSETS.fetch(request);
