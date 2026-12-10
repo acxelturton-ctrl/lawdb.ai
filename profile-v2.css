@@ -114,13 +114,7 @@ body.pg-firm.pg-msp .lw-prof .lw-prof-row a{ border-radius:12px; }
 body.pg-firm.pg-msp .socials a{ border-radius:12px; }
 
 /* phone: a bar that keeps Call and Request consultation in reach */
-.pf-sticky{ display:none; }
 @media (max-width:719px){
-  .pf-sticky{ display:flex; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:400; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-top:1px solid #e8e8e8; }
-  .pf-sticky a{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:14px; font:700 15px Inter,sans-serif; text-decoration:none; }
-  .pf-sticky .sk-call{ flex:0 0 38%; border:1.5px solid #2a2a2a; color:#2a2a2a; background:#fff; }
-  .pf-sticky .sk-msg{ background:linear-gradient(180deg,#e2bd6a,#c9a050); color:#2a2a2a; box-shadow:0 10px 22px -12px rgba(201,160,80,.9); }
-  .pf-sticky svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   body.pg-firm.pg-msp .pf-card .li-cover,body.pg-firm.pg-msp .pf-card .li-cover.gen{ height:150px; }
   body.pg-firm.pg-msp .pf-card .li-body{ padding:0 18px 20px; }
   body.pg-firm.pg-msp .pf-card .pf-btn.pf-primary{ flex:1 1 100%; }

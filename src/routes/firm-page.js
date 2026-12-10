@@ -15,7 +15,7 @@ import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 
-const CACHE_GENERATION = 5; // 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 6; // 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
