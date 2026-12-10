@@ -10,6 +10,9 @@ const MARKUP = /<\s*\/?\s*[a-z!]/i;
 // Claims regulated by state bars' advertising rules (comparative or guaranteed claims, restricted titles).
 const CLAIMS = /(?:\bbest\s+(?:\w+\s+){0,2}(?:lawyers?|attorneys?|law\s*firms?|firms?|in\s+(?:the\s+)?(?:city|town|state|america|the\s+us|florida|texas|california|new\s+york))\b|#\s?1\b|\bnumber\s+(?:one|1)\b|\btop[\s-]+rated\b|\btop\s+(?:\w+\s+){0,2}(?:lawyers?|law\s*firms?)\b|\bguarantee[sd]?\b|\bcertified\s+specialists?\b|\bspecialists?\b|\bnever\s+lose\b|\balways\s+win\b|\bwin\s+rate\b)/i;
 
+// true when the text makes a claim that state bars restrict (the same test the owner text check uses; the AI research engine uses it on the profiles it writes)
+export const hasRestrictedClaim = (text) => CLAIMS.test(String(text ?? ''));
+
 export function checkOwnerText(label, value, { allowLinks = false } = {}) {
   const text = Array.isArray(value) ? value.join(' \n ') : String(value ?? '');
   if (!text) return;
