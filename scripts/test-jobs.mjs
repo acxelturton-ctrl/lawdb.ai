@@ -358,7 +358,7 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   const again = new DatabaseSync(':memory:');
   for (const f of files) again.exec(read('migrations/' + f));
   ok(again.prepare("SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'goal'").get().n === 1 && again.prepare("SELECT COUNT(*) n FROM pragma_table_info('users') WHERE name = 'goal_old'").get().n === 0, 'a fresh database ends with one goal column and no leftover');
-  ok(/\['jobs', 'Jobs'\]/.test(acc) && /Looking for a job in law\?/.test(acc) && /Is your firm hiring\?/.test(acc), 'the dashboard shows Jobs to everyone: firms post there, everyone else is pointed to the open jobs');
+  ok(/link\('jobs', 'Jobs', 'briefcase'\)/.test(acc) && /Looking for a job in law\?/.test(acc) && /Is your firm hiring\?/.test(acc), 'the dashboard shows Jobs to everyone: firms post there, everyone else is pointed to the open jobs');
 }
 
 // ---- registered everywhere it has to be

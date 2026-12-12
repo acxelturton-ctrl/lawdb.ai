@@ -13,6 +13,7 @@ import * as auth from './routes/auth.js';
 import * as admin from './routes/admin.js';
 import { whereAmI } from './routes/whereami.js';
 import * as account from './routes/account.js';
+import { livePreview } from './routes/live-edit.js';
 import * as stripe from './routes/stripe.js';
 import * as dyn from './routes/dynamic.js';
 import { firmPage } from './routes/firm-page.js';
@@ -189,6 +190,7 @@ const ROUTES = [
   route('POST', '/api/account/firms', account.createListing),
   route('GET', '/api/account/firms/:slug', account.getFirm),
   route('PATCH', '/api/account/firms/:slug', account.updateFirm),
+  route('GET', '/api/account/firms/:slug/live-preview', livePreview),
   route('GET', '/api/account/firms/:slug/locations', account.locationsGet),
   route('POST', '/api/account/firms/:slug/locations', account.locationAdd),
   route('GET', '/api/account/firms/:slug/leads', account.listLeads),
