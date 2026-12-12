@@ -8,6 +8,7 @@ import { viewMarketplace } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
+import { liveEditor } from '/account/live-editor.js';
 
 const app = document.getElementById('app');
 const mount = (...nodes) => app.replaceChildren(...nodes);
@@ -407,8 +408,10 @@ function viewFind(slug) {
 async function viewEdit(slug, flash) {
   const base = '/api/account/firms/' + encodeURIComponent(slug);
   const data = await api('GET', base);
+  // The editor works on the page itself, as visitors see it. The old form is still here at #edit/<firm>/classic.
+  if (location.hash.split('/')[2] !== 'classic') return liveEditor({ slug, data, base, flash });
   const reload = async (message) => mount(shell('firms', await viewEdit(slug, message || undefined), { wide: true }));
-  return h('div', null, h('p', null, h('a', { href: '#firms' }, '← My firms')),
+  return h('div', null, h('p', null, h('a', { href: '#firms' }, '← My firms'), ' · ', h('a', { href: `#edit/${slug}` }, 'Edit on the page')),
     profileEditor({ mode: 'owner', data, base, flash, onSaved: reload }));
 }
 
