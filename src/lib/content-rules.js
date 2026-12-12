@@ -19,3 +19,6 @@ export function checkOwnerText(label, value, { allowLinks = false } = {}) {
     throw new HttpError(422, `${label}: state bars restrict claims such as "best", "#1", "top-rated", "guaranteed" or "specialist". Please rephrase, or email info@lawdb.ai if the claim is accurate and permitted.`);
   }
 }
+
+// True when the text has wording state bars restrict (for a heads-up to an admin, who is trusted and is never blocked by it).
+export const hasRestrictedClaim = (text) => CLAIMS.test(String(text ?? ''));

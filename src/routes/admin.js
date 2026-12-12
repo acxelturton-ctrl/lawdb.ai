@@ -22,6 +22,8 @@ import { signinCheck } from '../lib/oauth.js';
 import { findLogos, fetchPicture } from '../lib/logo-finder.js';
 import { firmAnalytics, RANGES } from '../lib/firm-analytics.js';
 import { parseCollectInput, parseLawyersInput, recentRuns, lawyerRuns, startCollect, startLawyers, loadedByState } from '../lib/collect.js';
+import { cleanBio, cleanTitle, cleanAreas, claimWarnings } from '../lib/lawyer-admin.js';
+import { PAID_SQL } from '../lib/lawyers.js';
 import { startTrial, endTrial, getTrial, trialFunnel, trialAdminChanged } from '../lib/trial.js';
 
 export { CASE_TYPES };
@@ -655,6 +657,67 @@ export async function lawyerPhotos({ request, env, url }) {
   const c = { pending: 0, approved: 0, rejected: 0 };
   for (const r of counts.results) c[r.s] = r.n;
   return reply({ lawyers: results, counts: c, next: results.length === limit ? results[results.length - 1].id : null });
+}
+
+// ---------------------------------------------------------------- lawyer profiles
+// The admin writes each lawyer's description (the bio), title and practice areas here. Saving puts them on the lawyer's own page (/lawyers/<slug>) at once; that page
+// exists only while the lawyer is on the Lawyer plan, so "Profile page" gives the lawyer a page for a year (or takes it away). Nobody else can edit a lawyer.
+const likeOf = (q) => '%' + String(q).replace(/[\\%_]/g, (c) => '\\' + c) + '%';
+const PAGE_DAYS = 365;
+
+async function lawyerRecord(env, slug) {
+  const r = await env.DB.prepare(`SELECT l.slug, l.name, l.title, l.city, l.state, l.firm_slug AS firmSlug, f.name AS firmName, l.bio, l.areas, l.status, l.photo_status AS photoStatus, l.photo_id AS photoId,
+      l.source_url AS sourceUrl, l.paid_until AS paidUntil, ${PAID_SQL.replace(/paid_until/g, 'l.paid_until')} AS pageOn, l.updated_at AS updatedAt
+    FROM lawyers l LEFT JOIN firms f ON f.slug = l.firm_slug WHERE l.slug = ?`).bind(slug).first();
+  if (!r) throw new HttpError(404, 'Lawyer not found');
+  let areas = [];
+  try { const a = JSON.parse(r.areas || '[]'); if (Array.isArray(a)) areas = a.filter((x) => typeof x === 'string'); } catch { /* none */ }
+  return { slug: r.slug, name: r.name, title: r.title || '', city: r.city, state: r.state, firmSlug: r.firmSlug || '', firmName: r.firmName || '', bio: r.bio || '', areas,
+    status: r.status, photo: r.photoStatus === 'approved' && r.photoId ? `/img/${r.photoId}` : '', sourceUrl: r.sourceUrl || '', pageOn: !!r.pageOn, pageUntil: r.pageOn ? r.paidUntil : null, updatedAt: r.updatedAt };
+}
+
+export async function lawyersList({ request, env, url }) {
+  await requireAdmin(env, request);
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const filter = ['written', 'none', 'page'].includes(url.searchParams.get('show')) ? url.searchParams.get('show') : 'all';
+  const after = clampInt(url.searchParams.get('after'), 0, 0, 1e9);
+  const limit = clampInt(url.searchParams.get('limit'), 30, 1, 60);
+  const where = ["l.status = 'live'", 'l.id > ?'], args = [after];
+  if (q) { where.push("(l.name LIKE ? ESCAPE '\\' OR l.city LIKE ? ESCAPE '\\' OR f.name LIKE ? ESCAPE '\\' OR l.slug LIKE ? ESCAPE '\\')"); args.push(likeOf(q), likeOf(q), likeOf(q), likeOf(q)); }
+  if (filter === 'written') where.push("l.bio IS NOT NULL AND l.bio != ''");
+  if (filter === 'none') where.push("(l.bio IS NULL OR l.bio = '')");
+  if (filter === 'page') where.push(PAID_SQL.replace(/paid_until/g, 'l.paid_until'));
+  const [{ results }, counts] = await Promise.all([
+    env.DB.prepare(`SELECT l.id, l.slug, l.name, l.title, l.city, l.state, f.name AS firmName, (l.bio IS NOT NULL AND l.bio != '') AS hasBio, ${PAID_SQL.replace(/paid_until/g, 'l.paid_until')} AS pageOn
+      FROM lawyers l LEFT JOIN firms f ON f.slug = l.firm_slug WHERE ${where.join(' AND ')} ORDER BY l.id LIMIT ?`).bind(...args, limit).all(),
+    env.DB.prepare(`SELECT COUNT(*) AS total, SUM(bio IS NOT NULL AND bio != '') AS written, SUM(${PAID_SQL}) AS pages FROM lawyers WHERE status = 'live'`).first(),
+  ]);
+  return reply({ lawyers: results.map((r) => ({ ...r, hasBio: !!r.hasBio, pageOn: !!r.pageOn })), counts: { total: counts?.total || 0, written: counts?.written || 0, pages: counts?.pages || 0 }, next: results.length === limit ? results[results.length - 1].id : null });
+}
+
+export async function lawyerGet({ request, env, params }) {
+  await requireAdmin(env, request);
+  return reply({ lawyer: await lawyerRecord(env, params.slug) });
+}
+
+export async function lawyerSave({ request, env, params }) {
+  const admin = await requireAdmin(env, request);
+  const body = await readJson(request, 20000);
+  const sets = [], args = [], changed = [], warn = [];
+  if ('bio' in body) { const v = cleanBio(body.bio); sets.push('bio = ?'); args.push(v || null); changed.push('bio'); warn.push(...claimWarnings(v)); }
+  if ('title' in body) { const v = cleanTitle(body.title); sets.push('title = ?'); args.push(v || null); changed.push('title'); }
+  if ('areas' in body) { const v = cleanAreas(body.areas); sets.push('areas = ?'); args.push(v.length ? JSON.stringify(v) : null); changed.push('areas'); warn.push(...claimWarnings(v.join(' . '))); }
+  if ('page' in body) {
+    if (typeof body.page !== 'boolean') throw new HttpError(422, 'page must be true or false');
+    // Giving a page never shortens one that is already paid for; taking it away clears it.
+    if (body.page) sets.push(`paid_until = CASE WHEN ${PAID_SQL} THEN paid_until ELSE datetime('now', '+${PAGE_DAYS} days') END`); else sets.push('paid_until = NULL');
+    changed.push(body.page ? 'page on' : 'page off');
+  }
+  if (!sets.length) throw new HttpError(422, 'Nothing to change');
+  const done = await env.DB.prepare(`UPDATE lawyers SET ${sets.join(', ')}, updated_at = datetime('now') WHERE slug = ?`).bind(...args, params.slug).run();
+  if (!done.meta || !done.meta.changes) throw new HttpError(404, 'Lawyer not found');
+  await audit(env, admin, 'lawyer.update', 'lawyer', params.slug, { changed, bioLength: 'bio' in body ? String(body.bio || '').length : undefined });
+  return reply({ ok: true, lawyer: await lawyerRecord(env, params.slug), warnings: [...new Set(warn)] });
 }
 
 // Shows the photo the crawler found, inside the admin (the admin pages may not load pictures from other sites directly). The address comes from the database, never from the request.
