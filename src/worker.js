@@ -113,6 +113,9 @@ const ROUTES = [
 
   route('GET', '/api/admin/stats', admin.stats),
   route('GET', '/api/admin/signin-check', admin.signinInfo),
+  route('GET', '/api/admin/lawyers', admin.lawyersList),
+  route('GET', '/api/admin/lawyers/:slug', admin.lawyerGet),
+  route('PATCH', '/api/admin/lawyers/:slug', admin.lawyerSave),
   route('GET', '/api/admin/lawyer-photos', admin.lawyerPhotos),
   route('GET', '/api/admin/lawyer-photos/preview', admin.lawyerPhotoPreview),
   route('POST', '/api/admin/lawyer-photos/decide', admin.lawyerPhotosDecide),
