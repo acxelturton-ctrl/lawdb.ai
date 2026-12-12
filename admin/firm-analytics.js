@@ -33,15 +33,15 @@ const METRICS = [
 const skipState = () => { try { return localStorage.getItem('lawdb_skip'); } catch (e) { return null; } };
 const setSkip = (on) => { try { localStorage.setItem('lawdb_skip', on ? '1' : '0'); } catch (e) { /* the note simply isn't kept */ } };
 
-function deltaChip(pct, now, before) {
+export function deltaChip(pct, now, before) {
   if (pct === null) return now > 0 && before === 0 ? h('span', { class: 'fa-delta new' }, 'new') : null;
   if (pct === 0) return h('span', { class: 'fa-delta' }, 'no change');
   return h('span', { class: 'fa-delta ' + (pct > 0 ? 'up' : 'down'), title: 'Compared with the previous period of the same length' }, (pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '%');
 }
 
 // ---------------------------------------------------------------- the daily chart
-function lineChart(report, metric, width, wrap) {
-  const H = 232, m = { t: 14, r: 14, b: 28, l: 42 };
+function lineChart(report, metric, width, wrap, height = 232) {
+  const H = height, m = { t: 14, r: 14, b: 28, l: 42 };
   const w = Math.max(280, Math.floor(width)), iw = w - m.l - m.r, ih = H - m.t - m.b;
   const cur = report.series.map((s) => s[metric.key]);
   const prev = (report.previousSeries || []).map((s) => s[metric.key]);
@@ -135,9 +135,9 @@ function tableView(report) {
 
 // ---------------------------------------------------------------- the sample (what Featured shows, with made-up numbers)
 // Draws the chart once its box is on the page, and again when the box changes width.
-function mountChart(box, report, metric, resizeRef) {
+function mountChart(box, report, metric, resizeRef, height) {
   queueMicrotask(() => {
-    const draw1 = () => lineChart(report, metric, box.getBoundingClientRect().width || 640, box);
+    const draw1 = () => lineChart(report, metric, box.getBoundingClientRect().width || 640, box, height);
     draw1();
     if (resizeRef && resizeRef.obs) resizeRef.obs.disconnect();
     if ('ResizeObserver' in window) {
@@ -147,6 +147,11 @@ function mountChart(box, report, metric, resizeRef) {
       if (resizeRef) resizeRef.obs = obs;
     }
   });
+}
+
+// The same daily chart for the dashboard's home screen: `box` is where it goes, `key` is views, visitors, clicks or inquiries, `height` is in pixels.
+export function trendChart(box, report, key = 'views', height = 190) {
+  mountChart(box, report, METRICS.find((m) => m.key === key) || METRICS[0], null, height);
 }
 
 // Made-up numbers with the same shape as a real report, so the preview is drawn by the very same code as the real dashboard.

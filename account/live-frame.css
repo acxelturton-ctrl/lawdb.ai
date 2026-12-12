@@ -1,0 +1,71 @@
+/* Loaded INSIDE the firm's real profile page while its owner edits it (see account/live-frame.js). It only adds the "click to edit" look;
+   the page itself is drawn by the normal firm page renderer and keeps all of its own styles. Accent colour: the light gold #c9a050, never a darker brown-gold. */
+:root { --lw-gold: #c9a050; --lw-gold-soft: rgba(201, 160, 80, .13); --lw-ink: #1b1b1b; }
+
+/* what a visitor could do but an owner editing must not */
+.lw-editing .pf-sticky, .lw-editing .lw-claim, .lw-editing #lwcons, .lw-editing .aic-launch, .lw-editing .aic-panel, .lw-editing .to-top { display: none !important; }
+.lw-editing .lead-slim, .lw-editing .pf-actions, .lw-editing .pf-crumb, .lw-editing .pf-tabs, .lw-editing .lw-car, .lw-editing .pf-aside, .lw-editing .pa-grid { pointer-events: none; }
+.lw-editing .pf-actions { opacity: .92; }
+.lw-editing .lw-ui, .lw-editing .lw-ui * { pointer-events: auto; }
+
+/* the parts that can be edited */
+.lw-hot { position: relative; transition: outline-color .12s, background-color .12s; }
+.lw-hot:hover { outline: 2px dashed var(--lw-gold); outline-offset: 5px; border-radius: 8px; }
+.lw-hot:focus-within { outline: 2px solid var(--lw-gold); outline-offset: 5px; border-radius: 8px; }
+.lw-tip {
+  position: absolute; top: -13px; right: 6px; z-index: 6; margin: 0; border: 0; border-radius: 999px; padding: 5px 10px;
+  background: var(--lw-gold); color: var(--lw-ink); font: 600 12px/1 Inter, system-ui, sans-serif; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .12s;
+}
+.lw-hot:hover > .lw-tip, .lw-hot:focus-within > .lw-tip { opacity: 1; }
+button.lw-tip { cursor: pointer; pointer-events: auto; }
+@media (hover: none) { .lw-tip { opacity: 1; } }
+
+/* inputs that look like the text they replace */
+.lw-in { font: inherit; letter-spacing: inherit; line-height: inherit; text-transform: inherit; color: inherit; background: transparent; border: 0; border-radius: 4px; margin: 0; padding: 0; outline: none; box-shadow: none; }
+.lw-in::placeholder { color: #8a909c; opacity: .85; font-weight: 400; }
+.lw-name { display: inline-block; vertical-align: bottom; min-width: 60px; max-width: 100%; text-overflow: ellipsis; }
+.lw-about { display: block; width: 100%; resize: none; overflow: hidden; min-height: 4.8em; }
+.article.lw-hot { min-height: 5em; }
+.lw-note { margin: 8px 0 0; font: 400 13px/1.4 Inter, system-ui, sans-serif; color: #6b7280; }
+.lw-count { float: right; }
+.lw-measure { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; }
+
+/* practice areas */
+.lw-tags .lw-chip { display: inline-flex; align-items: center; gap: 6px; }
+.lw-x { border: 0; background: none; padding: 0 0 0 2px; font: 400 17px/1 Inter, system-ui, sans-serif; color: inherit; opacity: .55; cursor: pointer; }
+.lw-x:hover, .lw-x:focus-visible { opacity: 1; }
+.lw-addli { list-style: none; }
+.lw-addtag { width: 11.5em; border: 1.5px dashed var(--lw-gold); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.lw-addtag:focus { border-style: solid; background: #fff; }
+
+/* contact details */
+.lw-pill { margin-left: 8px; border: 1.5px dashed var(--lw-gold); border-radius: 999px; padding: 5px 12px; background: #fff; color: var(--lw-ink); font: 600 12px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.lw-pill:hover, .lw-pill:focus-visible { background: var(--lw-gold-soft); }
+.lw-pop { margin: 12px 0 4px; padding: 16px; max-width: 440px; background: #fff; color: var(--lw-ink); border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 10px 34px rgba(15, 23, 42, .14); font: 400 14px/1.4 Inter, system-ui, sans-serif; }
+.lw-pop[hidden] { display: none; }
+.lw-pop > b { display: block; margin-bottom: 10px; font-size: 15px; }
+.lw-pf { margin: 0 0 10px; }
+.lw-pf label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 13px; }
+.lw-pf input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; color: inherit; background: #fff; }
+.lw-pf input:focus { outline: 2px solid var(--lw-gold); outline-offset: 1px; border-color: var(--lw-gold); }
+.lw-done { margin-top: 8px; border: 0; border-radius: 8px; padding: 9px 20px; background: var(--lw-gold); color: var(--lw-ink); font: 600 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* the cover and the logo */
+.lw-media-bar { position: absolute; z-index: 7; display: flex; gap: 6px; }
+.lw-media-cover .lw-media-bar { top: 12px; left: 12px; }
+.lw-media-logo .lw-media-bar { right: 4px; bottom: 4px; }
+.lw-editing .li-logo.lw-media-logo { overflow: visible; }
+.lw-media-btn { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255, 255, 255, .96); color: var(--lw-ink); font: 600 13px/1 Inter, system-ui, sans-serif; box-shadow: 0 2px 10px rgba(15, 23, 42, .25); cursor: pointer; white-space: nowrap; }
+.lw-media-btn:hover, .lw-media-btn:focus-visible { background: var(--lw-gold); }
+.lw-media-logo .lw-media-btn { width: 30px; height: 30px; padding: 0; font-size: 14px; }
+.lw-media-logo .lw-media-rm { position: absolute; right: -2px; top: -88px; }
+
+/* parts the page does not show yet */
+.lw-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0; padding: 14px 16px; border: 1.5px dashed var(--lw-gold); border-radius: 12px; background: var(--lw-gold-soft); font: 400 14px/1.4 Inter, system-ui, sans-serif; color: var(--lw-ink); }
+.lw-more > b { margin-right: 6px; }
+.lw-more button { border: 1px solid var(--lw-gold); border-radius: 999px; padding: 6px 12px; background: #fff; color: var(--lw-ink); font: 600 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.lw-more button:hover, .lw-more button:focus-visible { background: var(--lw-gold); }
+
+/* No "Firms you may like" column while editing, so centre the firm's own page. */
+@media (min-width: 900px) { html.lw-editing body.pg-msp .wrap.pf-wrap { grid-template-columns: minmax(0, 820px); justify-content: center; } }

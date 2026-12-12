@@ -1,0 +1,61 @@
+/* The live profile editor (account/live-editor.js): the firm's real page in a frame, a bar on top, and a Settings drawer. Gold is the light gold (#c9a050), never brown. */
+body.le-live { overflow: hidden; }
+/* the dashboard page around this sets white-space: nowrap, which every card of the form inside the drawer would inherit */
+.le-wrap { white-space: normal; position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: #e9ebef; color: #1b1b1b; font-family: Inter, system-ui, sans-serif; }
+
+.le-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.le-back { display: inline-flex; align-items: center; gap: 2px; padding: 6px 10px 6px 4px; border-radius: 8px; color: inherit; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.le-back:hover, .le-back:focus-visible { background: #f3f4f6; }
+.le-title { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.le-title b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.le-sub { font-size: 12px; color: #6b7280; }
+.le-views { display: flex; gap: 2px; padding: 3px; background: #f3f4f6; border-radius: 10px; }
+.le-view { display: inline-flex; border: 0; background: transparent; border-radius: 8px; padding: 6px 10px; color: #6b7280; cursor: pointer; }
+.le-view.on { background: #fff; color: #1b1b1b; box-shadow: 0 1px 3px rgba(15, 23, 42, .15); }
+.le-actions { display: flex; align-items: center; gap: 12px; }
+.le-state { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #6b7280; }
+.le-state.dirty { color: #1b1b1b; font-weight: 600; }
+.le-live { display: inline-flex; align-items: center; gap: 6px; color: inherit; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.le-live:hover { text-decoration: underline; }
+.le-settings { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 12px; font: 600 13px/1 Inter, system-ui, sans-serif; color: inherit; cursor: pointer; white-space: nowrap; }
+.le-settings:hover, .le-settings:focus-visible { border-color: var(--gold, #c9a050); background: rgba(201, 160, 80, .1); }
+.le-bar button.primary { padding: 9px 18px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
+.le-bar button.primary:disabled { background: #e5e7eb; border-color: #e5e7eb; color: #9ca3af; }
+
+.le-sub-bar { display: flex; align-items: center; gap: 16px; padding: 7px 16px; background: #fff; border-bottom: 2px solid #c9a050; font-size: 13px; }
+.le-hint { margin: 0; flex: 1; }
+.le-msg { min-height: 0; }
+.le-msg p { margin: 0; padding: 3px 12px; border-radius: 999px; background: #fff; font-weight: 600; }
+.le-msg .msg-err { color: #b42318; }
+.le-msg .msg-ok { color: #067647; }
+
+.le-stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; overflow: auto; }
+.le-frame { width: 100%; height: 100%; border: 0; background: #fff; }
+.le-stage.phone { padding: 18px 0; }
+.le-stage.phone .le-frame { width: 390px; max-width: 100%; border: 1px solid #cfd3da; border-radius: 26px; box-shadow: 0 18px 50px -18px rgba(15, 23, 42, .45); }
+
+/* Settings drawer: the old editor form, in a panel that slides over the page. translateX(0) makes the form's fixed Save bar stay inside the drawer. */
+.le-scrim { position: absolute; inset: 0; z-index: 15; background: rgba(15, 23, 42, .38); }
+.le-drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; width: min(600px, 100%); display: flex; flex-direction: column; background: #f7f8fa; box-shadow: -14px 0 40px rgba(15, 23, 42, .25); transform: translateX(0); }
+.le-scrim[hidden], .le-drawer[hidden] { display: none; }
+.le-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; font-size: 15px; }
+.le-x { display: inline-flex; border: 0; background: transparent; border-radius: 8px; padding: 6px; cursor: pointer; color: inherit; }
+.le-x:hover, .le-x:focus-visible { background: #f3f4f6; }
+.le-drawer-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 14px 90px; }
+.le-drawer .ed-grid { grid-template-columns: minmax(0, 1fr); }
+.le-drawer .ed-title { font-size: 20px; }
+.le-drawer .savebar { padding: 22px 12px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, #f7f8fa 62%, rgba(247, 248, 250, 0)); }
+.le-drawer .savebar button.primary { min-width: min(260px, 60%); }
+.le-flash { animation: leFlash 1.8s ease-out; }
+@keyframes leFlash { 0%, 55% { box-shadow: 0 0 0 4px rgba(201, 160, 80, .75); } 100% { box-shadow: 0 0 0 4px rgba(201, 160, 80, 0); } }
+
+@media (max-width: 820px) {
+  .le-bar { flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; }
+  .le-title { flex-basis: calc(100% - 110px); order: 1; }
+  .le-back { order: 0; }
+  .le-views { display: none; }
+  .le-actions { order: 2; flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+  .le-state { flex: 1 1 100%; max-width: none; order: -1; }
+  .le-live span { display: none; }
+  .le-sub-bar { padding: 6px 10px; flex-direction: column; align-items: flex-start; gap: 4px; }
+}
