@@ -1,0 +1,57 @@
+/* The LawDB News feed on the home page, laid out like lawdb.ca's social feed: one column of stories on a phone (a topic strip across the top),
+   and on a wide screen topics on the left, the stories in the middle and a side rail on the right. The cards themselves are styled in
+   src/render/blog-cards.js (BLOG_CSS). Colours are the site palette: white, neutral gray, gold. */
+section.hn{max-width:1100px;margin:0 auto;padding:16px 20px 8px}
+.hn-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.hn-rail{display:none}
+.hn-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hn-chips::-webkit-scrollbar{display:none}
+.hn-chips button{flex:none;border:1px solid #e8e8e8;background:#fff;color:#2a2a2a;border-radius:999px;padding:10px 18px;font:600 15px Inter,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.hn-chips button:hover{border-color:#c9a050}
+.hn-chips button.on{background:#2a2a2a;border-color:#2a2a2a;color:#fff}
+section.hn .hn-track{display:flex;flex-direction:column;gap:12px;overflow:visible;padding:2px 0 8px;margin:0}
+.hn .hn-track>.hn-end{flex:1;padding:36px 0;text-align:center}
+.hn-end{color:#5f5f5f;font-size:15px}.hn-end a{color:#c9a050;font-weight:700}
+.hn-more{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0 4px}
+.hn-seeall{display:inline-block;background:#2a2a2a;color:#fff;border-radius:999px;padding:14px 30px;font:700 16px Inter,sans-serif;text-decoration:none}
+.hn-seeall:hover{background:#3a3a3a}
+.hn-loadmore{display:inline-block;background:#2a2a2a;color:#fff;border:0;border-radius:999px;padding:14px 34px;font:700 16px Inter,sans-serif;cursor:pointer}
+.hn-loadmore:hover{background:#3a3a3a}.hn-loadmore:disabled{opacity:.6;cursor:wait}
+.hn-loadmore[hidden],.hn-endmsg[hidden],.hn-seeall[hidden]{display:none}
+.hn-endmsg{margin:0;color:#5f5f5f;font-size:15px}.hn-endmsg a{color:#c9a050;font-weight:700}
+.hn-sentinel{height:1px;grid-column:1 / -1}
+@media(max-width:600px){section.hn{padding:14px 14px 8px}}
+.h4-ban{padding:26px 16px 6px}
+.h4-ban .h4-wrap{max-width:1100px;margin:0 auto}
+@media (min-width: 1100px) {
+  /* LawDB News: topics on the left, the stories in the middle, a side rail on the right */
+  body.pg-home section.hn { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; column-gap: 32px; align-items: start; padding-top: 44px; padding-bottom: 88px; }
+  body.pg-home section.hn[hidden] { display: none; }
+        body.pg-home section.hn .hn-chips { grid-column: 1; grid-row: 1; position: sticky; top: 104px; display: flex; flex-direction: column; gap: 4px; overflow: visible; margin: 0; padding: 0; }
+  body.pg-home section.hn .hn-chips::before { content: 'Topics'; padding: 0 14px 10px; font: 700 12px/1 Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #5f5f5f; }
+  body.pg-home section.hn .hn-chips button { text-align: left; border: 0; background: transparent; border-radius: 10px; padding: 11px 14px; font: 600 16px Inter, sans-serif; color: #3a3a3a; }
+  body.pg-home section.hn .hn-chips button:hover { background: #f5f5f5; }
+  body.pg-home section.hn .hn-chips button.on { background: #2a2a2a; color: #ffffff; }
+  body.pg-home section.hn .hn-track { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: none; margin: 0; padding: 0; overflow: visible; }
+  body.pg-home section.hn .hn-more { grid-column: 2; grid-row: 2; justify-content: flex-start; padding: 24px 0 0; }
+  body.pg-home section.hn #homeNewsDlg { grid-column: 1 / -1; }
+  body.pg-home section.hn .hn-rail { grid-column: 3; grid-row: 1 / span 2; position: sticky; top: 104px; display: flex; flex-direction: column; gap: 16px; }
+  body.pg-home .hn-card { background: #ffffff; border: 1px solid #e8e8e8; border-radius: 14px; padding: 24px; }
+  body.pg-home .hn-card h3 { margin: 0 0 10px; font: 700 21px/1.25 'Source Serif 4', serif; color: #2a2a2a; }
+  body.pg-home .hn-card p { margin: 0 0 18px; font-size: 15.5px; line-height: 1.55; color: #5f5f5f; }
+  body.pg-home .hn-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border-radius: 999px; background: #2a2a2a; color: #ffffff; font: 600 15px Inter, sans-serif; text-decoration: none; }
+  body.pg-home .hn-btn:hover { background: #3a3a3a; }
+  body.pg-home .hn-links { list-style: none; margin: 0; padding: 0; }
+  body.pg-home .hn-links a { display: block; padding: 10px 0; border-top: 1px solid #f5f5f5; color: #2a2a2a; text-decoration: none; font-size: 15.5px; }
+  body.pg-home .hn-links li:first-child a { border-top: 0; padding-top: 2px; }
+  body.pg-home .hn-links a:hover { color: var(--brass-deep); }
+  body.pg-home .hn-card-dark { background: #2a2a2a; border-color: #2a2a2a; }
+  body.pg-home .hn-card-dark h3 { color: #ffffff; }
+  body.pg-home .hn-card-dark p { color: #bdbdbd; }
+  body.pg-home .hn-btn-gold { background: #c9a050; color: #2a2a2a; }
+  body.pg-home .hn-btn-gold:hover { background: #e2bd6a; }
+}
+@media (min-width: 1100px) and (max-width: 1399px) {
+  body.pg-home section.hn { grid-template-columns: 200px minmax(0, 1fr) 280px; column-gap: 24px; }
+  body.pg-home section.hn .hn-track { grid-template-columns: minmax(0, 1fr); }
+}

@@ -164,10 +164,10 @@ const headOf = (p) => ({
 // A post is shown in the feed only with its photo: a feed of pictures reads as more professional, and a card without one looks unfinished.
 const withPhoto = (p) => Boolean(p.image && safePostUrl(p.image));
 
-export function newsCardsHtml(posts, { lead = false } = {}) {
+export function newsCardsHtml(posts, { lead = false, length = 0 } = {}) {
   const shown = posts.filter((p) => safePostUrl(p.url) && withPhoto(p));
   const first = lead ? shown.find((p) => p.image) || null : null;
-  return (first ? [cardHtml(first, { head: headOf(first), hero: true })] : []).concat(shown.filter((p) => p !== first).map((p) => cardHtml(p, { head: headOf(p) }))).join('');
+  return (first ? [cardHtml(first, { head: headOf(first), hero: true, length })] : []).concat(shown.filter((p) => p !== first).map((p) => cardHtml(p, { head: headOf(p), length }))).join('');
 }
 
 // Browse by topic: a story's topic is guessed from its headline and preview (the first match wins), and a topic shows only when a story has it.

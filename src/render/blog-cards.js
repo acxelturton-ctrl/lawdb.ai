@@ -48,12 +48,12 @@ export const BLOG_CSS = `<style>
 .lw-feed .lw-menu-list{position:absolute;right:0;top:38px;z-index:5;min-width:200px;display:flex;flex-direction:column;padding:6px;background:#fff;border:1px solid #e8e8e8;border-radius:10px;box-shadow:0 12px 30px -12px rgba(42,42,42,.35)}
 .lw-feed .lw-menu-list a,.lw-feed .lw-menu-list button{display:block;width:100%;box-sizing:border-box;text-align:left;padding:9px 10px;border:0;border-radius:6px;background:none;font:600 14px/1.3 'Inter',sans-serif;color:#2a2a2a;text-decoration:none;cursor:pointer}
 .lw-feed .lw-menu-list a:hover,.lw-feed .lw-menu-list button:hover{background:#fff}
-.lw-feed .lw-bc-row{display:flex;align-items:flex-start;gap:14px;padding:12px 16px 16px}
+.lw-feed .lw-bc-row{padding:12px 16px 12px}.lw-feed .lw-bc-row:last-child{padding-bottom:16px}
 .lw-feed .lw-bc-in{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:0}
-.lw-feed .lw-bc h3{margin:0;font:700 17px/1.3 'Inter',sans-serif;color:#2a2a2a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lw-feed .lw-bc h3{margin:0;font:700 17px/1.3 'Inter',sans-serif;color:#2a2a2a;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .lw-feed .lw-bc h3 a{color:inherit;text-decoration:none}.lw-feed .lw-bc h3 a:hover{text-decoration:underline}
-.lw-feed .lw-teaser{margin:0;font-size:14px;line-height:1.5;color:#5f5f5f;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lw-feed .lw-bc-img{flex:none;display:block;width:clamp(96px,36%,150px);aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#fff}
+.lw-feed .lw-teaser{margin:0;padding:0 16px 16px;font-size:15px;line-height:1.6;color:#3a3a3a}
+.lw-feed .lw-bc-img{display:block;margin:0 16px 14px;aspect-ratio:16/9;max-height:340px;border-radius:10px;overflow:hidden;background:#f5f5f5}
 .lw-feed .lw-bc-img img{width:100%;height:100%;object-fit:cover;object-position:center 30%}
 /* a row of links (the profile cards) */
 .lw-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
@@ -66,11 +66,20 @@ const fmtDate = (d) => {
 };
 // Feed excerpts sometimes end with a picture's file name ("GGM_Medium", "Some_Photo_Name (1)"): those words are dropped before the text is shown.
 const tidy = (s) => String(s || '').replace(/\s*\S*_\S*(?:\s*\(\d+\))?/g, '').replace(/\s{2,}/g, ' ').trim();
+// A feed summary often ends in a stub the firm's own site added ("Continue Reading...", "Read more", a bare "..."). The stub is dropped, and the summary ends in "..." only
+// when the source itself stopped short, or when this cut it: at the end of a sentence if there is one in the last 45%, else at a word.
+const STUB = /\s*(?:\.{2,}|\u2026)?\s*(?:continue reading|read more|read the full (?:article|post|story)|learn more)\b[\s.\u2026\u00bb\u203a>\u2192-]*$/i;
 const teaser = (s, max = 170) => {
-  s = tidy(s);
-  if (s.length <= max) return s;
-  const t = s.slice(0, max);
-  return t.slice(0, Math.max(t.lastIndexOf(' '), max - 40)).replace(/[\s,;:.\-]+$/, '') + '...';
+  let t = tidy(s).replace(/\s+/g, ' ').trim();
+  let short = STUB.test(t);
+  t = t.replace(STUB, '').trim();
+  if (/(?:\.{3}|\u2026)$/.test(t)) { short = true; t = t.replace(/(?:\.{3}|\u2026)+$/, '').trim(); }
+  if (t.length <= max) return short ? t.replace(/[\s,;:.\-]+$/, '') + '...' : t;
+  const head = t.slice(0, max);
+  const stop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('? '), head.lastIndexOf('! '));
+  const sentence = stop >= max * 0.55;
+  const cut = sentence ? head.slice(0, stop + 1) : head.slice(0, Math.max(head.lastIndexOf(' '), max - 40));
+  return cut.replace(/[\s,;:\-]+$/, '') + (sentence ? ' ...' : '...');
 };
 
 // How long ago a post was written, as the feed shows it ("3h", "2d", "4w"), and the exact time for the page. Null when the date is unknown.
@@ -115,9 +124,10 @@ export function cardHtml(p, { byline = '', head = null, hero = false, length = 0
 }
 
 // A LawDB News post in the MSPdatabase layout: the firm's header (logo, name, place, time) with a menu of the post's actions,
-// then the headline and preview on the left and the picture on the right. The menu holds every action, so the card has no buttons of its own.
+// then the headline, the picture underneath it (the full width of the card, so there is no empty space beside a short headline) and the summary
+// under that. The menu holds every action, so the card has no buttons of its own.
 function feedCardHtml(p, { head, here, pic, host, hero, length = 0 }) {
-  const max = length || (hero ? 380 : 200);
+  const max = length || 420;
   const when = timeOf(p.publishedAt);
   const menu = p.storyHref
     ? `<a href="${esc(p.storyHref)}" data-story>Read the story</a>${p.id ? `<button type="button" data-save="${Number(p.id)}">Save</button>` : ''}`
@@ -127,9 +137,10 @@ function feedCardHtml(p, { head, here, pic, host, hero, length = 0 }) {
     (head.place ? `<span class="lw-sub">${esc(head.place)}</span>` : '') +
     `<span class="lw-meta">${when ? `<time datetime="${esc(when.iso)}">${esc(when.label)}</time> · ` : ''}${GLOBE}</span></div>` +
     `<details class="lw-menu"><summary aria-label="More options">${DOTS}</summary><div class="lw-menu-list">${menu}${head.follow || ''}</div></details></div>`;
-  const text = `<h3><a href="${esc(here.href)}"${here.extra}>${esc(p.title)}</a></h3>` +
-    (p.excerpt ? `<p class="lw-teaser">${esc(teaser(p.excerpt, max))}</p>` : '');
-  return `<article class="lw-bc${hero ? ' lw-hero' : ''}">${top}<div class="lw-bc-row"><div class="lw-bc-in">${text}</div>${pic}</div></article>`;
+  const text = `<h3><a href="${esc(here.href)}"${here.extra}>${esc(p.title)}</a></h3>`;
+  // the picture sits under the headline and the summary under the picture, each the full width of the card, so a phone shows a real paragraph
+  const summary = p.excerpt ? `<p class="lw-teaser">${esc(teaser(p.excerpt, max))}</p>` : '';
+  return `<article class="lw-bc${hero ? ' lw-hero' : ''}">${top}<div class="lw-bc-row"><div class="lw-bc-in">${text}</div></div>${pic}${summary}</article>`;
 }
 
 export const safePostUrl = (u) => /^https:\/\//.test(u) || /^http:\/\/127\.0\.0\.1/.test(u);

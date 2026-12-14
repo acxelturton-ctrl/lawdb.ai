@@ -1,11 +1,12 @@
 name: Google reviews
-run-name: "Google reviews (${{ github.event_name == 'schedule' && 'monthly refresh' || format('states {0}, limit {1}, load {2}', inputs.states || 'all', inputs.limit, inputs.load) }})"
+run-name: "Google reviews (${{ github.event_name == 'schedule' && 'weekly refresh' || format('states {0}, limit {1}, load {2}', inputs.states || 'all', inputs.limit, inputs.load) }})"
 # Fetches the three best Google reviews for every live firm that has none yet, or whose copy is older than 25 days (Google lets the content be kept 30 days).
+# It runs every Monday: a firm whose copy is fresh is skipped, so each week only the firms that came due (about a quarter of them, plus any new ones) are asked about.
 # Needs the repository secret GOOGLE_PLACES_API_KEY (a Google Cloud key with Places API (New) switched on). Without it nothing happens.
-# Runs monthly by itself and on demand. Whether a firm NEEDS three reviews to be live is a separate switch: tools/us-data/reviews_required.txt (yes / no).
+# Runs weekly by itself and on demand (the first full fill: Run workflow with load = yes, limit 0). Whether a firm NEEDS three reviews to be live is a separate switch: tools/us-data/reviews_required.txt (yes / no).
 on:
   schedule:
-    - cron: '41 4 */20 * *'
+    - cron: '41 4 * * 1'
   workflow_dispatch:
     inputs:
       states:
