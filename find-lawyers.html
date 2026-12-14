@@ -42,7 +42,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css"></noscript>
-<link rel="stylesheet" href="lawdb-map.css?v=4">
+<link rel="stylesheet" href="lawdb-map.css?v=7">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -375,10 +375,10 @@
 </style>
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lawdb-search.css?v=1">
+<link rel="stylesheet" href="lawdb-search.css?v=2">
 <link rel="stylesheet" href="/home-map.css?v=3">
 <script src="lawdb-places.js?v=1"></script>
-<script src="suggest.js?v=5"></script>
+<script src="suggest.js?v=8"></script>
 <style>
 </style>
 </head>
@@ -609,7 +609,7 @@ const pageScriptsP = new Promise(res => document.addEventListener('DOMContentLoa
 let firmsP = null;
 function loadFirms(){
   if(firmsP) return firmsP;
-  firmsP = fetch('/firms_data.json')
+  firmsP = fetch('/firms_data.json' + (typeof LAWDB_SCOPE !== 'undefined' ? '?state=' + encodeURIComponent(LAWDB_SCOPE) : ''))
     .then(r => { if(!r.ok) throw new Error('firms ' + r.status); return r.json(); })
     .then(list => {
       // the list leaves out the Directions link; it is rebuilt from the address, as the Worker used to do inside the page
@@ -637,13 +637,15 @@ function loadFirms(){
 let selectedCityName = null;
 
 function findCity(query){
-  const q = query.trim().toLowerCase().replace(/,\s*(on|qc|bc|ab)$/i, '').trim();
+  // "Miami, FL": the state after the comma picks the Miami in that state; the name alone takes the first match
+  let q = query.trim().toLowerCase(), st = null;
+  const m = q.match(/,\s*([a-z]{2})$/);
+  if(m){ st = m[1].toUpperCase(); q = q.slice(0, m.index).trim(); }
   if(!q) return null;
   // Exact match first, then a starts-with match, so "Miami" doesn't
   // accidentally land on some unrelated city that merely contains it.
-  return CITY_INDEX.find(c => c.name.toLowerCase() === q)
-    || CITY_INDEX.find(c => c.name.toLowerCase().startsWith(q))
-    || null;
+  const hit = list => list.find(c => c.name.toLowerCase() === q) || list.find(c => c.name.toLowerCase().startsWith(q)) || null;
+  return (st && hit(CITY_INDEX.filter(c => c.state === st))) || hit(CITY_INDEX);
 }
 
 function showCityGate(cityMatch){
@@ -958,6 +960,18 @@ if(deepCity){
   var near = params.get('near');
   if(near && near.trim()) startNearFromUrl(near.trim(), (deepCase && CASE_LABEL[deepCase]) ? deepCase : null);
 })();
+// ?firm=<slug>: the map opened on that firm and the firms around it. A firm's own page sends its map here when its city has no page of its own (src/render/firm-page.js).
+// It is the same "nearest firms to a spot" view as ?near=, centred on the firm; /lawdb-map.js reads the same ?firm= and selects the firm on the map.
+(function(){
+  var slug = params.get('firm');
+  if(!slug || params.get('near') || params.get('q') || deepCity || deepState || typeof LAWDB_SCOPE !== 'undefined') return;
+  // after the deferred map scripts have run (pageScriptsP): startNear rewrites the address, and /lawdb-map.js must have read ?firm= first
+  Promise.all([loadFirms(), pageScriptsP]).then(function(r){
+    var f = r[0].filter(function(x){ return x.slug === slug; })[0];
+    if(!f || !(Number(f.lat) && Number(f.lng))) return;
+    startNear({ lat: Number(f.lat), lng: Number(f.lng), label: f.city + ', ' + f.state, prov: f.state, me: false }, null);
+  }).catch(function(){});
+})();
 // A free-text search arriving from the homepage (?q=car+accident+lawyer+in+Miami)
 // runs through the same smart search as the bar on this page.
 (function(){
@@ -1140,7 +1154,7 @@ function starString(rating){
 function avatarHtml(f, size){
   if(f.logoUrl){ var _i=(f.initials||(f.name||'').slice(0,2)).toUpperCase(); return `<div class="avatar avatar-mono" style="width:${size}px;height:${size}px;background:#3a3a3a;font-size:${Math.round(size*0.4)}px;position:relative;overflow:hidden;">${_i}<img src="${f.logoUrl}" alt="${f.name} logo" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:${Math.round(size*0.08)}px;box-sizing:border-box;background:${f.dark?'#2a2a2a':'#fff'};"></div>`; }
   if(f.type === 'logo' && f.src){
-    return `<img class="avatar" src="${f.src}" alt="${f.name} logo" style="width:${size}px;height:${size}px;">`;
+    return `<img class="avatar" src="${/^(https?:|\/)/.test(f.src) ? f.src : '/' + f.src}" alt="${f.name} logo" style="width:${size}px;height:${size}px;">`;
   }
   const initials = f.initials || (f.name || '').slice(0,2).toUpperCase();
   const color = '#3a3a3a'; // one navy for every monogram (a firm's own color is not used)
@@ -1636,8 +1650,8 @@ async function renderMap(list){
 }
 </script>
 <!-- LAWDB-MAP-START -->
-<script src="map-style.js?v=1" defer></script>
-<script src="lawdb-map.js?v=8" defer></script>
+<script src="map-style.js?v=2" defer></script>
+<script src="lawdb-map.js?v=10" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>

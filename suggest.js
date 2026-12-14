@@ -119,7 +119,62 @@
     function allRow(label,query){ return '<div class="ls-i ls-all" role="option" data-k="pick" data-q="'+esc(query)+'"><span class="ls-t"><b>'+esc(label)+'</b></span><span class="ls-r">Enter &#8629;</span></div>'; }
     function hint(){ return '<div class="ls-empty">No match yet. Try a city or a practice area, like <b>car accident lawyer in Miami</b>.</div>'; }
 
+    /* ---------- lawyers: a lawyer's name finds the lawyer (f.lp on each firm: n name, t role, a the lawyer's own page when they have one, otherwise the firm's Lawyers tab) ---------- */
+    // true when two words differ by at most one letter (one typed wrong, left out, added, or two swapped)
+    function near1(a,b){
+      if(a===b) return true;
+      var la=a.length, lb=b.length, i=0;
+      if(Math.abs(la-lb)>1) return false;
+      while(i<la&&i<lb&&a.charAt(i)===b.charAt(i)) i++;
+      if(la===lb) return a.slice(i+1)===b.slice(i+1)||(a.charAt(i)===b.charAt(i+1)&&a.charAt(i+1)===b.charAt(i)&&a.slice(i+2)===b.slice(i+2));
+      return la>lb?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i);
+    }
+    // every word typed has to be the start of a word in the name, or (from four letters) one letter off it: "peace pen", "penzi peace", "peace pensi"
+    function nameHit(toks,words){
+      var off=0;
+      for(var i=0;i<toks.length;i++){
+        var t=toks[i], hit=false;
+        for(var j=0;j<words.length&&!hit;j++){
+          var w=words[j];
+          if(w.indexOf(t)===0) hit=true;
+          else if(t.length>=4&&(near1(t,w)||near1(t,w.slice(0,t.length)))){ hit=true; off++; }
+        }
+        if(!hit) return -1;
+      }
+      return off;
+    }
+    function lawyerHits(q){
+      var toks=q.split(' ').filter(function(t){ return t&&!FILLER[t]; });
+      if(!toks.length||!firms) return [];
+      var hits=[];
+      firms.forEach(function(f){
+        if(!f.lp) return;
+        f.lp.forEach(function(l){
+          var off=nameHit(toks,norm(l.n).split(' '));
+          if(off>=0) hits.push({l:l,f:f,off:off});
+        });
+      });
+      return hits.sort(function(a,b){ return (a.off-b.off)||rank(a.f,b.f); }).slice(0,4);
+    }
+    function initials(name){ return String(name).split(/\s+/).filter(Boolean).slice(0,2).map(function(w){ return w.charAt(0); }).join('').toUpperCase(); }
+    function rowLawyer(h){
+      var l=h.l, f=h.f;
+      return '<a class="ls-i ls-firm ls-lawyer" role="option" data-k="firm" href="'+root+esc(l.a||(f.slug+'/lawyers'))+'"><span class="ls-pic">'+esc(initials(l.n))+'</span>'+
+        '<span class="ls-t"><b>'+esc(l.n)+'</b><small>'+(l.t?esc(l.t)+' &middot; ':'')+esc(f.name)+', '+esc(f.city)+'</small></span></a>';
+    }
+    function head(t){ return '<div class="ls-h">'+t+'</div>'; }
+    function allRow(label,query){ return '<div class="ls-i ls-all" role="option" data-k="pick" data-q="'+esc(query)+'"><span class="ls-t"><b>'+esc(label)+'</b></span><span class="ls-r">Enter &#8629;</span></div>'; }
+    function hint(){ return '<div class="ls-empty">No match yet. Try a city or a practice area, like <b>family lawyer in Ottawa</b>.</div>'; }
+
+    // the lawyers whose name matches go first when the whole name is typed (four letters or two words), and after the rest while it is still a few letters
     function build(raw){
+      var html=buildCore(raw), q=norm(raw), hits=q.length>=3?lawyerHits(q):[];
+      if(!hits.length) return html;
+      var rows=head('Lawyers')+hits.map(rowLawyer).join('');
+      if(html.indexOf('ls-i')===-1) return rows;
+      return (q.length>=4||q.indexOf(' ')!==-1)?rows+html:html+rows;
+    }
+    function buildCore(raw){
       var p=parse(raw), html='', n, list, i, k;
       var provCount=function(prov,id){ return cnt(function(f){ return f.state===prov&&(!id||hasCase(f,id)); }); };
       var cityCount=function(c,id){ return cnt(function(f){ return inCity(f,c)&&(!id||hasCase(f,id)); }); };

@@ -5,7 +5,8 @@
 // static files are now only the FALLBACK: when the database answers, visitors get live data, so admin
 // edits show up everywhere within the cache window. If the database fails for any reason, the static
 // file is served unchanged, so these pages can never go down because of the database.
-import { SLUG_STATE } from '../lib/us.js';
+import { SLUG_STATE, STATES } from '../lib/us.js';
+import { PAID_SQL, MAX_LAWYERS } from '../lib/lawyers.js';
 import { withHomeNews } from './home-news.js';
 import { withHomeShowcase } from './home-showcase.js';
 
@@ -18,18 +19,42 @@ const cacheSeconds = (env) => {
 // directory list: a Maps link nobody reads, a one-line blurb, the picture files of the firm's own page, the Directions link, which the
 // page rebuilds from the address (see SHIM), and the social links, which only the firm's own page shows (about a sixth of the list).
 export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social'];
-const slimRow = (json) => {
+const slimRow = (json, lawyers) => {
   const o = JSON.parse(json);
   for (const k of DROPPED_FIELDS) delete o[k];
+  const lp = lawyers && lawyers.get(o.slug);
+  if (lp && lp.length) o.lp = lp; // the lawyers the firm's Lawyers tab shows, so the search box can find a lawyer by name (suggest.js): n name, t title, a their own page (when they have one)
   return JSON.stringify(o);
 };
+
+// Every lawyer the Lawyers tabs show (a live lawyer whose photo an admin approved, or who is on the Lawyer plan), by firm, the way the tab lists them and no more than it lists.
+async function searchLawyers(env) {
+  const map = new Map();
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT slug, name, title, firm_slug, ${PAID_SQL} AS paid FROM lawyers WHERE status = 'live' AND firm_slug IS NOT NULL AND firm_slug != '' AND (photo_status = 'approved' OR ${PAID_SQL}) ORDER BY paid DESC, id`
+    ).all();
+    for (const r of results) {
+      const name = String(r.name || '').trim();
+      if (!name) continue;
+      const list = map.get(r.firm_slug) || [];
+      if (list.length >= MAX_LAWYERS) continue;
+      list.push({ n: name.slice(0, 80), ...(r.title ? { t: String(r.title).slice(0, 60) } : {}), ...(r.paid ? { a: `lawyers/${r.slug}` } : {}) });
+      map.set(r.firm_slug, list);
+    }
+  } catch (err) {
+    console.error('lawyer search list failed, serving firms without it', err);
+  }
+  return map;
+}
 
 // The firm list as JSON. With a state, only that state's firms (a city page lists one state; lawdb-map.js fetches the rest
 // the first time someone uses the search box).
 async function firmsBody(env, state = null) {
   const st = env.DB.prepare("SELECT data FROM firms WHERE status = 'live'" + (state ? ' AND state = ?' : '') + ' ORDER BY rowid');
   const { results } = await (state ? st.bind(state) : st).all();
-  return '[' + results.map((r) => slimRow(r.data)).join(',') + ']';
+  const lawyers = await searchLawyers(env);
+  return '[' + results.map((r) => slimRow(r.data, lawyers)).join(',') + ']';
 }
 
 // A city page or state hub lists one state; anything else gets everything.
@@ -77,9 +102,9 @@ const withLiveStats = async (html, stats) => {
   }).transform(new Response(html)).text();
 };
 
-const cacheKey = (request) => {
+const cacheKey = (request, part = '') => {
   const u = new URL(request.url);
-  return new Request(u.origin + u.pathname, { method: 'GET' }); // one entry per path, ignoring query strings
+  return new Request(u.origin + u.pathname + (part ? `?${part}` : ''), { method: 'GET' }); // one entry per path (and per state, for the firm list), ignoring other query strings
 };
 
 const respond = (body, contentType, ttl) =>
@@ -92,9 +117,9 @@ const respond = (body, contentType, ttl) =>
     },
   });
 
-async function serveData({ request, env, ctx }, build) {
+async function serveData({ request, env, ctx }, build, part = '') {
   const ttl = cacheSeconds(env);
-  const key = cacheKey(request);
+  const key = cacheKey(request, part);
   if (ttl > 0) {
     const hit = await caches.default.match(key);
     if (hit) return hit;
@@ -111,7 +136,12 @@ async function serveData({ request, env, ctx }, build) {
   return res;
 }
 
-export const firmsJson = (c) => serveData(c, () => firmsBody(c.env));
+// /firms_data.json is every live firm; /firms_data.json?state=FL is that state's firms only (a city page starts with these, so it does not download the whole country).
+export const firmsJson = (c) => {
+  const st = (new URL(c.request.url).searchParams.get('state') || '').toUpperCase();
+  const state = STATES[st] ? st : null;
+  return serveData(c, () => firmsBody(c.env, state), state ? `state=${state}` : '');
+};
 export const blogJson = (c) => serveData(c, () => blogBody(c.env));
 export const hoursJson = (c) => serveData(c, () => hoursBody(c.env));
 

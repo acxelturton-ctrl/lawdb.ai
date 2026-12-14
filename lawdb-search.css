@@ -67,3 +67,4 @@
   .ls-sug{ max-height:min(420px, 56vh); }
   .ls-pills{ padding-left:16px; padding-right:16px; }
 }
+.ls-pic{ flex:0 0 32px; width:32px; height:32px; border-radius:50%; background:#f0f0f0; color:#2a2a2a; display:flex; align-items:center; justify-content:center; font:700 12px Inter,system-ui,sans-serif; letter-spacing:.02em; }
