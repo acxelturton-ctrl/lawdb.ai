@@ -1154,7 +1154,9 @@ function starString(rating){
 function avatarHtml(f, size){
   if(f.logoUrl){ var _i=(f.initials||(f.name||'').slice(0,2)).toUpperCase(); return `<div class="avatar avatar-mono" style="width:${size}px;height:${size}px;background:#3a3a3a;font-size:${Math.round(size*0.4)}px;position:relative;overflow:hidden;">${_i}<img src="${f.logoUrl}" alt="${f.name} logo" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:${Math.round(size*0.08)}px;box-sizing:border-box;background:${f.dark?'#2a2a2a':'#fff'};"></div>`; }
   if(f.type === 'logo' && f.src){
-    return `<img class="avatar" src="${/^(https?:|\/)/.test(f.src) ? f.src : '/' + f.src}" alt="${f.name} logo" style="width:${size}px;height:${size}px;">`;
+    // the firm's own logo sits on top of its initials: if the logo cannot be loaded the initials stay, never a broken-image icon
+    var _s=(f.initials||(f.name||'').slice(0,2)).toUpperCase();
+    return `<div class="avatar avatar-mono" style="width:${size}px;height:${size}px;background:#3a3a3a;font-size:${Math.round(size*0.4)}px;position:relative;overflow:hidden;">${_s}<img src="${/^(https?:|\/)/.test(f.src) ? f.src : '/' + f.src}" alt="${f.name} logo" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:${Math.round(size*0.08)}px;box-sizing:border-box;background:#fff;"></div>`;
   }
   const initials = f.initials || (f.name || '').slice(0,2).toUpperCase();
   const color = '#3a3a3a'; // one navy for every monogram (a firm's own color is not used)
@@ -1651,7 +1653,7 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=10" defer></script>
+<script src="lawdb-map.js?v=11" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>
