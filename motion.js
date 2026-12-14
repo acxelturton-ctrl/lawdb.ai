@@ -14,7 +14,8 @@
   var sections = [].slice.call(document.querySelectorAll('body.pg-home > section, body.pg-home > div > section, .h4-wrap, .bsl-in, .hz-firms-in, .join-c-in, .how-in'));
   var items = [].slice.call(document.querySelectorAll('.h4-case-grid > li, .how-steps > *, .cs-col, .join-c-list > *'));
   var targets = [];
-  sections.forEach(function (el) { if (!el.hasAttribute('hidden')) targets.push(el); });
+  // the news feed is thousands of pixels tall on a phone, so it can never be 12% in view at once: it does not fade in as a block
+  sections.forEach(function (el) { if (!el.hasAttribute('hidden') && el.id !== 'homeNews') targets.push(el); });
   items.forEach(function (el, i) { el.style.setProperty('--i', (i % 10) + ''); targets.push(el); });
   // do not hide anything that is already on screen when the page opens
   var vh = window.innerHeight || 800;

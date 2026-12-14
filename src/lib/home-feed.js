@@ -2,13 +2,17 @@
 //
 // Each article is ranked by its firm's strength (0 to 100) plus a freshness bonus (0 to 20, fading over four months), so a new article from a
 // well-rated firm leads and an old one from a top firm still beats a new one from a firm with a thin profile. At most two articles per firm
-// in the feed, and only articles that have a picture (it is a visual feed; News has the rest). Pure functions here, the query in loadCandidates.
+// in the feed, and only articles that have a picture (it is a visual feed; News has the rest). Then, so it reads like a feed and not a list of
+// one firm's posts (13 December 2026, the owner: "no duplicate images or back-to-back posts from the same firm"): a picture shows once in the
+// whole feed (the best-ranked story keeps it) and a firm's stories are kept GAP places apart where the feed has enough firms.
+// Pure functions here, the query in loadCandidates.
 import { PRACTICE } from './practice.js';
 import { dedupeSameSite, isPlaceholderTitle } from './stories.js';
 import { isBlogPhotoPost } from './post-photos.js';
 
 export const PER_FIRM = 2;
 export const FRESH_DAYS = 120;
+export const GAP = 4; // other firms' stories between two stories from one firm (when there are enough firms to do it)
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -29,18 +33,53 @@ export function freshness(publishedAt, now = Date.now()) {
   return clamp(20 * (1 - days / FRESH_DAYS), 0, 20);
 }
 
-// rows: [{ firmSlug, publishedAt, id, caseTypes: [...], ...firm fields for firmStrength }]. type: '' or a practice-area key.
+// The same picture is the same picture under any size suffix or query string: host and path, lower case, without a WordPress "-300x200" before the extension.
+export function imageKey(url) {
+  try {
+    const u = new URL(url);
+    return (u.hostname.replace(/^www\./, '') + u.pathname).toLowerCase().replace(/-\d{2,4}x\d{2,4}(?=\.[a-z0-9]+$)/, '').replace(/@\dx(?=\.[a-z0-9]+$)/, '');
+  } catch { return String(url || '').toLowerCase(); }
+}
+
+// Stories keep their order, but no firm repeats inside GAP places while another firm can go there. A firm with two stories left is brought
+// forward in time to still fit them GAP+1 apart before the list runs out, so the last stories are not two from one firm side by side. If only the
+// same firm is left it goes anyway, except straight after itself when anything else is left.
+export function spread(posts, gap = GAP) {
+  const left = posts.slice(), out = [], count = new Map();
+  for (const r of left) count.set(r.firmSlug, (count.get(r.firmSlug) || 0) + 1);
+  while (left.length) {
+    const recent = new Set(out.slice(-gap).map((r) => r.firmSlug));
+    const n = left.length;
+    const urgent = (r) => { const c = count.get(r.firmSlug); return c > 1 && n - 1 - (c - 1) * (gap + 1) <= 0; };
+    let i = left.findIndex((r) => !recent.has(r.firmSlug) && urgent(r));
+    if (i === -1) i = left.findIndex((r) => !recent.has(r.firmSlug));
+    if (i === -1) { const last = out.length ? out[out.length - 1].firmSlug : null; i = left.findIndex((r) => r.firmSlug !== last); }
+    if (i === -1) i = 0;
+    const [r] = left.splice(i, 1);
+    count.set(r.firmSlug, count.get(r.firmSlug) - 1);
+    out.push(r);
+  }
+  return out;
+}
+
+// rows: [{ firmSlug, publishedAt, id, caseTypes: [...], image, ...firm fields for firmStrength }]. type: '' or a practice-area key.
 export function rankPosts(rows, { type = '', now = Date.now() } = {}) {
   const scored = rows
     .filter((r) => !type || (r.caseTypes || []).includes(type))
     .map((r) => ({ ...r, score: firmStrength(r) + freshness(r.publishedAt, now) }))
     .sort((a, b) => b.score - a.score || String(b.publishedAt).localeCompare(String(a.publishedAt)) || b.id - a.id);
+  const pics = new Set();
   const per = new Map();
-  return scored.filter((r) => {
+  const kept = scored.filter((r) => {
+    const key = r.image ? imageKey(r.image) : '';
+    if (key && pics.has(key)) return false; // that picture is already in the feed, on a better-ranked story
     const n = (per.get(r.firmSlug) || 0) + 1;
+    if (n > PER_FIRM) return false;
     per.set(r.firmSlug, n);
-    return n <= PER_FIRM;
+    if (key) pics.add(key);
+    return true;
   });
+  return spread(kept);
 }
 
 export const isPracticeType = (t) => Object.prototype.hasOwnProperty.call(PRACTICE, t);
