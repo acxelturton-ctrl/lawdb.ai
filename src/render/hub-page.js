@@ -93,7 +93,8 @@ function firmRow(f) {
 
 const chips = (items) => `<ul class="hb-chips">${items.map((i) => `<li><a href="${esc(i.href)}">${esc(i.label)} <small>${i.n}</small></a></li>`).join('')}</ul>`;
 
-export function renderHubPage(h) {
+// The pieces of a hub page, so the city page (src/render/hub-map-page.js) can put the same SEO head, intro and firm list around the map.
+export function hubParts(h) {
   const { spec } = h;
   const w = wording(h);
   const path = hubPath(spec);
@@ -134,20 +135,30 @@ export function renderHubPage(h) {
   ];
   const ldHtml = ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
 
-  return [
-    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + (h.indexable ? ADSENSE_HEAD + '\n' : '') + abs(C.FAVICONS) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+  const meta = [
     `<title>${esc(w.title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,
     h.indexable ? '' : '<meta name="robots" content="noindex,follow">',
     `<link rel="canonical" href="${esc(url)}">`,
     `<meta property="og:title" content="${esc(w.title)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(url)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="LawDB.ai"><meta property="og:image" content="${ORIGIN}/images/og-default.jpg"><meta name="twitter:card" content="summary_large_image">`,
     ldHtml,
-    C.STYLE + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
-    '<body>\n  ' + abs(C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, '')),
+  ].filter(Boolean).join('\n');
+  const band = [
     `  <header class="hb-band"><nav class="hb-crumb" aria-label="Breadcrumb">${crumbHtml}</nav><p class="hb-eyebrow">${esc(spec.city ? 'City guide' : 'State guide')}</p><h1>${esc(w.h1)}</h1>` +
       `<p class="hb-intro">${esc(intro(h, w))}</p><a class="hb-cta" href="/get-matched">Get matched with a lawyer</a></header>`,
-    '  <main class="hb-main">' + sections.join('\n') + '</main>',
+  ].join('');
+  const main = '  <main class="hb-main">' + sections.join('\n') + '</main>';
+  const html = [
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + (h.indexable ? ADSENSE_HEAD + '\n' : '') + abs(C.FAVICONS) + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    meta,
+    C.STYLE + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
+    '<body>\n  ' + abs(C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, '')),
+    band,
+    main,
     '  ' + abs(C.FOOTER),
     '</body>\n</html>\n',
   ].filter(Boolean).join('\n');
+  return { html, meta, css: CSS, band, main, w, desc, url, indexable: !!h.indexable, crumb: `<nav class="hb-crumb" aria-label="Breadcrumb">${crumbHtml}</nav>`, intro: intro(h, w) };
 }
+
+export const renderHubPage = (h) => hubParts(h).html;

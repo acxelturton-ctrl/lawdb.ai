@@ -323,32 +323,77 @@ function postal(f) {
   return { '@type': 'PostalAddress', streetAddress: ok ? m[1] : a, addressLocality: f.city, addressRegion: f.state, ...(ok ? { postalCode: m[4] } : {}), addressCountry: 'US' };
 }
 
-// The Location card on a profile, right under the contact card ("Contact <firm>" / Send message): the map (MapLibre, the same map as the Find page) with a "Maps" chip that
-// opens the same place on Google Maps, and under it the address with a Directions link. The map shows the office pin only: no shaded service-area circle
-// (the owner does not want one anywhere on the site). The site has no Google Maps key, so the map is drawn here. The map's own attribution bar is switched off: the credit that
-// OpenFreeMap, OpenMapTiles and OpenStreetMap require sits in a small line under the map instead, so it is still shown but never covers the map. A firm with no usable coordinates still gets the address row.
-function firmMapHtml(f, mapsSearch) {
-  const lat = Number(f.lat), lng = Number(f.lng);
-  const script = `(function(){var lng=${lng},lat=${lat};` +
-    "window.addEventListener('load',function(){var el=document.getElementById('firmMap');if(!el||!window.maplibregl)return;" +
-    "var st=window.LawdbMapStyle?window.LawdbMapStyle.load('bright'):Promise.resolve('https://tiles.openfreemap.org/styles/bright');" +
-    "st.then(function(style){var map=new maplibregl.Map({container:el,style:style,center:[lng,lat],zoom:14,dragRotate:false,touchPitch:false,attributionControl:false});" +
-    "map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');" +
-    "map.on('load',function(){" +
-    "new maplibregl.Marker({color:'#c9a050'}).setLngLat([lng,lat]).addTo(map);});});});})();";
-  return '<div class="pf-map">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n' +
-    '      <style>.firm-map{overflow:hidden;background:#dcefd4;max-width:100%}</style>\n' +
-    '      <script src="/map-style.js" defer></script>\n' +
-    `      <a class="pf-maps" href="${esc(mapsSearch)}" target="_blank" rel="noopener">Maps ${IC.out}</a>\n` +
-    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the area around its office"></div>\n` +
+// The Location card on a profile, right under the contact card: the map (MapLibre, drawn in the same green, Google-style look as the Find page map: map-style.js) and under it the
+// address with a Directions link. It is a still picture (a thumb scrolling the page never moves it) with this firm as a gold pin with its name above it, the nearest few firms as
+// smaller pins, and a card along the bottom with the firm's picture, name, rating, kind of firm and whether it is open now. A labelled "View on <city> map" button in the corner and a
+// tap anywhere on the map open the firm's city page with the firm selected and zoomed to (?firm=<slug>, which the city page reads). The behaviour is in /firm-map.js (tested:
+// scripts/test-profile-map.mjs). The site has no Google Maps key, so the map is drawn here. The map's own attribution bar is switched off: the credit that OpenFreeMap,
+// OpenMapTiles and OpenStreetMap require sits in a small line under the map instead, so it is still shown but never covers the map. A firm with no usable coordinates
+// (or only approximate ones) still gets the address row.
+const KM = (a, b) => {
+  const r = (d) => (d * Math.PI) / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// Where a tap on the map leads: the firm's city page (every city with a live firm has one); a firm with no usable city goes to the Find page opened on the firm.
+const FIND_MAP = '/find-lawyers';
+const hubOf = (n) => { const ps = STATE_SLUG[n.state], cs = citySlug(n.city); return ps && cs ? `/${ps}/${cs}` : FIND_MAP; };
+const ratingOf = (n) => (num(n.rating) > 0 && num(n.count) > 0 ? Math.round(num(n.rating) * 10) / 10 : 0);
+// Opening hours as minutes after midnight per day (1 = Monday ... 7 = Sunday), the shape /firm-map.js reads.
+function hoursMinutes(hours) {
+  const out = {};
+  if (!hours || typeof hours !== 'object') return out;
+  for (let d = 1; d <= 7; d++) {
+    const rows = (Array.isArray(hours[String(d)]) ? hours[String(d)] : []).map(([a, b]) => {
+      const [ah, am] = hm(a).split(':').map(Number), [bh, bm] = hm(b).split(':').map(Number);
+      return [ah * 60 + am, bh * 60 + bm];
+    }).filter(([a, b]) => b > a);
+    if (rows.length) out[d] = rows;
+  }
+  return out;
+}
+// The picture in the card: the cover photo, else the logo, else the initials.
+function mapCardImg(f) {
+  const hero = safeUrl(f.heroImage), src = safeUrl(f.src), remote = safeUrl(f.logoUrl);
+  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56"></span>`;
+  if (src) { const bg = logoBgOf(f); return `<span class="pmc-img pmc-logo"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="" width="56" height="56"></span>`; }
+  const ini = esc((f.initials || f.name || '?').slice(0, 2).toUpperCase());
+  // a logo from the firm's own website sits over the initials, so if it does not load the tile is not blank
+  if (remote) return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}<img src="${esc(remote)}" alt="" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}</span>`;
+}
+const SVG_ATTR = 'viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const EXPAND_SVG = `<svg ${SVG_ATTR}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>`;
+const GO_SVG = `<svg ${SVG_ATTR}><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
+function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
+  const me = { lat: Number(f.lat), lng: Number(f.lng) };
+  const hub = hubOf(f);
+  // this firm, then up to three of the nearest others that have a real position, within 6 km
+  const near = (nearby || []).filter((n) => n && n.slug !== f.slug && num(n.lat) && num(n.lng) && !n.approxCoords)
+    .map((n) => ({ n, d: KM(me, { lat: Number(n.lat), lng: Number(n.lng) }) })).filter((x) => x.d <= 6).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
+  const pin = (n, sel) => ({ s: String(n.slug || ''), n: String(n.name || ''), r: ratingOf(n), lat: Number(n.lat), lng: Number(n.lng), h: hubOf(n), ...(n.featured ? { f: 1 } : {}), ...(sel ? { sel: 1 } : {}) });
+  // JSON in a script block that is not run: only a closing tag has to be kept out of it
+  const data = JSON.stringify({ tz: TZ[f.state] || 'America/New_York', hours: hoursMinutes(hours), pins: [pin(f, true), ...near.map((n) => pin(n))] }).replace(/</g, '\\u003c');
+  const cat = (f.tags || []).filter(Boolean)[0] || (f.caseTypes || []).map((t) => (PRACTICE[t] ? PRACTICE[t][1] : '')).filter(Boolean)[0] || 'Law firm';
+  const rated = ratingOf(f);
+  const link = (cls, inner, extra = '') => `<a class="${cls}" href="${esc(hub)}" data-hub="${esc(hub)}" data-slug="${esc(f.slug)}"${extra}>${inner}</a>`;
+  const card = link('pmc', `${mapCardImg(f)}<span class="pmc-txt"><span class="pmc-name">${esc(f.name)}</span><span class="pmc-sub">${rated ? `<s>&#9733;</s> ${rated.toFixed(1)} &middot; ` : ''}${esc(cat)}</span><span class="pmc-st" id="pfMapSt" hidden><b></b><i></i></span></span><span class="pmc-go" aria-hidden="true">${GO_SVG}</span>`);
+  // a labelled button in the corner, so it is clear that the map leads somewhere: the city page with this firm selected
+  const cityPage = hub !== FIND_MAP;
+  const expand = link('pmc-expand', `${EXPAND_SVG}<span>${cityPage ? `View on ${esc(f.city)} map` : 'View on the map'}</span>`, ` title="${cityPage ? `Open the ${esc(f.city)} page with ${esc(f.name)} selected` : `Open the LawDB map with ${esc(f.name)} selected`}"`);
+  return '<div class="pf-map" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n' +
+    '      <script src="/map-style.js?v=2" defer></script>\n' +
+    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +
+    `      ${expand}${card}\n` +
+    `      <script type="application/json" id="pfMapData">${data}</script>\n` +
     '      <p class="pf-attr">&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &middot; <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>\n' +
     '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    `      <script>${script}</script>\n    </div>`;
+    '      <script src="/firm-map.js?v=3" defer></script>\n    </div>';
 }
 
-function locationHtml(f, { mapsSearch, dir, withMap }) {
+function locationHtml(f, { dir, withMap, hours, nearby }) {
   const addr = f.address ? `<div class="pf-addr">${C.ICONS.pin}<span><b>${esc(f.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` : '';
-  const map = withMap ? firmMapHtml(f, mapsSearch) : '';
+  const map = withMap ? firmMapHtml(f, { hours, nearby }) : '';
   if (!map && !addr) return '';
   return `<section class="pf-loc" aria-label="Location of ${esc(f.name)}">\n      ${map}${addr}\n    </section>`;
 }
@@ -501,7 +546,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const guide = f.featured ? (C.GUIDES[(f.caseTypes || [])[0]] || '') : '';
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
-  const locHtml = locationHtml(f, { mapsSearch, dir, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords) });
+  const locHtml = locationHtml(f, { dir, hours, nearby, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords) });
   // The firm's own articles come after the profile, as on MSPdatabase.
   const articlesHtml = renderFirmArticles({ firmName: f.name, posts });
   // The lead script is JavaScript, so the name goes in as a JS-safe string, not HTML.
