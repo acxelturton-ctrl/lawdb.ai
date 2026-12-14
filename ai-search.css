@@ -64,12 +64,6 @@
 @keyframes aicPulse{ 0%{ box-shadow:0 0 0 0 rgba(226,189,106,.65); } 100%{ box-shadow:0 0 0 18px rgba(226,189,106,0); } }
 @media (prefers-reduced-motion:reduce){ .aic-launch::after{ animation:none; } .aic-launch{ transition:none; } }
 @media (max-width:640px){ .aic-launch{ width:56px; height:56px; } .aic-launch svg{ width:26px; height:26px; } }
-.aic-nudge{ position:fixed; right:92px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); z-index:459; display:flex; align-items:center; gap:8px; max-width:min(240px,calc(100vw - 112px)); background:#fff; border:1px solid #e6d4a4; border-radius:16px 16px 16px 6px; padding:11px 8px 11px 14px; font:600 14px/1.35 Inter,sans-serif; color:#2a2a2a; box-shadow:0 18px 36px -18px rgba(42,42,42,.55); cursor:pointer; animation:aicIn .4s ease both; }
-.aic-nudge.out{ animation:aicOut .4s ease both; pointer-events:none; }
-@keyframes aicOut{ from{ opacity:1; transform:none; } to{ opacity:0; transform:translateY(8px); } }
-.aic-nudge button{ flex:none; width:24px; height:24px; border:0; border-radius:50%; background:rgba(42,42,42,.08); color:#2a2a2a; font:400 16px/1 Inter,sans-serif; cursor:pointer; }
-/* the button and the bubble sit side by side on one row */
-@media (max-width:640px){ .aic-nudge{ right:86px; } }
 
 /* the panel the chat opens in */
 .aic-panel{ display:none; position:fixed; z-index:650; right:24px; bottom:24px; width:min(410px,calc(100vw - 32px)); height:min(660px,calc(100dvh - 48px)); border-radius:24px; box-shadow:0 40px 80px -30px rgba(42,42,42,.65); }

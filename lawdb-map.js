@@ -131,11 +131,13 @@
     return ((w[0] || name || '?').charAt(0) + ((w[1] || '').charAt(0))).toUpperCase();
   }
   function thumb(f){
-    if(f.logoUrl){
+    // the firm's own logo sits on its initials, so a logo that cannot load leaves the initials, never a broken-image icon;
+    // lawdb.ai stores logos as full web addresses, so only a plain path gets the site root put in front
+    var lu = f.logoUrl || (f.type === 'logo' && f.src ? (/^(https?:|\/)/.test(f.src) ? f.src : ROOT + f.src) : '');
+    if(lu){
       return '<div class="gm-i-thumb mono">' + esc(initials(f.name)) +
-        '<img src="' + esc(f.logoUrl) + '" alt="' + esc(f.name) + ' logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="background:' + (f.dark ? '#2a2a2a' : '#fff') + '"></div>';
+        '<img src="' + esc(lu) + '" alt="' + esc(f.name) + ' logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="background:' + (f.dark ? '#2a2a2a' : '#fff') + '"></div>';
     }
-    if(f.type === 'logo' && f.src) return '<div class="gm-i-thumb"><img src="' + esc(ROOT + f.src) + '" alt="' + esc(f.name) + ' logo" loading="lazy"></div>';
     return '<div class="gm-i-thumb mono">' + esc(initials(f.name)) + '</div>';
   }
   function itemHtml(f, detail){
