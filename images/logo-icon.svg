@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 190" width="160" height="190" role="img" aria-label="LawDB"><title>LawDB</title><defs><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="190"><stop offset="0" stop-color="#e6d4a4"/><stop offset=".45" stop-color="#e2bd6a"/><stop offset="1" stop-color="#c9a050"/></linearGradient></defs><rect x="22" y="6" width="116" height="16" rx="4" fill="url(#gold)"/><rect x="34" y="26" width="92" height="10" rx="3" fill="url(#gold)"/><rect x="48" y="42" width="64" height="34" rx="6" fill="url(#gold)"/><rect x="48" y="80" width="64" height="34" rx="6" fill="url(#gold)"/><rect x="48" y="118" width="64" height="34" rx="6" fill="url(#gold)"/><rect x="34" y="156" width="92" height="10" rx="3" fill="url(#gold)"/><rect x="22" y="170" width="116" height="14" rx="4" fill="url(#gold)"/><g fill="#142434" fill-opacity=".28"><circle cx="64" cy="59" r="3"/><circle cx="64" cy="97" r="3"/><circle cx="64" cy="135" r="3"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195 191" width="195" height="191" role="img" aria-label="LawDB">
+<title>LawDB</title>
+<defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="190"><stop offset="0" stop-color="#e6d4a4"/><stop offset=".45" stop-color="#e2bd6a"/><stop offset="1" stop-color="#c9a050"/></linearGradient>
+<linearGradient id="d" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="75"><stop offset="0" stop-color="#efe1b8"/><stop offset="1" stop-color="#e2bd6a"/></linearGradient>
+<mask id="m" maskUnits="userSpaceOnUse" x="-5" y="-5" width="205" height="201">
+<path fill="#fff" d="M0.3 59A97.2 30 0 0 0 194.7 59V153A97.2 36.2 0 0 1 0.3 153Z"/>
+<path fill="#000" d="M-2 96H0.3A97.2 34.5 0 0 0 194.7 96H197V115.1H194.7A97.2 27.6 0 0 1 0.3 115.1H-2Z"/>
+</mask>
+</defs>
+<ellipse cx="97.5" cy="37.3" rx="97.2" ry="37.3" fill="url(#d)"/>
+<rect x="-5" y="-5" width="205" height="201" fill="url(#g)" mask="url(#m)"/>
+</svg>
