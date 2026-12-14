@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { welcomeOnce } from '../src/lib/oauth.js';
-import { adminEmails, alertEmails } from '../src/lib/auth.js';
+import { adminEmails, alertEmails, alertRecipients, savedAlertEmails } from '../src/lib/auth.js';
 
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const raw = new DatabaseSync(':memory:');
@@ -46,4 +46,22 @@ await Promise.all(pending.splice(0));
 m = mails();
 eq(m.some((x) => x.subject.startsWith('New LawDB sign-up') && x.to.split(',').includes('owner@example.test')), false, 'an owner signing up is not alerted about themselves');
 
+
+// addresses the owner saves in the admin's Alerts tab (site_settings.notify_emails) are alerted too, without any Cloudflare secret
+eq([...(await alertRecipients(env))].sort(), ['info@lawdb.test', 'owner@example.test'], 'with nothing saved, the recipients are the admins plus NOTIFY_EMAILS');
+raw.exec(`INSERT INTO site_settings (key, value) VALUES ('notify_emails', '["Saved@Example.test", " second@example.test ", "info@lawdb.test"]')`);
+eq(await savedAlertEmails(env), ['saved@example.test', 'second@example.test', 'info@lawdb.test'], 'saved addresses are read back lower-cased and trimmed');
+eq([...(await alertRecipients(env))].sort(), ['info@lawdb.test', 'owner@example.test', 'saved@example.test', 'second@example.test'], 'the recipients are the admins, NOTIFY_EMAILS and the saved addresses, with no duplicates');
+eq([...adminEmails(env)], ['info@lawdb.test'], 'a saved address gets no admin rights either');
+raw.exec(`UPDATE site_settings SET value = 'not json' WHERE key = 'notify_emails'`);
+eq([...(await alertRecipients(env))].sort(), ['info@lawdb.test', 'owner@example.test'], 'a damaged setting is ignored and the alert still goes to the others');
+eq([...(await alertRecipients({ ...env, DB: { prepare() { throw new Error('db down'); } } }))].sort(), ['info@lawdb.test', 'owner@example.test'], 'if the database cannot answer the admins are still alerted');
+raw.exec(`UPDATE site_settings SET value = '["saved@example.test"]' WHERE key = 'notify_emails'`);
+raw.exec("DELETE FROM audit_log WHERE action = 'mail.dev'");
+const u2 = raw.prepare("INSERT INTO users (email) VALUES ('another@person.test') RETURNING id, email").get();
+await welcomeOnce(env, exec, 'https://lawdb.ai', { ...u2 }, 'Another');
+await Promise.all(pending.splice(0));
+eq(mails().find((x) => x.to !== 'another@person.test').to.split(',').sort(), ['info@lawdb.test', 'owner@example.test', 'saved@example.test'], 'a new sign-up alert reaches the saved address too');
+const adminSrc = readFileSync(new URL('../src/routes/admin.js', import.meta.url), 'utf8'), wk = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+eq(/alertsSave[\s\S]*requireAdmin[\s\S]*isEmail/.test(adminSrc) && /ALERT_MAX = 10/.test(adminSrc) && /'\/api\/admin\/alerts', admin\.alertsSave/.test(wk), true, 'saving the list is admin-only, checks every address and is limited to ten');
 console.log(`sign-up alert tests: ${n} passed`);
