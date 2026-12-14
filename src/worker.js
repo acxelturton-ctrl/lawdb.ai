@@ -174,6 +174,8 @@ const ROUTES = [
   route('POST', '/api/admin/collect/lawyers', admin.collectLawyers),
   route('GET', '/api/admin/news', admin.newsGet),
   route('PATCH', '/api/admin/news', admin.newsSettings),
+  route('GET', '/api/admin/alerts', admin.alertsGet),
+  route('PUT', '/api/admin/alerts', admin.alertsSave),
   route('GET', '/api/admin/firms/:slug/feed', admin.feedGet),
   route('PATCH', '/api/admin/firms/:slug/feed', admin.feedUpdate),
   route('POST', '/api/admin/firms/:slug/feed/refresh', admin.feedRefresh),

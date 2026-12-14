@@ -11,7 +11,7 @@ import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, requestVerification, verifiedSlugs, STATE_BARS } from '../lib/verification.js';
 import { geocode } from '../lib/geocode.js';
 import { mailInBackground, newClaimEmail, verificationRequestEmail } from '../lib/email.js';
-import { alertEmails } from '../lib/auth.js';
+import { alertRecipients } from '../lib/auth.js';
 import { LEAD_STATUSES } from './admin.js';
 import { isFeatured, leadSummary, leadsCsv } from '../lib/leads.js';
 import { getFeedInfo, updateFeedSettings, checkFeedNow } from '../lib/feeds.js';
@@ -32,8 +32,8 @@ async function requireOwner(env, user, slug) {
   if (!m) throw new HttpError(403, 'You do not manage this firm');
 }
 
-function notifyAdmins(env, exec, origin, details) {
-  const to = [...alertEmails(env)];
+async function notifyAdmins(env, exec, origin, details) {
+  const to = [...(await alertRecipients(env))];
   if (to.length) mailInBackground(env, exec, { to, ...newClaimEmail(origin, details) });
 }
 
@@ -169,7 +169,7 @@ export async function claim({ request, env, url, exec }) {
   await env.DB.prepare(`INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, terms_accepted_at${auto ? ", status, decided_at" : ''}) VALUES (?,?,?,?,?,datetime('now')${auto ? ", 'approved', datetime('now')" : ''})`)
     .bind(user.id, firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
   await audit(env, user, auto ? 'member.claim_auto_approved' : 'member.claim', 'firm', firm.slug, { contactName: contact.contactName, ...(auto ? { because: 'work email is on the firm website' } : {}) });
-  notifyAdmins(env, exec, siteOrigin(env, url), { email: user.email, ...contact, firmName: firm.name, city: firm.city, isNew: false, auto });
+  await notifyAdmins(env, exec, siteOrigin(env, url), { email: user.email, ...contact, firmName: firm.name, city: firm.city, isNew: false, auto });
   return reply({ ok: true, slug: firm.slug, status: auto ? 'approved' : 'pending' }, 201);
 }
 
@@ -192,7 +192,7 @@ export async function createListing({ request, env, url, exec }) {
   await env.DB.prepare("INSERT INTO firm_members (user_id, firm_slug, contact_name, job_title, message, terms_accepted_at) VALUES (?,?,?,?,?,datetime('now'))")
     .bind(user.id, built.firm.slug, contact.contactName, contact.jobTitle || null, contact.message || null).run();
   await audit(env, user, 'member.create_listing', 'firm', built.firm.slug, { name: built.firm.name, city: built.firm.city });
-  notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: built.firm.name, city: built.firm.city, isNew: true });
+  await notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, ...contact, firmName: built.firm.name, city: built.firm.city, isNew: true });
   return reply({ ok: true, slug: built.firm.slug, status: 'pending' }, 201);
 }
 
@@ -494,7 +494,7 @@ export async function verificationRequest({ request, env, params, url, exec }) {
   const firm = await env.DB.prepare('SELECT name, state, featured FROM firms WHERE slug = ?').bind(params.slug).first();
   if (!firm) throw new HttpError(404, 'Firm not found');
   const v = await requestVerification(env, user, params.slug, body, { state: firm.state, featured: !!firm.featured });
-  const to = [...alertEmails(env)];
+  const to = [...(await alertRecipients(env))];
   if (to.length) mailInBackground(env, exec, { to, ...verificationRequestEmail(env.SITE_ORIGIN || url.origin, { firmName: firm.name, slug: params.slug, society: STATE_BARS[v.lawSociety].name, registrant: v.registrant, email: user.email }) });
   return reply(fullView(await getVerification(env, params.slug), firm.state), 201);
 }
@@ -555,6 +555,6 @@ export async function locationAdd({ request, env, params, url, exec }) {
   ]);
   await syncLocationFeatured(env, params.slug, user, 'office page added');
   await audit(env, user, 'member.add_location', 'firm', slug, { main: params.slug, name: built.firm.name, city: built.firm.city });
-  notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, contactName: mine?.contact_name || 'Owner', jobTitle: mine?.job_title || '', message: `Office page of ${main.name}`, firmName: built.firm.name, city: built.firm.city, isNew: true });
+  await notifyAdmins(env, exec, env.SITE_ORIGIN || url.origin, { email: user.email, contactName: mine?.contact_name || 'Owner', jobTitle: mine?.job_title || '', message: `Office page of ${main.name}`, firmName: built.firm.name, city: built.firm.city, isNew: true });
   return reply({ ok: true, slug, status: 'pending' }, 201);
 }

@@ -1,8 +1,8 @@
 import { mailBroken } from '../lib/mail-health.js';
 import { emailMatch } from '../lib/email-match.js';
 import { inUS } from '../lib/us.js';
-import { json, readJson, clampInt, NO_STORE, HttpError } from '../lib/http.js';
-import { requireAdmin } from '../lib/auth.js';
+import { json, readJson, clampInt, NO_STORE, HttpError, isEmail } from '../lib/http.js';
+import { requireAdmin, adminEmails, savedAlertEmails } from '../lib/auth.js';
 import { runBackup } from '../lib/backup.js';
 import { getFeedInfo, updateFeedSettings, checkFeedNow } from '../lib/feeds.js';
 import { listPayments, assignPayment, dismissPayment } from '../lib/stripe.js';
@@ -763,4 +763,27 @@ export async function lawyerPhotosDecide({ request, env }) {
   }
   await audit(env, admin, 'lawyer.photos', 'lawyer', String(out.length), { approved: out.filter((r) => r.ok && r.status === 'approved').length, rejected: out.filter((r) => r.ok && r.status === 'rejected').length });
   return reply({ results: out });
+}
+
+// ---------------------------------------------------------------- alert emails
+// Who is told when someone signs up, claims or lists a firm, sends a report and so on. The admins always are (ADMIN_EMAILS); the owner can add more
+// addresses here. They only receive the mail: being on this list gives no access to the admin.
+export const ALERT_MAX = 10;
+export async function alertsGet({ request, env }) {
+  await requireAdmin(env, request);
+  const fromEnv = (env.NOTIFY_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return reply({ admins: [...adminEmails(env)], fromEnv, emails: await savedAlertEmails(env), max: ALERT_MAX });
+}
+
+export async function alertsSave({ request, env }) {
+  const admin = await requireAdmin(env, request);
+  const body = await readJson(request, 4000);
+  if (!Array.isArray(body.emails)) throw new HttpError(422, 'emails must be a list of addresses');
+  const emails = [...new Set(body.emails.map((e) => String(e ?? '').trim().toLowerCase()).filter(Boolean))];
+  if (emails.length > ALERT_MAX) throw new HttpError(422, `At most ${ALERT_MAX} addresses`);
+  const bad = emails.find((e) => !isEmail(e));
+  if (bad) throw new HttpError(422, `"${bad.slice(0, 60)}" is not a valid email address`);
+  await env.DB.prepare("INSERT INTO site_settings (key, value) VALUES ('notify_emails', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(emails)).run();
+  await audit(env, admin, 'alerts.emails', 'site', 'notify_emails', { count: emails.length });
+  return reply({ ok: true, emails });
 }

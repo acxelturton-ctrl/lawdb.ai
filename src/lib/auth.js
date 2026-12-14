@@ -27,6 +27,21 @@ export const adminEmails = (env) =>
 export const alertEmails = (env) =>
   new Set([...adminEmails(env), ...(env.NOTIFY_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)]);
 
+// The addresses the owner types into the admin's Alerts tab (site_settings.notify_emails, a JSON list). Kept in the database, not in the code, so it can be changed
+// from the website without a deploy or a Cloudflare secret.
+export async function savedAlertEmails(env) {
+  try {
+    const r = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'notify_emails'").first();
+    const list = JSON.parse(r?.value || '[]');
+    return Array.isArray(list) ? list.map((e) => String(e).trim().toLowerCase()).filter(Boolean) : [];
+  } catch { return []; }
+}
+
+// Everyone who gets an alert: the admins, NOTIFY_EMAILS, and the addresses saved in the admin. A failed lookup never stops the alert going to the rest.
+export async function alertRecipients(env) {
+  return new Set([...alertEmails(env), ...(await savedAlertEmails(env))]);
+}
+
 function cookieHeader(request, value, maxAgeSeconds) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
   return `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;

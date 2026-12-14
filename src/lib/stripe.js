@@ -6,7 +6,7 @@
 
 import { audit } from './audit.js';
 import { creditFromCheckout } from './marketplace.js';
-import { alertEmails } from './auth.js';
+import { alertRecipients } from './auth.js';
 import { syncLocationFeatured, mainOf } from './locations.js';
 import { mailInBackground, featuredOnEmail, featuredOffEmail, paymentReviewEmail, paymentFailedEmail } from './email.js';
 
@@ -107,7 +107,7 @@ async function onCheckoutCompleted(env, session, exec, origin) {
   await audit(env, null, 'stripe.checkout', 'firm', slug || '(none)', { subscription: id, email, status, matched });
 
   if (status === 'needs_review') {
-    const to = [...alertEmails(env)];
+    const to = [...(await alertRecipients(env))];
     if (to.length) mailInBackground(env, exec, { to, ...paymentReviewEmail(origin, { email, firmName: firm ? await firmName(env, slug) : '(no firm named)' }) });
     return;
   }
@@ -147,7 +147,7 @@ async function onSubscription(env, sub, exec, origin) {
     const owners = await ownerEmails(env, existing.firm_slug);
     if (changed && status === 'canceled' && owners.length) mailInBackground(env, exec, { to: owners, ...featuredOffEmail(origin, { firmName: await firmName(env, existing.firm_slug) }) });
     if (status === 'past_due') {
-      const to = [...new Set([...owners, ...alertEmails(env)])];
+      const to = [...new Set([...owners, ...(await alertRecipients(env))])];
       if (to.length) mailInBackground(env, exec, { to, ...paymentFailedEmail(origin, { firmName: await firmName(env, existing.firm_slug) }) });
     }
   }

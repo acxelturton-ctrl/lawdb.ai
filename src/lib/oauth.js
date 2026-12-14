@@ -6,7 +6,7 @@
 //  - an account is matched by e-mail address, and ONLY if the provider says that e-mail is verified;
 //  - ADMIN_EMAILS still decides who is an admin; disabled accounts cannot sign in; new accounts per day are capped.
 import { randomToken, sha256Hex } from './crypto.js';
-import { adminEmails, alertEmails, createSession, siteOrigin } from './auth.js';
+import { adminEmails, alertRecipients, createSession, siteOrigin } from './auth.js';
 import { isEmail } from './http.js';
 import { audit } from './audit.js';
 import { mailInBackground, welcomeEmail, newSignupEmail } from './email.js';
@@ -88,7 +88,7 @@ export async function welcomeOnce(env, exec, origin, user, name) {
   if (first) {
     mailInBackground(env, exec, { to: user.email, ...welcomeEmail(origin, { name }) });
     // Tell the owners someone signed up (once per account, whichever way they signed in). Not when the new person is one of the owners.
-    const to = [...alertEmails(env)].filter((a) => a !== user.email.toLowerCase());
+    const to = [...(await alertRecipients(env))].filter((a) => a !== user.email.toLowerCase());
     if (to.length) mailInBackground(env, exec, { to, ...newSignupEmail(origin, { email: user.email, name }) });
   }
 }
