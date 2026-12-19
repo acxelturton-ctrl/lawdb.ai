@@ -713,6 +713,26 @@ async function viewTraffic() {
     ? h('p', null, h('b', null, `If this trend holds: about ${num(f.next30)} visits over the next 30 days`), ` (the last 30 days: ${num(f.last30)}). The daily average is ${num(f.avgNow)} and is ${f.perWeekPct >= 0 ? 'climbing' : 'falling'} about ${Math.abs(f.perWeekPct)}% a week.`,
       !f.steady && h('span', { class: 'muted' }, ' The days so far bounce around too much for this to be more than a rough guide.'))
     : h('p', { class: 'muted' }, `The projection appears after 7 full days of counting (${f ? f.haveDays : 0} so far). Today is left out because it is still going.`);
+  // The whole tab as one file for a chat assistant or a spreadsheet: the last 90 days, whatever range is on screen (src/lib/stats.js trafficCsv).
+  const exportCard = () => {
+    const out = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
+    const dl = h('a', { href: '/api/admin/traffic.csv?days=90', download: '' }, h('button', { type: 'button', class: 'primary' }, 'Download 90 days (CSV)'));
+    const copy = h('button', { type: 'button' }, 'Copy as text');
+    copy.addEventListener('click', async () => {
+      copy.disabled = true; out.textContent = 'Getting the numbers\u2026';
+      try {
+        const res = await fetch('/api/admin/traffic.csv?days=90', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`Could not get the file (${res.status}).`);
+        await navigator.clipboard.writeText((await res.text()).replace(/^\ufeff/, ''));
+        out.textContent = 'Copied. Paste it into a chat assistant or a spreadsheet.';
+      } catch (err) { out.textContent = err.message || 'Could not copy. Use Download instead.'; }
+      copy.disabled = false;
+    });
+    return h('div', { class: 'card tx-export' }, h('h2', null, 'Send this to a chat assistant or a spreadsheet'),
+      h('p', { class: 'muted' }, 'Everything on this page for the last 90 days in one CSV file: visits, page views, searches and clicks for every day, then the top pages, where visitors come from, what they search for and the states. Only the counts shown here; no cookies, no IP addresses, no visitor ids.'),
+      h('div', { class: 'row' }, dl, copy), out);
+  };
+
   const days = h('div', { class: 'row' }, [7, 30, 90].map((n) => {
     const b = h('button', { type: 'button', 'aria-pressed': n === trafficDays ? 'true' : 'false', class: n === trafficDays ? 'primary' : '' }, `Last ${n} days`);
     b.addEventListener('click', () => { trafficDays = n; render(me); });
@@ -734,6 +754,7 @@ async function viewTraffic() {
     h('p', { class: 'muted' }, `Our own counts, kept without tracking anyone: no cookies, no IP addresses, no visitor ids. Robots and visitors who send Do Not Track are left out. ${d.since ? `Counting since ${d.since}.` : 'Nothing has been counted yet; numbers appear as people visit.'} Days are Eastern days.`),
     ownVisitsCard(),
     days,
+    exportCard(),
     h('div', { class: 'grid' },
       [['Visits', d.totals.visits], ['Page views', d.totals.pageViews], ['Searches', d.totals.searches], ['Clicks that matter', d.totals.clicks]].map(([label, n]) => h('div', { class: 'card stat' }, h('b', null, num(n)), h('span', null, label)))),
     h('div', { class: 'card' },

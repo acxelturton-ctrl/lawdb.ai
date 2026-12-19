@@ -122,6 +122,7 @@ export async function firmPage({ request, env, ctx }) {
   if (row && row.status === 'hidden') return env.ASSETS.fetch(new Request(url.origin + '/__hidden-firm__'));
   if (!row || row.status !== 'live') return env.ASSETS.fetch(request);
 
+  const managed = await managedBy(env, m[1]); // someone from the firm has an approved account for it: the badge on the cover, the claim line, the booking
   let html;
   try {
     const firm = { ...withoutRatings(JSON.parse(row.data)), about: row.about || '' };
@@ -135,7 +136,7 @@ export async function firmPage({ request, env, ctx }) {
     const tabs = tabsFor(firm, allPosts.length, lawyers.length, jobs.length);
     // A tab the firm has no content for has no page (a plain 404, not a thin page).
     if (!tabs.includes(tab)) return env.ASSETS.fetch(new Request(url.origin + '/__no-such-tab__'));
-    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]), stats: await firmStats(env, firm), verified, origin: env.SITE_ORIGIN || url.origin });
+    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]), stats: await firmStats(env, firm), verified, managed: !!managed, origin: env.SITE_ORIGIN || url.origin });
   } catch (err) {
     console.error('profile render failed, serving the saved copy', m[1], err);
     return env.ASSETS.fetch(request);
@@ -143,7 +144,6 @@ export async function firmPage({ request, env, ctx }) {
   // No real description yet: keep the page out of Google (it stays reachable and its links still count) until there is one.
   const held = !isIndexable(row.about);
   if (held) html = html.replace(ADSENSE_HEAD + '\n', '').replace('</head>', '<meta name="robots" content="noindex,follow">\n</head>'); // and no ad lines on a page kept out of search
-  const managed = await managedBy(env, m[1]);
   const res = withFollow(new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',

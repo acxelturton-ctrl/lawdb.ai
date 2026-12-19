@@ -251,6 +251,14 @@ button.gm-act{ font-family:inherit; }
 /* ---------------------------------------------------- selected firm */
 .gm-sel{ border-bottom:8px solid #efefef; background:#fff; }
 .gm-sel[hidden]{ display:none; }
+/* The sheet fills the whole panel, so a short tab has no empty gap under it: the picked firm's sheet is a column that grows to the height of the panel, the open tab grows to take the spare room,
+   and the Call / Directions / Request bar is the last thing in the column, at the very bottom. A long tab scrolls, with the bar still stuck to the bottom. */
+.gm-scroll{ display:flex; flex-direction:column; }
+.gm-scroll > *{ flex:none; }
+.gm-sel:not([hidden]){ display:flex; flex-direction:column; flex:1 0 auto; border-bottom:0; }
+.gm-sel > *{ flex:none; }
+.gm-sel > .gm-pane:not([hidden]){ flex:1 0 auto; }
+.gm-sel > .gm-actbar{ margin-top:auto; }
 .gm-sel-bar{ display:flex; align-items:center; gap:6px; padding:8px 8px 0 8px; }
 .gm-sel-back{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px 0 6px; border:0; background:none; border-radius:18px; color:#c9a050; font-size:13.5px; font-weight:600; cursor:pointer; }
 .gm-sel .gm-item{ margin:0; border:0; border-radius:0; background:#fff; box-shadow:none; padding:6px 16px 14px; grid-template-columns:72px minmax(0,1fr); cursor:default; }
