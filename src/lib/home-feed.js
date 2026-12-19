@@ -9,6 +9,7 @@
 import { PRACTICE } from './practice.js';
 import { dedupeSameSite, isPlaceholderTitle } from './stories.js';
 import { isBlogPhotoPost } from './post-photos.js';
+import { SHOW_GOOGLE_RATINGS } from './ratings-switch.js';
 
 export const PER_FIRM = 2;
 export const FRESH_DAYS = 120;
@@ -18,9 +19,9 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 // Strength of a firm's profile: 25 Featured, 35 Google rating, 15 how many reviews (300 or more is full marks), 8 a written description,
 // 5 facts from its own site, 4 each for a logo, a cover picture and opening hours.
-export function firmStrength(f) {
-  const rating = clamp(Number(f.rating) || 0, 0, 5);
-  const reviews = clamp(Math.log10((Number(f.reviewCount) || 0) + 1) / Math.log10(301), 0, 1);
+export function firmStrength(f, ratings = SHOW_GOOGLE_RATINGS) {
+  const rating = ratings ? clamp(Number(f.rating) || 0, 0, 5) : 0; // a hidden rating does not rank anything either
+  const reviews = ratings ? clamp(Math.log10((Number(f.reviewCount) || 0) + 1) / Math.log10(301), 0, 1) : 0;
   const aboutWords = Number(f.aboutWords) || 0;
   return (f.featured ? 25 : 0) + (rating / 5) * 35 + reviews * 15 + (aboutWords >= 60 ? 8 : aboutWords >= 40 ? 5 : 0) +
     (f.hasDetails ? 5 : 0) + (f.hasLogo ? 4 : 0) + (f.hasCover ? 4 : 0) + (f.hasHours ? 4 : 0);

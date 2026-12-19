@@ -3,6 +3,7 @@
 // A page with fewer than MIN_INDEXABLE firms still loads but carries a noindex tag and stays out of /sitemap-hubs.xml (a thin page does a directory more harm than good).
 import { SLUG_STATE, STATES, STATE_SLUG } from './us.js';
 import { PRACTICE } from './practice.js';
+import { SHOW_GOOGLE_RATINGS } from './ratings-switch.js';
 
 export const MIN_INDEXABLE = 3;
 export const MAX_FIRMS_SHOWN = 60;
@@ -46,7 +47,7 @@ export async function stateFirms(env, state) {
      ORDER BY featured DESC, rating DESC, review_count DESC, name`
   ).bind(state).all();
   return results.map((r) => ({
-    slug: r.slug, name: r.name, city: r.city, citySlug: citySlug(r.city), featured: !!r.featured, rating: Number(r.rating) || 0, reviews: Number(r.reviews) || 0,
+    slug: r.slug, name: r.name, city: r.city, citySlug: citySlug(r.city), featured: !!r.featured, rating: SHOW_GOOGLE_RATINGS ? Number(r.rating) || 0 : 0, reviews: SHOW_GOOGLE_RATINGS ? Number(r.reviews) || 0 : 0,
     ct: parseList(r.ct), tags: parseList(r.tags), address: r.address || '', phone: r.phone || '', logo: r.src || r.logoUrl || '', initials: r.initials || '',
   }));
 }

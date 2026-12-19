@@ -9,6 +9,7 @@ import { SLUG_STATE, STATES } from '../lib/us.js';
 import { PAID_SQL, MAX_LAWYERS } from '../lib/lawyers.js';
 import { withHomeNews } from './home-news.js';
 import { withHomeShowcase } from './home-showcase.js';
+import { withoutRatings } from '../lib/ratings-switch.js';
 
 const cacheSeconds = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -20,7 +21,7 @@ const cacheSeconds = (env) => {
 // page rebuilds from the address (see SHIM), and the social links, which only the firm's own page shows (about a sixth of the list).
 export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social'];
 const slimRow = (json, lawyers) => {
-  const o = JSON.parse(json);
+  const o = withoutRatings(JSON.parse(json));
   for (const k of DROPPED_FIELDS) delete o[k];
   const lp = lawyers && lawyers.get(o.slug);
   if (lp && lp.length) o.lp = lp; // the lawyers the firm's Lawyers tab shows, so the search box can find a lawyer by name (suggest.js): n name, t title, a their own page (when they have one)

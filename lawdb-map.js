@@ -149,7 +149,7 @@
       '<div class="gm-i-main">' +
         (f.featured ? '<span class="gm-i-badge"><i>' + IC.tick + '</i>Featured</span>' : '') +
         '<h3 class="gm-i-name"><a href="' + esc(prof) + '">' + esc(f.name) + '</a></h3>' +
-        '<div class="gm-i-rate"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><span>(' + f.count + ')</span></div>' +
+        (f.rating > 0 ? '<div class="gm-i-rate"><b>' + f.rating.toFixed(1) + '</b><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span><span>(' + f.count + ')</span></div>' : '') +
         '<div class="gm-i-meta">' + esc(firmArea(f)) + ' · ' + esc(f.city) + dist + '</div>' +
         (f.address ? '<div class="gm-i-addr">' + IC.pinS + '<span>' + esc(f.address) + '</span></div>' : '') +
         (oi ? '<div class="gm-i-hours"><span class="' + (oi.open ? 'o' : 'c') + '">' + (oi.open ? 'Open' : 'Closed') + '</span> · ' + esc(oi.text) + '</div>' : '') +
@@ -227,7 +227,7 @@
       var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
       return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
         '<span class="gm-nb-t"><b>' + esc(g.name) + '</b>' +
-        '<small><i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
+        '<small>' + (g.rating > 0 ? '<i class="gm-nb-r">' + g.rating.toFixed(1) + '</i><span class="gm-stars" style="--p:' + pct + '%" aria-hidden="true">★★★★★</span> (' + g.count + ') · ' : '') + fmtNear(x.d) + (g.featured ? ' · <em>Featured</em>' : '') + '</small></span>' + IC.go + '</button>';
     }).join('') + '</div>');
   }
   /* The Overview shows what the card above the tabs does not already say. The card has the name, rating, main area and city, the full address, open or closed, and the Call, Directions
@@ -255,7 +255,7 @@
   }
   function detailHtml(f){
     var prof = ROOT + (f.handle || f.slug), lw = !!(f.fl && f.fl.length);
-    var tabs = [['ov', 'Overview']].concat(lw ? [['lw', 'Lawyers']] : [], [['rv', 'Reviews']]);
+    var tabs = [['ov', 'Overview']].concat(lw ? [['lw', 'Lawyers']] : [], f.rating > 0 ? [['rv', 'Reviews']] : []); // no Reviews tab while Google ratings are switched off
     if(!tabs.some(function(t){ return t[0] === selTab; })) selTab = 'ov';
     return '<div class="gm-sel-top"><div class="gm-sel-bar"><button class="gm-sel-back" type="button" data-back>' + IC.back + 'All results</button></div>' + itemHtml(f, true) + '</div>' +
       '<div class="gm-tabs" role="tablist" aria-label="About this firm">' + tabs.map(function(t){
@@ -389,7 +389,8 @@
   /* ------------------------------------------------------------ chips */
   function chipHtml(k, label, extra){ return '<button type="button" class="gm-chip" data-k="' + k + '"' + (extra || '') + '>' + label + '</button>'; }
   function buildChips(){
-    var h = chipHtml('feat', 'Featured') + chipHtml('top', 'Top rated') + chipHtml('rev', '40+ reviews') + chipHtml('open', 'Open now') + '<span class="gm-chip-sep"></span>';
+    var anyRated = base.some(function(f){ return f.rating > 0; });
+    var h = chipHtml('feat', 'Featured') + (anyRated ? chipHtml('top', 'Top rated') + chipHtml('rev', '40+ reviews') : '') + chipHtml('open', 'Open now') + '<span class="gm-chip-sep"></span>';
     (typeof CASE_TYPES !== 'undefined' ? CASE_TYPES : []).forEach(function(c){
       h += '<button type="button" class="gm-chip" data-case="' + esc(c.id) + '">' + esc(areaName(c.id, selectedState)) + '</button>';
     });
@@ -420,7 +421,7 @@
   function props(f, i){
     var prio = (f.featured ? 0 : 10) - (f.rating || 0) - Math.min(f.count || 0, 500) / 1000;
     return { idx: i, name: f.name, featured: f.featured ? 1 : 0, prio: prio,
-      sub: '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' + firmArea(f) };
+      sub: (f.rating > 0 ? '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' : '') + firmArea(f) };
   }
   function fc(list){ return { type: 'FeatureCollection', features: list }; }
   function pt(f, p){ return { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: p }; }
@@ -1166,7 +1167,7 @@
     var head = document.querySelector('.city-hero');
     if(!head){
       head = document.createElement('header'); head.className = 'gm-head';
-      head.innerHTML = '<h1>Trusted legal help,<span class="gm-brk"></span> <em>near you.</em></h1><p>Search by location, practice area or firm name. Every firm shows its public Google rating, and none can pay to change it.</p>';
+      head.innerHTML = '<h1>Trusted legal help,<span class="gm-brk"></span> <em>near you.</em></h1><p>Search by location, practice area or firm name. Every firm shows its address, phone and what it handles.</p>';
       wrap.insertBefore(head, before);
     } else {
       var h1 = head.querySelector('h1'), m = h1 && !h1.querySelector('em') && h1.textContent.match(/^(Find a Lawyer in )(.+)$/i);
