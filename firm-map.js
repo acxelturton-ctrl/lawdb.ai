@@ -122,7 +122,7 @@
           pill.appendChild(doc.createTextNode(' ' + (p.r ? p.r.toFixed(1) : '\u2013')));
           var name = doc.createElement('i');
           name.textContent = p.n;
-          a.appendChild(pill);
+          if (p.r) a.appendChild(pill); // a firm with no rating (Google ratings are switched off on the site) has no rating tag under its pin
           a.appendChild(name);
           new win.maplibregl.Marker({ element: a, anchor: p.f ? 'bottom' : 'center' }).setLngLat([p.lng, p.lat]).addTo(map);
           bounds.extend([p.lng, p.lat]);

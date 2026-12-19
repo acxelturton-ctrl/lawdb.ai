@@ -12,6 +12,7 @@ import { easternDay } from '../lib/stats.js';
 import { loadCandidates, rankPosts } from '../lib/home-feed.js';
 import { sliderPosts } from './home-news.js';
 import { storyPath } from '../lib/stories.js';
+import { SHOW_GOOGLE_RATINGS } from '../lib/ratings-switch.js';
 
 export const CARDS = 12, FEATURED_MAX = 4, TOP = 160, PER_CITY = 2, PER_KIND = 3, NEWS_ROWS = 5, MIN_WORDS = 90;
 
@@ -25,7 +26,7 @@ export function seeded(text) {
 const shuffle = (list, rand) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // rating weighted by how many reviews it rests on (4.5 is the prior, worth 50 reviews), plus a little for a complete profile and for being Verified
-export const lookScore = (f, strength) => ((Number(f.count) || 0) * (Number(f.rating) || 0) + 50 * 4.5) / ((Number(f.count) || 0) + 50) + strength / 500 + (f.verified ? 0.15 : 0);
+export const lookScore = (f, strength) => (SHOW_GOOGLE_RATINGS ? ((Number(f.count) || 0) * (Number(f.rating) || 0) + 50 * 4.5) / ((Number(f.count) || 0) + 50) : 0) + strength / 500 + (f.verified ? 0.15 : 0);
 
 // firms: [{ ...firm record, about, verified, look }]. Returns { cards, spotlight }.
 export function pickShowcase(firms, day, { cards = CARDS } = {}) {

@@ -9,8 +9,8 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.error('FAIL ', msg); 
 
 const strong = { featured: true, rating: 5, reviewCount: 300, aboutWords: 90, hasDetails: true, hasLogo: true, hasCover: true, hasHours: true };
 const thin = { featured: false, rating: 0, reviewCount: 0, aboutWords: 0 };
-ok(Math.round(firmStrength(strong)) === 100 && firmStrength(thin) === 0, 'a complete Featured firm with a 5.0 from 300 reviews scores 100; a bare listing scores 0');
-ok(firmStrength({ ...thin, rating: 4.9, reviewCount: 500 }) > firmStrength({ ...thin, rating: 4.9, reviewCount: 5 }) && firmStrength({ ...thin, rating: 5, reviewCount: 3 }) < firmStrength({ ...thin, rating: 4.7, reviewCount: 200 }), 'more reviews count for more, and a 5.0 from 3 reviews does not beat a 4.7 from 200');
+ok(Math.round(firmStrength(strong, true)) === 100 && firmStrength(thin, true) === 0, 'a complete Featured firm with a 5.0 from 300 reviews scores 100; a bare listing scores 0');
+ok(firmStrength({ ...thin, rating: 4.9, reviewCount: 500 }, true) > firmStrength({ ...thin, rating: 4.9, reviewCount: 5 }, true) && firmStrength({ ...thin, rating: 5, reviewCount: 3 }, true) < firmStrength({ ...thin, rating: 4.7, reviewCount: 200 }, true), 'more reviews count for more, and a 5.0 from 3 reviews does not beat a 4.7 from 200');
 ok(firmStrength({ ...thin, aboutWords: 60 }) > firmStrength({ ...thin, aboutWords: 45 }) && firmStrength({ ...thin, aboutWords: 45 }) > firmStrength({ ...thin, aboutWords: 10 }), 'a written profile counts');
 
 const now = Date.parse('2026-06-01T00:00:00Z');

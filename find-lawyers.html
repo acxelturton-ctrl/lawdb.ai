@@ -1321,7 +1321,7 @@ function showResults(skipScroll){
       <div class="fcard" onclick="focusFirmOnMap('${f.slug}')">
         <span class="ribbon"><span class="r-tick"><svg viewBox="0 0 24 24" fill="none" stroke="#e2bd6a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>Featured</span>
         <div class="fcard-top">${avatarHtml(f, 40)}<div><div class="fname">${f.name}</div><div class="fcity">${f.city}, ${f.state}</div></div></div>
-        <div class="frate">${f.rating.toFixed(1)} stars (${f.count})</div>
+        ${f.rating > 0 ? `<div class="frate">${f.rating.toFixed(1)} stars (${f.count})</div>` : ''}
         <div class="fcard-actions">
           ${f.phone ? `<a class="fa-call" href="tel:${f.phone}" onclick="event.stopPropagation()">Call</a>` : ''}
           <a class="fa-profile" href="/${f.slug}" onclick="event.stopPropagation()">Profile</a>
@@ -1347,7 +1347,7 @@ function showResults(skipScroll){
         ${avatarHtml(f, 40)}
         <div class="rinfo">
           <div class="rname">${f.name}</div>
-          <div class="rmeta">${starString(f.rating)} ${f.rating.toFixed(1)} · ${f.city}</div>
+          <div class="rmeta">${f.rating > 0 ? starString(f.rating)+' '+f.rating.toFixed(1)+' · ' : ''}${f.city}</div>
         </div>
         <div class="ractions">
           ${f.phone ? `<a class="ra-call" href="tel:${f.phone}" onclick="event.stopPropagation()">Call</a>` : ''}
@@ -1445,7 +1445,7 @@ function featuredCardHtml(f, idx, total){
       <div class="fp-head">${avatarHtml(f, 36)}
         <div>
           <h3>${f.name}</h3>
-          <div class="fp-rate">${starString(f.rating)} ${f.rating.toFixed(1)}${f.count ? ' &middot; '+f.count+' Google reviews' : ''}</div>
+          ${f.rating > 0 ? `<div class="fp-rate">${starString(f.rating)} ${f.rating.toFixed(1)}${f.count ? ' &middot; '+f.count+' Google reviews' : ''}</div>` : ''}
         </div>
       </div>
       ${tagLabel ? `<div class="fp-tag">${tagLabel.toUpperCase()}</div>` : ''}
@@ -1517,7 +1517,7 @@ function firmsToGeoJSON(list){
       geometry: { type: 'Point', coordinates: [f.lng, f.lat] },
       properties: {
         idx: i, name: f.name, featured: f.featured ? 1 : 0,
-        ratingLabel: '★ ' + f.rating.toFixed(1) + (f.count ? ' (' + f.count + ')' : '')
+        ratingLabel: f.rating > 0 ? '★ ' + f.rating.toFixed(1) + (f.count ? ' (' + f.count + ')' : '') : ''
       }
     }))
   };

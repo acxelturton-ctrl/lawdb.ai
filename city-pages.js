@@ -143,7 +143,7 @@
     var ph = prettyPhone(f.phone), tags = (f.tags || []).filter(Boolean).slice(0, 3);
     var rate = rated(f)
       ? '<div class="cp-rate">' + stars(f.rating) + '<b>' + f.rating.toFixed(1) + '</b><span>' + fmt(f.count) + ' Google review' + (f.count === 1 ? '' : 's') + '</span></div>'
-      : '<div class="cp-rate"><span>No Google rating on LawDB yet</span></div>';
+      : '';
     return '<article class="cp-card' + (f.featured ? ' cp-feat' : '') + '" data-slug="' + esc(f.slug) + '">'
       + logoTile(f)
       + '<div class="cp-body">' + (f._street ? '<div class="cp-street">' + esc(f._street) + '</div>' : '')
@@ -185,12 +185,13 @@
     var city = B.getAttribute('data-city'), prov = B.getAttribute('data-prov'), type = B.getAttribute('data-type');
     var firms = base, zones = [], st = { q: '', sort: 'rec', hi: false, rev: false, feat: false, zone: '', shown: PAGE, view: 'cards' };
 
+    var anyRated = firms.some(rated); // Google ratings are switched off on the site: with none in the data there are no rating sorts or filters either
     var tools = D.createElement('div');
     tools.className = 'cp-tools';
     tools.innerHTML = '<label class="cp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search by firm, street or focus" aria-label="Search these firms" autocomplete="off"></label>'
-      + '<select class="cp-select" aria-label="Sort firms"><option value="rec">Recommended</option><option value="rating">Highest rated</option><option value="reviews">Most reviews</option><option value="az">A to Z</option></select>'
+      + '<select class="cp-select" aria-label="Sort firms"><option value="rec">Recommended</option>' + (anyRated ? '<option value="rating">Highest rated</option><option value="reviews">Most reviews</option>' : '') + '<option value="az">A to Z</option></select>'
       + '<div class="cp-view" role="group" aria-label="View"><button type="button" data-v="cards" aria-pressed="true">Cards</button><button type="button" data-v="table" aria-pressed="false">Table</button></div>'
-      + '<div class="cp-pills"><span class="cp-zones" role="group" aria-label="Streets"></span><button type="button" class="cp-pill" data-f="hi" aria-pressed="false">4.5 stars and up</button><button type="button" class="cp-pill" data-f="rev" aria-pressed="false">10+ reviews</button><button type="button" class="cp-pill" data-f="feat" aria-pressed="false" hidden>Featured partners</button></div>';
+      + '<div class="cp-pills"><span class="cp-zones" role="group" aria-label="Streets"></span>' + (anyRated ? '<button type="button" class="cp-pill" data-f="hi" aria-pressed="false">4.5 stars and up</button><button type="button" class="cp-pill" data-f="rev" aria-pressed="false">10+ reviews</button>' : '') + '<button type="button" class="cp-pill" data-f="feat" aria-pressed="false" hidden>Featured partners</button></div>';
     var split = D.createElement('div'); split.className = 'cp-split';
     var left = D.createElement('div'); left.className = 'cp-left';
     var count = D.createElement('p'); count.className = 'cp-count'; count.setAttribute('aria-live', 'polite');
@@ -210,6 +211,7 @@
     if (oldStats) oldStats.replaceWith(floatEl); else h2.insertAdjacentElement('beforebegin', floatEl);
     function renderCard() {
       var r = firms.filter(rated), n = firms.length, hi = r.filter(function (f) { return f.rating >= 4.5; }).length;
+      if (!r.length) { floatEl.innerHTML = '<div><h3><em>' + n + ' firm' + (n === 1 ? '' : 's') + '</em> listed so far.</h3></div>'; return; }
       var avg = r.length ? (r.reduce(function (a, f) { return a + f.rating; }, 0) / r.length).toFixed(1) : '0.0', rev = firms.reduce(function (a, f) { return a + (f.count || 0); }, 0);
       var head = hi ? '<em>' + hi + ' of ' + n + '</em> firms are rated 4.5 stars or higher.' : r.length ? '<em>' + n + ' firms</em>, rated ' + avg + ' on average.' : '<em>' + n + ' firms</em> listed so far.';
       var sub = r.length ? 'Average ' + avg + ' stars across ' + fmt(rev) + ' Google review' + (rev === 1 ? '' : 's') + '.' : 'None has a Google rating on LawDB yet.';

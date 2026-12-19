@@ -113,7 +113,7 @@
       var tag=(kase&&hasCase(f,kase))?BYID[kase].label:((f.tags&&f.tags[0])||'Law firm');
       return '<a class="ls-i ls-firm'+(f.featured?' is-feat':'')+'" role="option" data-k="firm" href="'+root+'firms/'+f.slug+'">'+logo(f)+
         '<span class="ls-t"><b>'+esc(f.name)+(f.featured?'<em class="ls-feat">Featured</em>':'')+'</b><small>'+esc(f.city)+' &middot; '+esc(tag)+'</small></span>'+
-        '<span class="ls-r ls-rate"><b>&#9733; '+Number(f.rating).toFixed(1)+'</b> ('+f.count+')</span></a>';
+        (f.rating>0?'<span class="ls-r ls-rate"><b>&#9733; '+Number(f.rating).toFixed(1)+'</b> ('+f.count+')</span>':'')+'</a>';
     }
     function head(t){ return '<div class="ls-h">'+t+'</div>'; }
     function allRow(label,query){ return '<div class="ls-i ls-all" role="option" data-k="pick" data-q="'+esc(query)+'"><span class="ls-t"><b>'+esc(label)+'</b></span><span class="ls-r">Enter &#8629;</span></div>'; }

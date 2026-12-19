@@ -3,6 +3,7 @@
 import { json, readJson, NO_STORE, HttpError } from '../lib/http.js';
 import { getUser, requireUser } from '../lib/auth.js';
 import { storyPath } from '../lib/stories.js';
+import { SHOW_GOOGLE_RATINGS } from '../lib/ratings-switch.js';
 
 const reply = (body, status = 200) => json(body, status, NO_STORE);
 export const SOCIAL_LIMITS = { follows: 500, saves: 500, actionsPerHour: 60 };
@@ -139,7 +140,7 @@ export async function unsave({ request, env, params }) {
 
 // ---- My network: who you follow, who you might follow next, and whether the firms you follow have posted anything new.
 const LOGO = "json_extract(f.data, '$.src')";
-const cardOf = (r, extra = {}) => ({ slug: r.slug, name: r.name, city: r.city, state: r.state, featured: !!r.featured, followers: r.followers, rating: r.rating, reviews: r.reviews, logo: r.logo || '', ...extra });
+const cardOf = (r, extra = {}) => ({ slug: r.slug, name: r.name, city: r.city, state: r.state, featured: !!r.featured, followers: r.followers, rating: SHOW_GOOGLE_RATINGS ? r.rating : 0, reviews: SHOW_GOOGLE_RATINGS ? r.reviews : 0, logo: r.logo || '', ...extra });
 
 export async function network({ request, env }) {
   const user = await requireUser(env, request);

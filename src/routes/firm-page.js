@@ -14,6 +14,7 @@ import { siblingsOf } from '../lib/locations.js';
 import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
+import { withoutRatings } from '../lib/ratings-switch.js';
 
 const CACHE_GENERATION = 7; // 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
@@ -28,7 +29,7 @@ async function nearbyFirms(env, f) {
   const out = [];
   const take = (rows) => {
     for (const r of rows) {
-      const n = JSON.parse(r.data);
+      const n = withoutRatings(JSON.parse(r.data));
       if (!seen.has(n.slug) && out.length < 10) { seen.add(n.slug); out.push(n); }
     }
   };
@@ -123,7 +124,7 @@ export async function firmPage({ request, env, ctx }) {
 
   let html;
   try {
-    const firm = { ...JSON.parse(row.data), about: row.about || '' };
+    const firm = { ...withoutRatings(JSON.parse(row.data)), about: row.about || '' };
     const hours = row.hours ? JSON.parse(row.hours) : null;
     const photos = (await env.DB.prepare("SELECT id, alt FROM firm_images WHERE firm_slug = ? AND kind = 'photo' ORDER BY created_at, id").bind(m[1]).all()).results;
     const verified = publicView(await getVerification(env, m[1])); // only a firm the admin has checked; never the name or number the firm gave us
