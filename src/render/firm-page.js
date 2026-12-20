@@ -157,10 +157,25 @@ function logoSpan(f) {
 // Which part of a picture the banner shows, e.g. "center 25%" (default: the middle).
 const coverPos = (p) => (/^(?:center|\d{1,3}%)(?: (?:center|top|bottom|\d{1,3}%))?$/.test(p || '') ? p : 'center');
 
-function coverDiv(f) {
+// The LawDB mark at the top right of the cover (it replaces the "Featured on LawDB" text on a Featured firm's profile, as on lawdb.ca). Tap or click it and a small box says what it stands for:
+// "Featured on LawDB" for a Featured firm, "Verified by LawDB" (a lawyer of the firm was checked; links to the box) and "Managed by the firm" (someone from the firm has an approved LawDB account for it).
+// It is a <details>, so it opens and closes with no script (BADGE_JS only closes it on an outside tap or Escape). b: null (no badge) or { featured, managed, verified }.
+function statusBadge(b) {
+  if (!b || !(b.featured || b.managed || b.verified)) return '';
+  const label = b.featured ? 'Featured on LawDB' : b.verified ? 'Verified by LawDB' : 'Managed by the firm';
+  const lines = [
+    b.featured ? '<p class="bp-line">Featured on LawDB</p>' : '',
+    b.verified ? '<p class="bp-line"><a href="#verified" title="Checked by LawDB">Verified by LawDB</a></p>' : '',
+    b.managed ? '<p class="bp-line" title="This profile is run by the firm itself through its LawDB account">Managed by the firm</p>' : '',
+  ].join('');
+  const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
+  return `<details class="li-badge"><summary title="${label}" aria-label="${label}: tap for details">${logo}</summary><div class="li-badge-pop" role="status">${lines}</div></details>`;
+}
+const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
+function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};"></div>`;
-  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.state)}</span></div>`;
+  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${statusBadge(badge)}</div>`;
+  return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.state)}</span>${statusBadge(badge)}</div>`;
 }
 
 function carouselCard(n) {
@@ -464,7 +479,7 @@ function lawyersStripHtml(f, lawyers, tabs) {
   return `\n    <section class="lp-strip" aria-label="Lawyers at ${esc(f.name)}"><div class="lp-head"><h2>Lawyers at ${esc(f.name)}</h2>${all}</div><ul class="lp-grid">${cards}</ul></section>${STRIP_CSS}`;
 }
 
-export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [], jobs = [] }) {
+export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, managed = false, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [], jobs = [] }) {
   const prov = STATES[f.state] || f.state;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
   const ogImage = customCover ? `${origin}/${f.heroImage}` : `${origin}/images/og-default.jpg`;
@@ -527,9 +542,9 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
     `<span class="pf-mi lw-fcount" data-fcount="${esc(f.slug)}"></span></div>`;
 
   const card =
-    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f)}\n      <div class="li-body">\n        ${f.featured ? '<span class="pf-feat li-feat">Featured on LawDB</span>\n        ' : ''}${logoSpan(f)}\n` +
+    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, { featured: !!f.featured, managed: !!managed, verified: !!verified })}\n      <div class="li-body">\n        ${logoSpan(f)}\n` +
     `        <h1 class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</h1>\n        <p class="pf-handle">@${esc(f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n${chipsHtml(f, verified)}` +
-    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>`;
+    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>${f.featured || managed || verified ? BADGE_JS : ''}`;
 
   const aboutParas = about ? about.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('') : '';
   const aboutHtml = about ? `\n    <section class="pf-about" aria-label="About ${esc(f.name)}"><p class="pf-eyebrow">About the firm</p><h2>About ${esc(f.name)}</h2><div class="article">${aboutParas}</div></section>` : '';

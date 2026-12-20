@@ -49,7 +49,7 @@ export async function livePreview({ env, request, params, url }) {
     nearby: [], // other firms' suggestions are not part of this firm's own page, so none are shown while editing
     locations: await siblingsOf(env, slug).catch(() => []),
     stats: await firmStats(env, firm).catch(() => null),
-    verified, origin,
+    verified, managed: true, origin, // only an approved owner of the firm reaches this preview, so the page is managed by the firm
   });
   if (html === null || html === undefined) throw new HttpError(404, 'Nothing to show');
 

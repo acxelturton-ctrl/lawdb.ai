@@ -243,3 +243,4 @@ select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid
 .lw-photo { border-radius: 50%; object-fit: cover; }
 .lw-preview { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid #e5e5e5; border-radius: 10px; background: #f9f9f9; }
 .lw-preview p { margin: 8px 0 0; line-height: 1.55; }
+.traffic .row + .card { margin-top: 14px; }

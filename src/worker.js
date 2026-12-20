@@ -155,6 +155,7 @@ const ROUTES = [
   route('POST', '/api/admin/payments/:id/assign', admin.paymentsAssign),
   route('POST', '/api/admin/payments/:id/dismiss', admin.paymentsDismiss),
   route('GET', '/api/admin/traffic', stats.adminReport),
+  route('GET', '/api/admin/traffic.csv', stats.adminCsv),
   route('GET', '/api/admin/projects', projects.listProjects),
   route('POST', '/api/admin/projects', projects.createProject),
   route('PATCH', '/api/admin/projects/:id', projects.updateProject),

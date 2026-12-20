@@ -465,6 +465,14 @@
     if(!cam){ map.easeTo({ center: [o.lng, o.lat], zoom: 12, duration: dur }); return; }
     map.easeTo({ center: cam.center, zoom: Math.max(4.5, Math.min(cam.zoom, 15)), duration: dur });
   }
+  // the firms within maxKm of the middle (the median position) of the list; all of them when that would leave none
+  function withoutStrays(list, maxKm){
+    if(list.length < 3) return list;
+    var la = list.map(function(f){ return f.lat; }).sort(function(a, b){ return a - b; }), lo = list.map(function(f){ return f.lng; }).sort(function(a, b){ return a - b; });
+    var m = list.length >> 1, mLat = la[m], mLng = lo[m];
+    var near = list.filter(function(f){ return km(mLat, mLng, f.lat, f.lng) <= maxKm; });
+    return near.length ? near : list;
+  }
   function fitView(pts){
     if(!mapOK) return;
     if(nearOrigin && userPos && !pts){ fitAround(userPos, view, false); return; }
@@ -474,6 +482,9 @@
     var cityPts = selectedCityName ? pts.filter(function(f){ return f.city === selectedCityName; }) : [];
     var regionPts = selectedRegion ? pts.filter(function(f){ return f.region === selectedRegion; }) : [];
     var use = cityPts.length ? cityPts : (regionPts.length ? regionPts : pts);
+    // One pin in the wrong place (a firm saved with another city's coordinates) must not decide where the page opens. Zooming to a city or a region ignores any pin far from the middle of the others
+    // (40 km for a city, 100 km for a region); a whole state or the whole country is left alone.
+    if(cityPts.length || regionPts.length) use = withoutStrays(use, cityPts.length ? 40 : 100);
     var w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
     use.forEach(function(f){ w = Math.min(w, f.lng); e = Math.max(e, f.lng); s = Math.min(s, f.lat); n = Math.max(n, f.lat); });
     userMoved = false;
