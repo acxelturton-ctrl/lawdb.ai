@@ -101,4 +101,12 @@ const SUG = readFileSync(new URL('../suggest.js', import.meta.url), 'utf8'), MAP
 ok(/function lawyerHits\(q\)/.test(SUG) && /function buildCore\(raw\)/.test(SUG) && /l\.a\|\|\(f\.slug\+'\/lawyers'\)/.test(SUG), "the home page's search box finds a lawyer by name (their own page, else their firm's Lawyers tab)");
 ok(/kind: 'lawyer'/.test(MAP) && /if\(t\.href\)\{ location\.href = t\.href; return; \}/.test(MAP) && /t: l\.a \? \{ href: ROOT \+ l\.a \} : \{ slug: f\.slug \}/.test(MAP), "the map's search box finds a lawyer by name too (their own page, else their firm on the map)");
 
+// the SPOTLIGHT (ported from lawdb.ca, 19 December 2026): the first five Basic firms of the list keep their name on the map at every zoom
+ok(/var SPOT = 5;/.test(MAP) && /for\(var q = 0; q < view\.length && nSpot < SPOT; q\+\+\)\{ if\(!view\[q\]\.featured\)/.test(MAP), 'the spotlight is the first five Basic (non-Featured) firms of the list, in list order, so it follows the sort');
+ok(/\(f\.featured \? ft : spot\[i\] \? tp : b\)\.push/.test(MAP) && /getSource\('firms-top'\)\.setData\(fc\(tp\)\)/.test(MAP) && /addSource\('firms-top', \{ type: 'geojson', data: empty \}\)/.test(MAP), 'a spotlight firm leaves the clustered source, so a bubble never swallows it');
+ok(/id: 'firm-top-pin'/.test(MAP) && /labelLayer\('firm-top-label', 'firms-top', false, null, \{ two: true, sub: 'rate', min: 8/.test(MAP) && /'gm-pin-top': \[1\.15, '#c9a050'\]/.test(MAP), 'a spotlight firm has a larger gold circle and a name from zoom 8');
+ok(/rate: f\.rating > 0 \? [^;]*: firmArea\(f\)/.test(MAP), "with ratings hidden the spotlight's second line is the firm's area, never a rating");
+ok(/'firm-top-pin', 'firm-top-label'/.test(MAP) && /querySourceFeatures\('firms-top'\)/.test(MAP), 'a tap on a spotlight name or pin picks the firm, and a bubble under a spotlight pin is hidden');
+ok(/lawdb-map\.js\?v=13/.test(FIND), 'the Find page loads the new map script version');
+
 console.log('\ncity map page checks passed');
