@@ -421,24 +421,30 @@
   function props(f, i){
     var prio = (f.featured ? 0 : 10) - (f.rating || 0) - Math.min(f.count || 0, 500) / 1000;
     return { idx: i, name: f.name, featured: f.featured ? 1 : 0, prio: prio,
-      sub: (f.rating > 0 ? '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' : '') + firmArea(f) };
+      sub: (f.rating > 0 ? '★ ' + f.rating.toFixed(1) + ' (' + f.count + ') · ' : '') + firmArea(f),
+      rate: f.rating > 0 ? '★ ' + f.rating.toFixed(1) + ' (' + f.count + ')' : firmArea(f) }; // rate: the one short line under a spotlight firm's name (the area while ratings are hidden)
   }
+  var SPOT = 5; // how many Basic firms keep their name on the map at every zoom
   function fc(list){ return { type: 'FeatureCollection', features: list }; }
   function pt(f, p){ return { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: p }; }
   function drawMap(refit){
     if(!mapOK) return;
     mapDataList = view.slice();
-    var b = [], ft = [];
+    var b = [], ft = [], tp = [];
     var lp = [];
+    // the SPOTLIGHT: the first SPOT Basic firms of the list (Featured firms already carry their name) keep their name on the map at every zoom, the way Google Maps names its best
+    // results. They leave the clustered source, so a bubble never swallows them, and they follow the list: sort by Nearest and the nearest five are named.
+    var spot = {}, nSpot = 0;
+    for(var q = 0; q < view.length && nSpot < SPOT; q++){ if(!view[q].featured){ spot[q] = 1; nSpot++; } }
     view.forEach(function(f, i){
-      (f.featured ? ft : b).push(pt(f, props(f, i)));
+      (f.featured ? ft : spot[i] ? tp : b).push(pt(f, props(f, i)));
       // each Featured lawyer of a Featured firm gets a pin of their own, standing in a row to the LEFT of the firm's pin (its name is on the right), four to a row, at the same spot: the
       // offset is in screen pixels, so it is the same at every zoom, and the firm's pin, which is drawn above them, is never covered
       if(f.featured && f.fl) f.fl.forEach(function(l, k){
         lp.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lng, f.lat] }, properties: { idx: i, name: l.n, off: [-(52 + 36 * (k % 4)), -38 * Math.floor(k / 4)] } });
       });
     });
-    try { map.getSource('firms').setData(fc(b)); map.getSource('firms-feat').setData(fc(ft)); map.getSource('lawyers').setData(fc(lp)); } catch(e){}
+    try { map.getSource('firms').setData(fc(b)); map.getSource('firms-feat').setData(fc(ft)); map.getSource('firms-top').setData(fc(tp)); map.getSource('lawyers').setData(fc(lp)); } catch(e){}
     hideSelLabel();
     setSelSource();
     if(refit) fitView();
@@ -697,23 +703,23 @@
     FONTS = { bold: bold, reg: reg || any, any: any };
     return FONTS;
   }
-  function textField(feat, two){
+  function textField(feat, two, key){
     var F2 = pickFonts(), nm = { 'font-scale': 1, 'text-color': '#2a2a2a' }, sb = { 'font-scale': 0.88, 'text-color': '#5f5f5f' };
     if(F2.bold) nm['text-font'] = ['literal', F2.bold];
     if(F2.reg) sb['text-font'] = ['literal', F2.reg];
     if(!two) return ['format', ['get', 'name'], nm];
-    return ['format', ['get', 'name'], nm, '\n', {}, ['get', 'sub'], sb];
+    return ['format', ['get', 'name'], nm, '\n', {}, ['get', key || 'sub'], sb];
   }
   // A name label sits ABOVE its pin, centred (the way Google Maps does it). The label layers are added BELOW the pin layers: the map places the top layer first, so the pins are placed first and a
   // name that would land on a pin or on another name is simply left off (better-rated and Featured firms win). A Basic firm's name drops to the side of its circle when there is no room above it.
   // A Featured firm's name is ALWAYS shown (it ignores collisions), and so is the selected firm's (o.sel), whatever the zoom.
-  // o.two: name and rating on two lines; o.min / o.max: the zoom range the layer is shown in; o.up: how far above the point the name's bottom edge sits, in ems (a number, or a zoom expression).
+  // o.two: name and rating on two lines (o.sub: which property the second line reads, 'sub' by default); o.min / o.max: the zoom range the layer is shown in; o.up: how far above the point the name's bottom edge sits, in ems (a number, or a zoom expression).
   var LABELS = {}; // layer id -> its own filter, so the selected firm can be taken out of the plain labels (its own label is drawn by firm-sel-label)
   function labelLayer(id, source, feat, filter, o){
     o = o || {};
     var always = feat || o.sel, up = o.up != null ? o.up : -0.9;
     var F2 = pickFonts(), lay = {
-      'text-field': textField(feat, o.two !== false), 'text-size': 12, 'text-anchor': 'bottom', 'text-offset': ['literal', [0, 0]], 'text-justify': 'center',
+      'text-field': textField(feat, o.two !== false, o.sub), 'text-size': 12, 'text-anchor': 'bottom', 'text-offset': ['literal', [0, 0]], 'text-justify': 'center',
       'text-max-width': 9, 'text-optional': !always, 'text-allow-overlap': !!always, 'text-ignore-placement': !!always, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
     };
     lay['text-offset'] = typeof up === 'number' ? [0, up] : up;
@@ -730,7 +736,7 @@
     if(!always){ delete lay['text-anchor']; delete lay['text-offset']; for(var k in flip) lay[k] = flip[k]; }
     try { map.addLayer(def); } catch(e){}
     if(!map.getLayer(id)){ for(var k2 in flip) delete lay[k2]; for(var k3 in plain) lay[k3] = plain[k3]; try { map.addLayer(def); } catch(e){} }
-    if(!map.getLayer(id)){ lay['text-field'] = o.two === false ? ['get', 'name'] : ['concat', ['get', 'name'], '\n', ['get', 'sub']]; map.addLayer(def); }
+    if(!map.getLayer(id)){ lay['text-field'] = o.two === false ? ['get', 'name'] : ['concat', ['get', 'name'], '\n', ['get', o.sub || 'sub']]; map.addLayer(def); }
     if(!o.sel) LABELS[id] = filter || null;
   }
   // take the selected firm out of the plain name layers (it has its own, always-on name)
@@ -749,11 +755,12 @@
     var empty = fc([]);
     map.addSource('firms', { type: 'geojson', data: empty, cluster: true, clusterRadius: 46, clusterMaxZoom: 10 });
     map.addSource('firms-feat', { type: 'geojson', data: empty });
+    map.addSource('firms-top', { type: 'geojson', data: empty }); // the spotlight firms: not clustered
     map.addSource('lawyers', { type: 'geojson', data: empty });
     map.addSource('firm-sel', { type: 'geojson', data: empty });
     map.addSource('me', { type: 'geojson', data: empty });
     var IM = { 'gm-pin-gold': ['#e2bd6a', '#ffffff', 1.12, true], 'gm-pin-sel-gold': ['#c9a050', '#c9a050', 1.5, true] };
-    var IC2 = { 'gm-pin': [1, '#ffffff'], 'gm-pin-sel': [1.35, '#d9a82f'], 'gm-pin-lawyer': [0.9, '#ffffff'] };
+    var IC2 = { 'gm-pin': [1, '#ffffff'], 'gm-pin-sel': [1.35, '#d9a82f'], 'gm-pin-lawyer': [0.9, '#ffffff'], 'gm-pin-top': [1.15, '#c9a050'] };
     Object.keys(IC2).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, circleImage(IC2[k][0], IC2[k][1]), { pixelRatio: PIN_PX }); });
     Object.keys(IM).forEach(function(k){ if(!map.hasImage(k)) map.addImage(k, pinImage(IM[k][0], IM[k][1], IM[k][2], IM[k][3], IM[k][4]), { pixelRatio: PIN_PX }); });
     var font = pickFonts(), tf = font.bold || font.any;
@@ -779,6 +786,12 @@
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
       layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'center', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
 
+    // the spotlight firms: a slightly larger circle with a deeper gold edge, and a name and rating above it that is placed BEFORE every other name (this layer is above them) and that
+    // only gives way to another spotlight name, so the best of the list are always named
+    map.addLayer({ id: 'firm-top-pin', type: 'symbol', source: 'firms-top',
+      layout: { 'icon-image': 'gm-pin-top', 'icon-size': size, 'icon-anchor': 'center', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
+    labelLayer('firm-top-label', 'firms-top', false, null, { two: true, sub: 'rate', min: 8, up: ['interpolate', ['linear'], ['zoom'], 8, ['literal', [0, -1.15]], 13, ['literal', [0, -1.5]]] });
+
     // a Featured lawyer's own pin: white with a gold edge and dot; only from street level, where a firm's lawyers can be told apart (zoomed out it
     // was clutter). It sits above the Basic firms' pins and under the Featured firm's: the LawDB pin is in front of every other pin and dot on the map
     map.addLayer({ id: 'lawyer-pin', type: 'symbol', source: 'lawyers', minzoom: 15,
@@ -803,11 +816,11 @@
     map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 20, 'circle-color': '#e2bd6a', 'circle-opacity': 0.2 } }, 'firm-pin');
     map.addLayer({ id: 'me-dot', type: 'circle', source: 'me', paint: { 'circle-radius': 7.5, 'circle-color': '#e2bd6a', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } }, 'firm-pin');
 
-    // A basic-firm cluster that lands under a Featured firm's pin is hidden: the Featured pin stands alone, with no bubble behind it
+    // A basic-firm cluster that lands under a Featured firm's (or a spotlight firm's) pin is hidden: the Featured pin stands alone, with no bubble behind it
     var CL_LAYERS = ['firm-cluster-halo', 'firm-cluster', 'firm-cluster-core', 'firm-cluster-count'], hiddenKey = '';
     function hideClustersUnderFeatured(){
       try {
-        var fts = map.querySourceFeatures('firms-feat'), cls = map.queryRenderedFeatures({ layers: ['firm-cluster'] }), ids = [];
+        var fts = map.querySourceFeatures('firms-feat').concat(map.querySourceFeatures('firms-top')), cls = map.queryRenderedFeatures({ layers: ['firm-cluster'] }), ids = [];
         if(fts.length && cls.length){
           var fp = fts.map(function(f){ return map.project(f.geometry.coordinates); });
           cls.forEach(function(c){
@@ -824,12 +837,12 @@
     map.on('idle', hideClustersUnderFeatured);
     map.on('moveend', hideClustersUnderFeatured);
 
-    var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel', 'firm-pin-sel-gold'];
+    var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-top-pin', 'firm-top-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel', 'firm-pin-sel-gold'];
     function pick(e){
       var f = e.features && e.features[0]; if(!f) return;
       var rec = mapDataList[f.properties.idx]; if(rec) select(rec, true);
     }
-    ['firm-pin', 'firm-label', 'firm-label-2', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'].forEach(function(id){
+    ['firm-pin', 'firm-label', 'firm-label-2', 'firm-top-pin', 'firm-top-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin'].forEach(function(id){
       map.on('click', id, pick);
       map.on('mouseenter', id, function(){ map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', id, function(){ map.getCanvas().style.cursor = ''; });
