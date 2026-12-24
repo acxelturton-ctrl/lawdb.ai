@@ -6,6 +6,7 @@
 import { parseHubPath, stateFirms, resolveHub, sitemapPaths } from '../lib/hubs.js';
 import { renderHubPage } from '../render/hub-page.js';
 import { renderCityMapPage } from '../render/hub-map-page.js';
+import { loadCandidates, rankPosts } from '../lib/home-feed.js';
 
 const ttlOf = (env) => {
   if (Number(env.PUBLIC_CACHE_TTL) === 0) return 0;
@@ -40,13 +41,20 @@ export async function hubPage({ request, env, ctx }) {
   try {
     const hub = resolveHub(spec, await firmsOf(env, spec.state, ttl > 0));
     if (!hub) return notFound();
-    // A city page is the Find page's map and list set to that city, with the plain page's text under it; anything else (or anything that goes wrong getting the Find page) is the plain page.
+    // A city or state page is the Find page's map and list set to that city or state, with the plain page's text under it (a state page also has the news from its firms);
+    // a practice-area page (or anything that goes wrong getting the Find page) is the plain page.
     let body = null;
-    if (spec.city && !spec.practice && env.ASSETS) {
+    if (!spec.practice && env.ASSETS) {
       try {
         const asset = await env.ASSETS.fetch(new Request(new URL('/find-lawyers', request.url)));
-        if (asset.status === 200) body = renderCityMapPage(hub, await asset.text());
-      } catch (err) { console.error('city map page failed, serving the plain page', path, err); }
+        if (asset.status === 200) {
+          let news = [];
+          if (!spec.city) {
+            try { news = rankPosts((await loadCandidates(env)).filter((r) => r.state === spec.state), {}); } catch (err) { console.error('state news failed, page served without it', path, err); }
+          }
+          body = renderCityMapPage(hub, await asset.text(), { news });
+        }
+      } catch (err) { console.error('map page failed, serving the plain page', path, err); }
     }
     const res = new Response(body || renderHubPage(hub), { headers: { ...HTML, 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache', 'x-lawdb-source': 'database' } });
     if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));

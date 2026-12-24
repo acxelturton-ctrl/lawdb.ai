@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { hubPage } from '../src/routes/hub-page.js';
 import { renderCityMapPage } from '../src/render/hub-map-page.js';
 import { resolveHub, stateFirms } from '../src/lib/hubs.js';
+import { ago, stateNewsHtml } from '../src/render/hub-map-page.js';
 
 const FIND = readFileSync(new URL('../find-lawyers.html', import.meta.url), 'utf8');
 
@@ -59,7 +60,7 @@ html = await res.text();
 ok(res.status === 200 && /<meta name="robots" content="noindex,follow">/.test(html) && !html.includes('adsbygoogle') && !html.includes('google-adsense-account'), 'a thin city page: noindex, and no ad code');
 
 // ---- other pages are the plain page; so is a city page when the Find page cannot be read
-for (const p of ['/florida', '/florida/family-lawyers', '/florida/miami/family-lawyers']) {
+for (const p of ['/florida/family-lawyers', '/florida/miami/family-lawyers']) {
   html = await (await get(p)).text();
   ok(!html.includes('id="results"') && !html.includes('LAWDB_SCOPE'), `${p} is the plain page`);
 }
@@ -68,6 +69,48 @@ ok(html.includes('class="hb-band"') && !html.includes('LAWDB_SCOPE'), 'with no F
 html = await (await get('/florida/miami', { DB, PUBLIC_CACHE_TTL: '0', ASSETS: { fetch: async () => new Response('', { status: 500 }) } })).text();
 ok(html.includes('class="hb-band"'), 'and so it is when the Find page answers with an error');
 ok(renderCityMapPage(resolveHub({ state: 'FL', city: 'miami' }, await stateFirms({ DB }, 'FL')), '<html><body>not the Find page</body></html>') === null, 'a page that is not the Find page gives nothing, so the plain page is served');
+
+// ---- a state page: the same map, set to the state, with the news from its firms under it
+{
+  const post = (n, slug, title, hoursAgo, img) => raw.prepare('INSERT INTO firm_posts (firm_slug, guid, title, url, published_at, excerpt, image_url) VALUES (?,?,?,?,?,?,?)')
+    .run(slug, 'g' + n, title, 'https://example.com/p' + n, new Date(Date.now() - hoursAgo * 3600e3).toISOString().slice(0, 19).replace('T', ' '), 'x', img);
+  for (const slug of ['a1', 'a2', 'a3', 't1']) raw.prepare('INSERT OR IGNORE INTO firm_feeds (firm_slug, enabled, status) VALUES (?,1,?)').run(slug, 'ok');
+  post(1, 'a1', 'What To Do After a Miami Car Crash', 5, 'https://example.com/img/one.jpg');
+  post(2, 'a2', 'Divorce Mediation Explained', 30, 'https://example.com/img/two.jpg');
+  post(3, 'a3', 'Understanding <b>Probate</b> in Florida', 60, 'https://example.com/img/three.jpg');
+  post(4, 't1', 'Tenant Rights in Tampa', 90, 'https://example.com/img/four.jpg');
+  res = await get('/florida');
+  html = await res.text();
+  ok(res.status === 200 && html.includes('id="results"') && html.includes('lawdb-map.js') && html.includes('var LAWDB_SCOPE = "FL"'), 'a state page is the Find page (map, list, search) limited to the state');
+  ok(/<title>[^<]*Florida[^<]*<\/title>/.test(html) && (html.match(/<title>/g) || []).length === 1 && html.includes('<link rel="canonical" href="https://lawdb.ai/florida">'), "its title and canonical are the state's");
+  ok(html.includes('<h1>Lawyers and law firms in Florida</h1>'), 'the heading is the state\'s, above the map');
+  ok(/class="hb-browse" href="#hb-cities"[^>]*><span>Browse lawyers by city in Florida<\/span><small>\(2 cities\)/.test(html) && html.includes('<h2 id="hb-cities">Cities in Florida</h2>'), 'a "browse by city" row jumps to the list of cities');
+  ok(/selectedState = ST; selectedRegion = null; selectedCityName = null; showResults\(true\)/.test(html) && html.includes('var NAME = ""'), 'the page script picks the state, not a city');
+  ok(html.includes('<section class="hb-news"') && html.includes('LawDB News in Florida'), 'the state\'s news list is on the page');
+  const titles = [...html.matchAll(/<span class="hb-news-h">([^<]*)<\/span>/g)].map((m) => m[1]);
+  ok(titles.length === 4 && titles.includes('Understanding &lt;b&gt;Probate&lt;/b&gt; in Florida'), 'every story is listed, with its headline escaped: ' + titles.length);
+  ok(/<a class="hb-news-i" href="\/news\/a1\/what-to-do-after-a-miami-car-crash-1">/.test(html) && html.includes('Alpha Family Law - Miami, FL'), 'each links to its story and shows the firm and city');
+  ok(/<img src="https:\/\/example\.com\/img\/one\.jpg" alt="" loading="lazy"/.test(html) && !html.includes('hb-news-i" href="http'), 'with its picture');
+  ok(/hb-news-box\{max-height:460px;overflow-y:auto/.test(html), 'the list scrolls inside its own box');
+  ok(!html.includes('<script>alert') && html.includes('class="hb-main hb-listing"') && html.includes('<h2>Practice areas in Florida</h2>'), 'the practice areas and firm list are still under the map');
+  // too few stories: no news box, the rest is the same
+  raw.exec("DELETE FROM firm_posts WHERE id > 2");
+  html = await (await get('/florida')).text();
+  ok(!html.includes('hb-news"') && html.includes('id="results"'), 'a state with fewer than three stories has no news box');
+  raw.exec('DELETE FROM firm_posts');
+  html = await (await get('/florida')).text();
+  ok(!html.includes('<section class="hb-news"') && html.includes('id="results"'), 'a state with no stories is just the map page');
+  // the news cannot take the page down
+  const badNews = { ...env, DB: { prepare: (sql) => (/FROM firm_posts/.test(sql) ? { all() { throw new Error('boom'); } } : DB.prepare(sql)) } };
+  res = await get('/florida', badNews);
+  html = await res.text();
+  ok(res.status === 200 && html.includes('id="results"') && !html.includes('<section class="hb-news"'), 'if the news cannot be read, the state page is still served without it');
+  // the little pieces
+  const NOW = Date.parse('2026-12-24T12:00:00Z');
+  ok(ago('2026-12-24 11:59:30', NOW) === 'just now' && ago('2026-12-24 11:30:00', NOW) === '30 minutes ago' && ago('2026-12-24 07:00:00', NOW) === '5 hours ago' && ago('2026-12-23 06:00:00', NOW) === '1 day 6 hours ago' && ago('2026-12-20 12:00:00', NOW) === '4 days ago' && ago('2026-11-01 12:00:00', NOW) === 'Nov 1, 2026' && ago('', NOW) === '', 'how long ago: minutes, hours, days, then a date');
+  ok(stateNewsHtml([{ title: 'a', firmSlug: 'x', id: 1 }, { title: 'b', firmSlug: 'x', id: 2 }], 'Florida') === '', 'two stories are not enough for a news box');
+  ok(!stateNewsHtml([1, 2, 3].map((i) => ({ title: 't' + i, firmSlug: 'x' + i, id: i, image: 'javascript:alert(1)', firmName: 'F' })), 'Florida').includes('<img'), 'a picture address that is not https is dropped');
+}
 
 // ---- the Find page reads what a city page needs
 ok(/firmsP = fetch\('\/firms_data\.json' \+ \(typeof LAWDB_SCOPE !== 'undefined' \? '\?state=' \+ encodeURIComponent\(LAWDB_SCOPE\) : ''\)\)/.test(FIND), "the Find page's script downloads only the state's firms on a city page");
