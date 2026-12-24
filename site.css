@@ -442,7 +442,7 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pf-pin-dot{ fill:#fff; }
 .pf-pin b{ position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:3px; padding:2px 6px; background:#fff; border:1px solid #bdbdbd; border-radius:999px; box-shadow:0 1px 4px rgba(42,42,42,.22); white-space:nowrap; font-weight:700; font-size:10.5px; }
 .pf-pin s{ text-decoration:none; color:#c9a050; font-size:10px; }
-.pf-pin i{ display:none; position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 12px/1.25 'Inter',system-ui,sans-serif; font-style:normal; color:#2a2a2a; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; }
+.pf-pin i{ display:none; position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 12px/1.25 'Inter',system-ui,sans-serif; font-style:normal; color:#2a2a2a; padding:2px 8px; background:#fff; border:1px solid #bdbdbd; border-radius:999px; box-shadow:0 1px 4px rgba(42,42,42,.22); }
 .pf-pin.is-sel{ z-index:2; width:34px; height:46px; }
 .pf-pin.is-sel.is-dot{ height:34px; }
 .pf-pin.is-sel .pf-pin-body{ stroke:#d9a82f; }
