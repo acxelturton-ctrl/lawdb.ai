@@ -143,6 +143,6 @@ ok(/\(f\.featured \? ft : spot\[i\] \? tp : b\)\.push/.test(MAP) && /getSource\(
 ok(/id: 'firm-top-pin'/.test(MAP) && /labelLayer\('firm-top-label', 'firms-top', false, null, \{ two: true, sub: 'rate', min: 8/.test(MAP) && /'gm-pin-top': \[1\.15, '#c9a050'\]/.test(MAP), 'a spotlight firm has a larger gold circle and a name from zoom 8');
 ok(/rate: f\.rating > 0 \? [^;]*: firmArea\(f\)/.test(MAP), "with ratings hidden the spotlight's second line is the firm's area, never a rating");
 ok(/'firm-top-pin', 'firm-top-label'/.test(MAP) && /querySourceFeatures\('firms-top'\)/.test(MAP), 'a tap on a spotlight name or pin picks the firm, and a bubble under a spotlight pin is hidden');
-ok(/lawdb-map\.js\?v=14/.test(FIND), 'the Find page loads the new map script version');
+ok(/lawdb-map\.js\?v=15/.test(FIND), 'the Find page loads the new map script version');
 
 console.log('\ncity map page checks passed');

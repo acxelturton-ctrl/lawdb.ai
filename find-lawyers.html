@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./images/favicon-192.png"><link rel="icon" href="./favicon.ico" sizes="any"><link rel="apple-touch-icon" href="./images/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Search Lawyers by City and Practice Area | LawDB.ai</title>
-<meta name="description" content="Search law firms by city and practice area and see them on a map. Starting with Florida.">
+<meta name="description" content="Search law firms by city and practice area and see them on a map. All 50 states and Washington, D.C.">
 <link rel="canonical" href="https://lawdb.ai/find-lawyers">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lawdb.ai/find-lawyers">
@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://lawdb.ai/images/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Search Lawyers by City and Practice Area | LawDB.ai">
-<meta name="twitter:description" content="Search law firms by city and practice area and see them on a map. Starting with Florida.">
+<meta name="twitter:description" content="Search law firms by city and practice area and see them on a map. All 50 states and Washington, D.C.">
 <meta name="twitter:image" content="https://lawdb.ai/images/og-default.jpg">
 <script type="application/ld+json">
 {
@@ -24,7 +24,7 @@
  "@type": "WebPage",
  "name": "Search Lawyers by City and Practice Area | LawDB.ai",
  "url": "https://lawdb.ai/find-lawyers",
- "description": "Search law firms by city and practice area and see them on a map. Starting with Florida.",
+ "description": "Search law firms by city and practice area and see them on a map. All 50 states and Washington, D.C.",
  "isPartOf": {
   "@type": "WebSite",
   "name": "LawDB.ai",
@@ -360,7 +360,7 @@
 <link rel="stylesheet" href="/api/news-cards.css">
 <link rel="stylesheet" href="/local-news.css?v=1">
 <script src="lawdb-places.js?v=1"></script>
-<script src="suggest.js?v=8"></script>
+<script src="suggest.js?v=9"></script>
 <style>
 </style>
 </head>
@@ -514,7 +514,7 @@
   <div class="foot-grid">
     <div>
       <span class="fmark"><img src="./images/logo-icon.png" alt="LawDB" style="height:26px;width:auto;display:block;">LawDB.ai</span>
-      <p class="fblurb">Find a real law firm near you by the kind of case you have. Florida and Texas are live now, with more states coming soon.</p>
+      <p class="fblurb">Find a real law firm near you by the kind of case you have. Law firms in all 50 states and Washington, D.C.</p>
       
     </div>
     <div>
@@ -559,7 +559,7 @@
 let firms = [];
 const CASE_TYPES = [{"id": "traffic", "label": "Traffic Ticket"}, {"id": "criminal", "label": "Criminal Charges / DUI"}, {"id": "family", "label": "Family Law / Divorce"}, {"id": "injury", "label": "Personal Injury / Accident"}, {"id": "realestate", "label": "Buying or Selling a Home"}, {"id": "wills", "label": "Wills, Trusts & Probate"}, {"id": "business", "label": "Business / Corporate"}, {"id": "employment", "label": "Employment Dispute"}, {"id": "immigration", "label": "Immigration"}, {"id": "litigation", "label": "Civil Lawsuit / Litigation"}];
 const REGIONS_BY_STATE = {"FL": [{"id": "fl-south", "label": "South Florida (Miami, Fort Lauderdale, Palm Beach)"}, {"id": "fl-treasure", "label": "Treasure Coast (Port St. Lucie, Vero Beach)"}, {"id": "fl-southwest", "label": "Southwest Florida (Naples, Fort Myers, Sarasota)"}, {"id": "fl-tampa-bay", "label": "Tampa Bay (Tampa, St. Petersburg, Clearwater)"}, {"id": "fl-central", "label": "Central Florida (Orlando, Lakeland, Daytona)"}, {"id": "fl-north", "label": "North Florida (Jacksonville, Gainesville)"}, {"id": "fl-panhandle", "label": "Panhandle (Tallahassee, Pensacola, Panama City)"}], "TX": [{"id": "tx-dfw", "label": "Dallas–Fort Worth (Dallas, Fort Worth, Plano, Frisco)"}, {"id": "tx-houston", "label": "Houston Area (Houston, Sugar Land, The Woodlands)"}, {"id": "tx-central", "label": "Austin & Central Texas (Austin, Round Rock, Waco)"}, {"id": "tx-san-antonio", "label": "San Antonio & Hill Country (San Antonio, New Braunfels)"}, {"id": "tx-south", "label": "South Texas & Gulf Coast (Corpus Christi, McAllen, Brownsville)"}, {"id": "tx-east", "label": "East Texas (Tyler, Longview, Beaumont)"}, {"id": "tx-west", "label": "West Texas & Panhandle (El Paso, Lubbock, Amarillo, Midland)"}]};
-const STATES = [{"code": "FL", "label": "Florida"}, {"code": "TX", "label": "Texas"}];
+const STATES = [{"code": "AL", "label": "Alabama"}, {"code": "AK", "label": "Alaska"}, {"code": "AZ", "label": "Arizona"}, {"code": "AR", "label": "Arkansas"}, {"code": "CA", "label": "California"}, {"code": "CO", "label": "Colorado"}, {"code": "CT", "label": "Connecticut"}, {"code": "DE", "label": "Delaware"}, {"code": "DC", "label": "District of Columbia"}, {"code": "FL", "label": "Florida"}, {"code": "GA", "label": "Georgia"}, {"code": "HI", "label": "Hawaii"}, {"code": "ID", "label": "Idaho"}, {"code": "IL", "label": "Illinois"}, {"code": "IN", "label": "Indiana"}, {"code": "IA", "label": "Iowa"}, {"code": "KS", "label": "Kansas"}, {"code": "KY", "label": "Kentucky"}, {"code": "LA", "label": "Louisiana"}, {"code": "ME", "label": "Maine"}, {"code": "MD", "label": "Maryland"}, {"code": "MA", "label": "Massachusetts"}, {"code": "MI", "label": "Michigan"}, {"code": "MN", "label": "Minnesota"}, {"code": "MS", "label": "Mississippi"}, {"code": "MO", "label": "Missouri"}, {"code": "MT", "label": "Montana"}, {"code": "NE", "label": "Nebraska"}, {"code": "NV", "label": "Nevada"}, {"code": "NH", "label": "New Hampshire"}, {"code": "NJ", "label": "New Jersey"}, {"code": "NM", "label": "New Mexico"}, {"code": "NY", "label": "New York"}, {"code": "NC", "label": "North Carolina"}, {"code": "ND", "label": "North Dakota"}, {"code": "OH", "label": "Ohio"}, {"code": "OK", "label": "Oklahoma"}, {"code": "OR", "label": "Oregon"}, {"code": "PA", "label": "Pennsylvania"}, {"code": "RI", "label": "Rhode Island"}, {"code": "SC", "label": "South Carolina"}, {"code": "SD", "label": "South Dakota"}, {"code": "TN", "label": "Tennessee"}, {"code": "TX", "label": "Texas"}, {"code": "UT", "label": "Utah"}, {"code": "VT", "label": "Vermont"}, {"code": "VA", "label": "Virginia"}, {"code": "WA", "label": "Washington"}, {"code": "WV", "label": "West Virginia"}, {"code": "WI", "label": "Wisconsin"}, {"code": "WY", "label": "Wyoming"}];
 const REGION_CENTERS = {"fl-north": {"lat": 30.1294, "lng": -81.7465}, "fl-central": {"lat": 28.5589, "lng": -81.4618}, "fl-tampa-bay": {"lat": 27.8464, "lng": -82.5423}, "fl-south": {"lat": 26.0753, "lng": -80.1986}, "fl-southwest": {"lat": 26.4036, "lng": -81.8884}, "fl-panhandle": {"lat": 30.4201, "lng": -85.6247}, "fl-treasure": {"lat": 27.3129, "lng": -80.3085}, "tx-dfw": {"lat": 32.85, "lng": -97.0}, "tx-houston": {"lat": 29.75, "lng": -95.45}, "tx-central": {"lat": 30.4, "lng": -97.7}, "tx-san-antonio": {"lat": 29.6, "lng": -98.5}, "tx-south": {"lat": 27.4, "lng": -98.2}, "tx-east": {"lat": 31.8, "lng": -94.6}, "tx-west": {"lat": 32.4, "lng": -102.0}};
 const CASE_LABEL = Object.fromEntries(CASE_TYPES.map(c=>[c.id, c.label]));
 function caseLabel(id, state){
@@ -587,6 +587,25 @@ fillCityList();
 // DOMContentLoaded fires after the deferred map scripts (maplibre, lawdb-map.js) have run; the results view needs them.
 let pageScriptsDone = false;
 const pageScriptsP = new Promise(res => document.addEventListener('DOMContentLoaded', () => { pageScriptsDone = true; res(); }));
+// Every city of the firms in hand, with how many firms it has (two states can share a city name: the busier one is meant when no state is named).
+function indexCities(list){
+  const at = new Map(CITY_INDEX.map(c => [c.name.toLowerCase() + '|' + c.state, c]));
+  CITY_INDEX.forEach(c => { c.k = 0; });
+  list.forEach(f => {
+    const key = f.city.toLowerCase() + '|' + f.state;
+    let c = at.get(key);
+    if(!c){ c = { name: f.city, state: f.state, region: f.region, lat: f.lat, lng: f.lng, k: 0 }; at.set(key, c); CITY_INDEX.push(c); }
+    c.k++;
+  });
+  CITY_INDEX.sort((a,b) => a.name.localeCompare(b.name)); fillCityList(); CITY_WHERE = null;
+}
+let CITY_WHERE = null; // CITY_INDEX in the form LawdbWhere (suggest.js) reads
+function whereIn(raw){
+  if(!CITY_WHERE) CITY_WHERE = CITY_INDEX.map(c => ({ c: c, n: normQ(c.name), p: c.state, k: c.k || 0 }));
+  return LawdbWhere(raw, CITY_WHERE);
+}
+// Run something that needs every city: now if the list is here, otherwise once it arrives (or with the cities written in the page if it cannot).
+function withCities(fn){ if(firms.length) fn(); else loadFirms().then(fn, fn); }
 let firmsP = null;
 function loadFirms(){
   if(firmsP) return firmsP;
@@ -596,13 +615,7 @@ function loadFirms(){
       // the list leaves out the Directions link; it is rebuilt from the address, as the Worker used to do inside the page
       list.forEach(f => { if(!f.dirUrl) f.dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(f.address || f.name).replace(/%20/g, '+'); });
       firms = list;
-      const known = new Set(CITY_INDEX.map(c => c.name.toLowerCase() + '|' + c.state));
-      let added = false;
-      list.forEach(f => {
-        const key = f.city.toLowerCase() + '|' + f.state;
-        if(!known.has(key)){ known.add(key); CITY_INDEX.push({ name: f.city, state: f.state, region: f.region, lat: f.lat, lng: f.lng }); added = true; }
-      });
-      if(added){ CITY_INDEX.sort((a,b) => a.name.localeCompare(b.name)); fillCityList(); }
+      indexCities(list);
       return list;
     })
     .catch(err => { firmsP = null; throw err; });
@@ -626,7 +639,8 @@ function findCity(query){
   // Exact match first, then a starts-with match, so "Miami" doesn't
   // accidentally land on some unrelated city that merely contains it.
   const hit = list => list.find(c => c.name.toLowerCase() === q) || list.find(c => c.name.toLowerCase().startsWith(q)) || null;
-  return (st && hit(CITY_INDEX.filter(c => c.state === st))) || hit(CITY_INDEX);
+  const all = CITY_INDEX.slice().sort((a,b) => (b.k || 0) - (a.k || 0));
+  return hit(st && STATE_LABEL[st] ? all.filter(c => c.state === st) : all);
 }
 
 function showCityGate(cityMatch){
@@ -699,51 +713,32 @@ const SEARCH_CASES = [
   {id:'immigration', say:'immigration lawyer', words:['immigration','visa','permanent resident','citizenship','refugee','work permit','sponsorship']},
   {id:'litigation', say:'civil litigation lawyer', words:['civil litigation','litigation','lawsuit','sue','suing','civil','small claims']}
 ];
-const SEARCH_PROVS = {"alabama": "AL", "al": "AL", "alaska": "AK", "ak": "AK", "arizona": "AZ", "az": "AZ", "arkansas": "AR", "ar": "AR", "california": "CA", "ca": "CA", "colorado": "CO", "co": "CO", "connecticut": "CT", "ct": "CT", "delaware": "DE", "de": "DE", "district of columbia": "DC", "dc": "DC", "florida": "FL", "fl": "FL", "georgia": "GA", "ga": "GA", "hawaii": "HI", "hi": "HI", "idaho": "ID", "id": "ID", "illinois": "IL", "il": "IL", "indiana": "IN", "in": "IN", "iowa": "IA", "ia": "IA", "kansas": "KS", "ks": "KS", "kentucky": "KY", "ky": "KY", "louisiana": "LA", "la": "LA", "maine": "ME", "me": "ME", "maryland": "MD", "md": "MD", "massachusetts": "MA", "ma": "MA", "michigan": "MI", "mi": "MI", "minnesota": "MN", "mn": "MN", "mississippi": "MS", "ms": "MS", "missouri": "MO", "mo": "MO", "montana": "MT", "mt": "MT", "nebraska": "NE", "ne": "NE", "nevada": "NV", "nv": "NV", "new hampshire": "NH", "nh": "NH", "new jersey": "NJ", "nj": "NJ", "new mexico": "NM", "nm": "NM", "new york": "NY", "ny": "NY", "north carolina": "NC", "nc": "NC", "north dakota": "ND", "nd": "ND", "ohio": "OH", "oh": "OH", "oklahoma": "OK", "ok": "OK", "oregon": "OR", "or": "OR", "pennsylvania": "PA", "pa": "PA", "rhode island": "RI", "ri": "RI", "south carolina": "SC", "sc": "SC", "south dakota": "SD", "sd": "SD", "tennessee": "TN", "tn": "TN", "texas": "TX", "tx": "TX", "utah": "UT", "ut": "UT", "vermont": "VT", "vt": "VT", "virginia": "VA", "va": "VA", "washington": "WA", "wa": "WA", "west virginia": "WV", "wv": "WV", "wisconsin": "WI", "wi": "WI", "wyoming": "WY", "wy": "WY"};
-const CITY_ALIASES = {};
 const FILLER = new Set(['lawyer','lawyers','attorney','attorneys','a','an','the','i','need','needs','find','finding','looking','look','for','to','hire','firm','firms','near','me','in','of','my','get','want','help','with','and','at','around','within']);
 function normQ(s){
   return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
-    .replace(/&/g,' and ').replace(/[.,'’]/g,' ').replace(/[-_\/]/g,' ').replace(/\s+/g,' ').trim();
+    .replace(/&/g,' and ').replace(/[.,'’]/g,' ').replace(/[-_\/]/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 }
 const CASE_WORDS = [];
 SEARCH_CASES.forEach(c => c.words.forEach(w => CASE_WORDS.push({id:c.id, w:normQ(w)})));
 CASE_WORDS.sort((a,b) => b.w.length - a.w.length);
-const CITY_NORM = CITY_INDEX.map(c => ({c:c, n:normQ(c.name)})).sort((a,b) => b.n.length - a.n.length);
 
 function parseSearch(raw){
   const q = normQ(raw);
   const pad = ' ' + q + ' ';
-  const out = {q:q, caseId:null, caseWord:null, city:null, cityWord:null, prov:null, rest:''};
+  const out = {q:q, caseId:null, caseWord:null, city:null, prov:null, rest:''};
   for(const cw of CASE_WORDS){
     if(pad.includes(' ' + cw.w + ' ')){ out.caseId = cw.id; out.caseWord = cw.w; break; }
   }
-  for(const cn of CITY_NORM){
-    if(pad.includes(' ' + cn.n + ' ')){ out.city = cn.c; out.cityWord = cn.n; break; }
-  }
-  if(!out.city){
-    for(const k in CITY_ALIASES){
-      if(pad.includes(' ' + k + ' ')){
-        const [nm, pv] = CITY_ALIASES[k].split('|');
-        out.city = CITY_INDEX.find(c => c.name === nm && c.state === pv) || null;
-        if(out.city){ out.cityWord = k; break; }
-      }
-    }
-  }
-  if(!out.city){
-    for(const k in SEARCH_PROVS){
-      if(pad.includes(' ' + k + ' ')){ out.prov = SEARCH_PROVS[k]; out.provWord = k; break; }
-    }
-  }
+  const at = whereIn(raw);
+  out.city = at.city && at.city.c; out.prov = out.city ? null : at.prov;
   // whatever is left after removing the case words, the city and filler words
   let rest = ' ' + q + ' ';
-  [out.caseWord, out.cityWord, out.provWord].forEach(w => { if(w) rest = rest.replace(' ' + w + ' ', ' '); });
-  out.rest = rest.split(' ').filter(t => t && !FILLER.has(t) && t !== 'on' && t !== 'qc' && t !== 'ab' && t !== 'mb').join(' ');
+  [out.caseWord].concat(at.words).forEach(w => { if(w) rest = rest.replace(' ' + w + ' ', ' '); });
+  out.rest = rest.split(' ').filter(t => t && !FILLER.has(t)).join(' ');
   return out;
 }
 function caseSay(id){ return (SEARCH_CASES.find(c => c.id === id) || {}).say; }
-const POPULAR_CITIES = ['Miami|FL','Tampa|FL','Orlando|FL','Fort Lauderdale|FL','Jacksonville|FL','Boca Raton|FL','West Palm Beach|FL','Coral Gables|FL','Houston|TX','Dallas|TX','Austin|TX','San Antonio|TX','Fort Worth|TX','Plano|TX','El Paso|TX','Frisco|TX']
-  .map(k => { const [n,p] = k.split('|'); return CITY_INDEX.find(c => c.name === n && c.state === p); }).filter(Boolean);
+const POPULAR_CITIES = ['Miami|FL','Houston|TX','New York|NY','Los Angeles|CA','Atlanta|GA','Chicago|IL'].map(k => { const [name,state] = k.split('|'); return { name, state }; });
 
 const fyInput = document.getElementById('citySearchInput');
 const fyForm = document.getElementById('citySearchForm');
@@ -786,7 +781,7 @@ fyInput.addEventListener('input', () => { fyErr.style.display = 'none'; renderLi
 function showSearchHelp(html){
   fyErr.innerHTML = html; fyErr.style.display = 'block';
 }
-// The part of the search that names a town: what is left after the practice area and the filler words ("criminal lawyer in Keswick, ON" -> "keswick on").
+// The part of the search that names a town: what is left after the practice area and the filler words ("criminal lawyer in Naples, FL" -> "naples fl").
 function placeGuess(raw, p){
   let rest = ' ' + normQ(raw) + ' ';
   if(p.caseWord) rest = rest.replace(' ' + p.caseWord + ' ', ' ');
@@ -804,7 +799,7 @@ function lookUpPlace(text, caseId, raw){
       showSearchHelp(`We couldn't find a place called <strong>${text.replace(/</g,'&lt;')}</strong>. Try the nearest bigger town, for example <strong>${caseSay(caseId)} in Miami</strong>.<br>${btns}`);
       fyErr.querySelectorAll('button[data-q]').forEach(b => b.addEventListener('click', () => { fyInput.value = b.dataset.q; runSearch(); }));
     } else {
-      showSearchHelp(`We couldn't find a city or a type of lawyer in "${shown}". Try something like <strong>car accident lawyer in Miami</strong>, or browse by case type below. We are starting with Florida, with more states coming.`);
+      showSearchHelp(`We couldn't find a city or a type of lawyer in "${shown}". Try something like <strong>car accident lawyer in Miami</strong>, or browse by case type below.`);
     }
   }).catch(() => showSearchHelp('We could not look that town up just now. Check your connection and try again, or pick a bigger city nearby.'));
 }
@@ -822,7 +817,7 @@ function startNear(spot, caseId){
   } catch(e){}
   showResults(true);
 }
-// ?near=me (the browser's location, kept in this tab by the home page search) or ?near=Keswick, ON (a town)
+// ?near=me (the browser's location, kept in this tab by the home page search) or ?near=Naples, FL (a town)
 function startNearFromUrl(what, caseId){
   // Counted like a typed search: the case type and either "near me" or the town that was picked (a place name, kept only when it is plain letters).
   (window.lwq = window.lwq || []).push(what === 'me' ? { t:'search', c:caseId || '', near:true } : { t:'search', c:caseId || '', w:what, nt:1 });
@@ -836,13 +831,17 @@ function startNearFromUrl(what, caseId){
     showSearchHelp('Finding where you are&hellip;');
     navigator.geolocation.getCurrentPosition(
       pos => { fyErr.style.display = 'none'; startNear({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'you', me: true }, caseId); },
-      () => showSearchHelp('Location is off, so we cannot tell where you are. No problem: type your town above, like <strong>criminal lawyer in Keswick</strong>.'),
+      () => showSearchHelp('Location is off, so we cannot tell where you are. No problem: type your town above, like <strong>criminal lawyer in Naples</strong>.'),
       { timeout: 9000, maximumAge: 600000 });
     return;
   }
   lookUpPlace(what, caseId);
 }
 function runSearch(){
+  if(fyInput.value.trim() && !firms.length) showSearchHelp('Searching&hellip;');
+  withCities(searchNow);
+}
+function searchNow(){
   const raw = fyInput.value;
   fyErr.style.display = 'none';
   if(!raw.trim() && userLoc){ searchNearUser(userLoc); return; }
@@ -868,12 +867,14 @@ function runSearch(){
     else goToCity(p.city);
     return;
   }
-  if(p.prov && p.caseId){
-    selectedCase = p.caseId; selectedState = p.prov; selectedRegion = null; selectedCityName = null;
-    showResults();
+  if(p.prov){
+    const wholeState = () => { fyErr.style.display = 'none'; selectedCase = p.caseId || null; selectedState = p.prov; selectedRegion = null; selectedCityName = null; showResults(); };
+    // "lawyer in Naples, Florida" where Naples has no firm: the firms nearest to it, if we know the town; otherwise the state
+    if(p.rest.length < 3){ wholeState(); return; }
+    LawdbPlaces.load('').then(() => { const hit = LawdbPlaces.find(p.rest + ', ' + p.prov).find(x => x.prov === p.prov); if(hit) startNear(spotOf(hit), p.caseId); else wholeState(); }).catch(wholeState);
     return;
   }
-  // A town with no firm of its own ("criminal lawyer in Keswick"): answer with the firms nearest to it instead of asking again.
+  // A town with no firm of its own ("criminal lawyer in Naples"): answer with the firms nearest to it instead of asking again.
   const guess = placeGuess(raw, p);
   if(guess.length >= 3){ fyErr.style.display = 'none'; lookUpPlace(guess, p.caseId, raw); return; }
   if(p.caseId && userLoc && !p.rest){ searchNearUser(userLoc, p.caseId); return; }
@@ -884,7 +885,7 @@ function runSearch(){
     fyErr.querySelectorAll('button[data-q]').forEach(b => b.addEventListener('click', () => { fyInput.value = b.dataset.q; runSearch(); }));
     return;
   }
-  showSearchHelp(`We couldn't find a city or a type of lawyer in "${raw.replace(/</g,'&lt;')}". Try something like <strong>car accident lawyer in Miami</strong>, or browse by case type below. We are starting with Florida, with more states coming.`);
+  showSearchHelp(`We couldn't find a city or a type of lawyer in "${raw.replace(/</g,'&lt;')}". Try something like <strong>car accident lawyer in Miami</strong>, or browse by case type below.`);
 }
 fyForm.addEventListener('submit', e => { e.preventDefault(); closeSug(); runSearch(); });
 
@@ -902,7 +903,7 @@ function searchNearUser(spot, caseId){
 let selectedCase = null;
 let selectedState = null;
 let selectedRegion = null;
-// "Near a spot": the firms closest to a town with no firm of its own (Keswick) or to the person's own location. { lat, lng, label, prov, me }
+// "Near a spot": the firms closest to a town with no firm of its own (Naples) or to the person's own location. { lat, lng, label, prov, me }
 let selectedNear = null;
 let currentFeatured = [];
 
@@ -928,15 +929,14 @@ const deepRegion = params.get('region');
 const deepCity = params.get('city');
 if(deepState && STATE_LABEL[deepState]) selectedState = deepState;
 if(deepCase && CASE_LABEL[deepCase]) selectedCase = deepCase;
-if(deepCity){
+if(deepCity) withCities(() => {
   const cityMatch = findCity(deepCity + (deepState ? ', ' + deepState : ''));
   if(cityMatch){
     document.getElementById('citySearchInput').value = cityMatch.name + ', ' + cityMatch.state;
-    if(deepCase && CASE_LABEL[deepCase]) selectedCase = deepCase;
-    goToCity(cityMatch, !!(deepCase && CASE_LABEL[deepCase]), (deepCase && CASE_LABEL[deepCase]) ? deepCase : null);
-  }
-}
-// The firms nearest to a town or to the person (?near=Keswick%2C+ON or ?near=me), from the home page search or a shared link
+    goToCity(cityMatch, !!selectedCase, selectedCase);
+  } else if(selectedState) showResults(); // a city with no firm: its state
+});
+// The firms nearest to a town or to the person (?near=Naples%2C+FL or ?near=me), from the home page search or a shared link
 (function(){
   var near = params.get('near');
   if(near && near.trim()) startNearFromUrl(near.trim(), (deepCase && CASE_LABEL[deepCase]) ? deepCase : null);
@@ -979,8 +979,6 @@ if(selectedCase && !deepCity && !deepState && !params.get('near') && !params.get
   if(!bar || ['near','q','city','state'].some(k => params.get(k))) return;
   const txt = document.getElementById('fyLocText'), go = document.getElementById('fyLocGo'), exact = document.getElementById('fyLocExact'), change = document.getElementById('fyLocChange');
   const say = (html, ...show) => { txt.innerHTML = html; [go, exact, change].forEach(b => { b.hidden = !show.includes(b); }); bar.hidden = false; };
-  const covered = STATES.map(p => p.label);
-  const list = covered.length > 1 ? covered.slice(0, -1).join(', ') + ' and ' + covered[covered.length - 1] : covered[0];
   function askExact(){
     if(!navigator.geolocation){ say('Your browser cannot share its location. Type your city in the search box instead.'); return; }
     say('Finding where you are&hellip;');
@@ -995,7 +993,7 @@ if(selectedCase && !deepCity && !deepState && !params.get('near') && !params.get
   fetch('/api/whereami', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : { found: false }).catch(() => ({ found: false })).then(w => {
     if(!w.found){ say('Find lawyers near you.', exact); exact.textContent = 'Use my location'; return; }
     const place = (w.city + ', ' + w.state).replace(/</g, '&lt;');
-    if(!STATE_LABEL[w.state]){ say('You look to be in <b>' + place + '</b>. We list lawyers in ' + list + ' so far.', exact); return; }
+    if(!STATE_LABEL[w.state]){ say('Find lawyers near you.', exact); return; }
     userLoc = { lat: w.lat, lng: w.lng };
     say('You look to be in <b>' + place + '</b>.', go, exact, change);
   });
@@ -1245,23 +1243,18 @@ function showResults(skipScroll){
   // never surface firms from another state, and vice versa.
   const inState = f => !selectedState || f.state === selectedState;
 
-  // The Basic list always shows the FULL roster of firms in the chosen region
-  // (or the whole state, if no region was picked) - case type is used to
-  // sort the closest matches to the top, not to hide everyone else. Practice-
-  // area tags are inferred, not firm-confirmed, so being strict about them
-  // would hide perfectly good local options.
-  // Exception: the city-refine chips are an explicit, deliberate narrow/broaden
-  // action the person just took on a specific city, so there we actually
-  // filter rather than just reorder - picking "Any case type" undoes it instantly.
+  // A practice area shows only the firms tagged for it, everywhere (owner's decision, 25 December 2026; it used to reorder a state's list and
+  // leave the rest below). If no firm in the place has the tag, everyone is shown and a note says so.
   const regionFirms = firms.filter(f => !f.featured && inState(f) && (!selectedRegion || f.region === selectedRegion));
-  let cityFiltering = selectedCityName && selectedCase;
+  const placeName = selectedCityName || (selectedRegion && REGION_LABEL[selectedRegion]) || STATE_LABEL[selectedState] || 'the United States';
+  let areaFiltering = !!selectedCase;
   let widenedNote = '';
-  if(cityFiltering && !regionFirms.some(f => f.caseTypes.includes(selectedCase))){
-    cityFiltering = false;
-    widenedNote = `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedState).toLowerCase()}</strong> in ${selectedCityName} yet, so these are all the lawyers we list there. Featured partners for this case type appear above when available.`;
+  if(areaFiltering && !regionFirms.some(f => f.caseTypes.includes(selectedCase))){
+    areaFiltering = false;
+    widenedNote = `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedState).toLowerCase()}</strong> in ${placeName} yet, so these are all the lawyers we list there. Featured partners for this case type appear above when available.`;
   }
   let regional = regionFirms
-    .filter(f => !cityFiltering || f.caseTypes.includes(selectedCase))
+    .filter(f => !areaFiltering || f.caseTypes.includes(selectedCase))
     .slice()
     .sort((a,b) => {
       if(selectedCityName){
@@ -1314,12 +1307,12 @@ function showResults(skipScroll){
 
   const listBody = document.getElementById('listBody');
   if(!regional.length){
-    const emptyMsg = cityFiltering
-      ? `No ${caseLabel(selectedCase, selectedState).toLowerCase()} listings in ${selectedCityName} yet.<br><button id="widenBtn">Show all case types in ${selectedCityName}</button>`
+    const emptyMsg = areaFiltering
+      ? `No ${caseLabel(selectedCase, selectedState).toLowerCase()} listings in ${placeName} yet.<br><button id="widenBtn">Show all case types in ${placeName}</button>`
       : `No firms in this region yet.<br><button id="widenBtn">Show all of ${STATE_LABEL[selectedState] || 'the United States'}</button>`;
     listBody.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
     document.getElementById('widenBtn')?.addEventListener('click', ()=>{
-      if(cityFiltering){ selectedCase = null; showResults(true); }
+      if(areaFiltering){ selectedCase = null; showResults(true); }
       else { selectedRegion = null; showResults(); }
     });
   } else {
@@ -1634,7 +1627,7 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=14" defer></script>
+<script src="lawdb-map.js?v=15" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>
