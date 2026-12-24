@@ -5,8 +5,9 @@ import { loadCandidates, rankPosts, isPracticeType } from '../lib/home-feed.js';
 import { newsCardsHtml, DIALOG_CSS, STORY_JS, dialogHtml } from '../render/news-page.js';
 import { BLOG_CSS } from '../render/blog-cards.js';
 import { storyPath } from '../lib/stories.js';
-import { cached } from '../lib/http.js';
 import { safePostUrl } from '../render/blog-cards.js';
+import { STATES } from '../lib/us.js';
+import { PRACTICE_NOUN } from '../lib/hubs.js';
 
 export const FIRST = 15; // cards in the page itself
 export const STEP = 15;  // cards per request, the same 15 every time
@@ -80,15 +81,53 @@ export async function withHomeNews(html, env) {
     .transform(new Response(html)).text();
 }
 
-// Articles from the firms in one city, for the Find page (under the results for a city search): GET /api/news?state=FL&city=Miami.
-const dayOf = (d) => {
-  const t = d ? new Date(String(d).replace(' ', 'T') + 'Z') : null;
-  return t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
-};
-export async function newsNearApi({ url, env }) {
-  const state = (url.searchParams.get('state') || '').toUpperCase().slice(0, 3);
-  const city = (url.searchParams.get('city') || '').toLowerCase().slice(0, 80);
-  if (!state || !city) return cached([], 300);
-  const posts = (await loadCandidates(env)).filter((r) => r.state === state && String(r.city || '').toLowerCase() === city).slice(0, 6);
-  return cached(posts.map((r) => ({ title: r.title, firm: r.firmName, date: dayOf(r.publishedAt), href: storyPath(r.firmSlug, r.id, r.title) })), 300);
+// The news feed under the map on the Find page, a state page and a city page: stories from the firms in that place (and practice area), as the same cards the home page has.
+// GET /api/local-news?state=FL&city=Miami&type=injury&offset=15 -> { html, next, total, title }. A place with too few stories widens to its state, then to the whole country,
+// and the title always says which one it is. A firm is never shown twice in a row.
+export const LOCAL_MIN = 5, LOCAL_MIN_FIRMS = 3, LOCAL_PER_FIRM = 6;
+const noRepeat = (posts) => { const i = posts.findIndex((p, n) => n > 0 && p.firmSlug === posts[n - 1].firmSlug); return i === -1 ? posts : posts.slice(0, i); };
+const lawyersOf = (type) => (type ? `${PRACTICE_NOUN[type].toLowerCase()} lawyers` : 'lawyers');
+export async function localNews(env, { state = '', city = '', type = '', offset = 0, limit = STEP } = {}) {
+  const st = STATES[state] ? state : '';
+  const ct = isPracticeType(type) ? type : '';
+  const rank = (rows) => noRepeat(rankPosts(rows, { type: ct, perFirm: LOCAL_PER_FIRM })).slice(0, MAX);
+  const enough = (posts) => posts.length >= LOCAL_MIN && new Set(posts.map((p) => p.firmSlug)).size >= LOCAL_MIN_FIRMS;
+  let posts = [], place = '';
+  if (st) {
+    const rows = await loadCandidates(env, { state: st });
+    const want = String(city || '').trim().toLowerCase();
+    if (want) {
+      const here = rows.filter((r) => String(r.city || '').toLowerCase() === want);
+      posts = rank(here);
+      if (enough(posts)) place = `${here[0].city}, ${st}`;
+    }
+    if (!place) { posts = rank(rows); if (enough(posts)) place = STATES[st]; }
+  }
+  if (!place) { posts = rank(await loadCandidates(env)); place = 'the United States'; }
+  const slice = posts.slice(offset, offset + limit).map((p) => ({ ...p, storyHref: storyPath(p.firmSlug, p.id, p.title) }));
+  return { html: newsCardsHtml(slice, { length: 420 }), next: offset + slice.length < posts.length ? offset + slice.length : null, total: posts.length, title: `News from ${lawyersOf(ct)} in ${place}` };
 }
+
+export async function localNewsApi({ request, env, exec }) {
+  const q = new URL(request.url).searchParams;
+  const state = (q.get('state') || '').toUpperCase().slice(0, 2);
+  const city = (q.get('city') || '').trim().toLowerCase().slice(0, 80);
+  const type = isPracticeType(q.get('type') || '') ? q.get('type') : '';
+  const offset = Math.min(Math.max(parseInt(q.get('offset') || '0', 10) || 0, 0), MAX);
+  const ttl = ttlOf(env) > 0 ? Math.max(ttlOf(env), 300) : 0;
+  const key = new Request(`${new URL(request.url).origin}/api/local-news?${new URLSearchParams({ state, city, type, offset })}`, { method: 'GET' });
+  if (ttl > 0) {
+    const hit = await caches.default.match(key);
+    if (hit) return hit;
+  }
+  const slice = await localNews(env, { state, city, type, offset });
+  const res = new Response(JSON.stringify(slice), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': ttl > 0 ? `public, max-age=${ttl}` : 'no-cache', 'x-content-type-options': 'nosniff' } });
+  if (ttl > 0) exec(caches.default.put(key, res.clone()));
+  return res;
+}
+
+// The look of the story cards and the story that opens over the page, for pages that are static files (the Find page). One source: src/render/blog-cards.js and news-page.js.
+const inner = (css) => css.replace(/<\/?style[^>]*>/g, '');
+const asset = (body, type) => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
+export const newsCardsCss = () => asset(inner(BLOG_CSS) + inner(DIALOG_CSS), 'text/css');
+export const newsCardsJs = () => asset(`document.body.insertAdjacentHTML('beforeend',${JSON.stringify(dialogHtml)});${STORY_JS}`, 'text/javascript');

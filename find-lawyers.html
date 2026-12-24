@@ -42,7 +42,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css"></noscript>
-<link rel="stylesheet" href="lawdb-map.css?v=8">
+<link rel="stylesheet" href="lawdb-map.css?v=9">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -179,26 +179,7 @@
   .city-search-note{ font-size:13.5px; color:var(--ink-soft); margin:12px 0 0; line-height:1.5; }
   .city-search-note button{ font:inherit; font-size:13px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 12px; margin:6px 6px 0 0; color:var(--ink); }
   .city-search-note button:hover{ border-color:var(--ink); }
-  .browse{ max-width:1100px; margin:0 auto; padding:40px 20px 48px; }
-  .browse h2{ font-family:'Source Serif 4',serif; font-size:clamp(22px,3vw,28px); line-height:1.15; margin:0 0 6px; text-wrap:balance; }
-  .browse-lede{ color:var(--ink-soft); font-size:15px; line-height:1.5; max-width:46em; margin:0 0 22px; }
   /* one card per state: its cities as small pills, then its case types as a two-column list with arrows */
-  .browse-prov{ background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px 20px 12px; margin:0 0 16px; box-shadow:0 10px 22px -18px rgba(42,42,42,0.45); }
-  .browse-prov h3{ font-family:'Source Serif 4',serif; font-size:clamp(20px,2.4vw,24px); line-height:1.2; margin:0 0 6px; }
-  .browse-prov h3 a{ color:var(--ink); text-decoration:none; }
-  .browse-prov h3 a::after{ content:' \203A'; color:var(--brass-deep); }
-  .browse-prov h3 a:hover{ color:var(--brass-deep); }
-  .browse-label{ display:flex; align-items:center; gap:12px; margin:16px 0 10px; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--brass-deep); }
-  .browse-label::after{ content:''; flex:0 0 clamp(40px,10vw,120px); height:1px; background:#e6d4a4; }
-  .browse-cities{ margin:0; font-size:14px; line-height:1; display:flex; flex-wrap:wrap; gap:8px; }
-  .browse-cities a{ display:inline-block; padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); text-decoration:none; line-height:1.1; }
-  .browse-cities a:hover{ border-color:var(--brass); background:#f5f5f5; color:var(--brass-deep); }
-  .browse-cases{ margin:0; padding:0; list-style:none; font-size:15px; line-height:1.4; columns:2 300px; column-gap:32px; }
-  .browse-cases li{ break-inside:avoid; border-bottom:1px solid var(--line); }
-  .browse-cases a{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 2px; color:var(--ink); text-decoration:none; }
-  .browse-cases a::after{ content:'\203A'; flex:none; font-size:22px; line-height:1; color:var(--ink-soft); }
-  .browse-cases a:hover{ color:var(--brass-deep); }
-  .browse-cases a:hover::after{ color:var(--brass-deep); }
   .res-guides{ margin:34px 0 10px; }
   .res-guides h2{ font-family:'Source Serif 4',serif; font-size:22px; margin:0 0 4px; }
   .res-guides .rg-sub{ color:var(--ink-soft); font-size:14px; margin:0 0 14px; }
@@ -376,7 +357,8 @@
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="lawdb-search.css?v=2">
-<link rel="stylesheet" href="/home-map.css?v=3">
+<link rel="stylesheet" href="/api/news-cards.css">
+<link rel="stylesheet" href="/local-news.css?v=1">
 <script src="lawdb-places.js?v=1"></script>
 <script src="suggest.js?v=8"></script>
 <style>
@@ -520,14 +502,13 @@
   </div>
 </div>
 
-<section class="hm" id="usmap" aria-labelledby="hmTitle">
-  <div class="hm-in">
-    <div class="hm-head"><span class="hm-eyebrow">Directory coverage</span><h2 id="hmTitle">Law firms across the United States</h2><p id="hmSub">Browse law firms by state and city.</p></div>
-    <div class="hm-scroll" id="hmScroll"><div class="hm-map" id="hmMap"><img class="hm-bg" src="/images/us-map.svg" alt="Map of the United States showing where LawDB lists law firms" width="975" height="610"></div></div>
-  </div>
+<section class="ln" id="localNews" aria-labelledby="lnH">
+  <h2 id="lnH">News from lawyers in the United States</h2>
+  <div class="lw-feed ln-feed" id="lnFeed"></div>
+  <div class="ln-more"><button type="button" id="lnMore" hidden>Show more stories</button><p id="lnMsg" role="status" hidden></p></div>
+  <div id="lnEnd" aria-hidden="true"></div>
 </section>
-
-<!--browse-links--><section class="browse" id="browse" aria-labelledby="browseH"><h2 id="browseH">Browse lawyers by state, city and case type</h2><p class="browse-lede">Pick a city to search the law firms LawDB lists there, or read a guide to a kind of case before you choose.</p><div class="browse-prov"><h3><a href="/find-lawyers?q=lawyer+in+Florida">Lawyers in Florida</a></h3><p class="browse-label">Cities</p><p class="browse-cities"><a href="/find-lawyers?q=lawyer+in+Altamonte+Springs%2C+FL">Altamonte Springs</a> <a href="/find-lawyers?q=lawyer+in+Aventura%2C+FL">Aventura</a> <a href="/find-lawyers?q=lawyer+in+Boca+Raton%2C+FL">Boca Raton</a> <a href="/find-lawyers?q=lawyer+in+Boynton+Beach%2C+FL">Boynton Beach</a> <a href="/find-lawyers?q=lawyer+in+Bradenton%2C+FL">Bradenton</a> <a href="/find-lawyers?q=lawyer+in+Brandon%2C+FL">Brandon</a> <a href="/find-lawyers?q=lawyer+in+Clearwater%2C+FL">Clearwater</a> <a href="/find-lawyers?q=lawyer+in+Coral+Gables%2C+FL">Coral Gables</a> <a href="/find-lawyers?q=lawyer+in+Coral+Springs%2C+FL">Coral Springs</a> <a href="/find-lawyers?q=lawyer+in+Davie%2C+FL">Davie</a> <a href="/find-lawyers?q=lawyer+in+Daytona+Beach%2C+FL">Daytona Beach</a> <a href="/find-lawyers?q=lawyer+in+Delray+Beach%2C+FL">Delray Beach</a> <a href="/find-lawyers?q=lawyer+in+Doral%2C+FL">Doral</a> <a href="/find-lawyers?q=lawyer+in+Fort+Lauderdale%2C+FL">Fort Lauderdale</a> <a href="/find-lawyers?q=lawyer+in+Fort+Myers%2C+FL">Fort Myers</a> <a href="/find-lawyers?q=lawyer+in+Fort+Pierce%2C+FL">Fort Pierce</a> <a href="/find-lawyers?q=lawyer+in+Gainesville%2C+FL">Gainesville</a> <a href="/find-lawyers?q=lawyer+in+Hollywood%2C+FL">Hollywood</a> <a href="/find-lawyers?q=lawyer+in+Jacksonville%2C+FL">Jacksonville</a> <a href="/find-lawyers?q=lawyer+in+Jupiter%2C+FL">Jupiter</a> <a href="/find-lawyers?q=lawyer+in+Kissimmee%2C+FL">Kissimmee</a> <a href="/find-lawyers?q=lawyer+in+Lake+Mary%2C+FL">Lake Mary</a> <a href="/find-lawyers?q=lawyer+in+Lakeland%2C+FL">Lakeland</a> <a href="/find-lawyers?q=lawyer+in+Maitland%2C+FL">Maitland</a> <a href="/find-lawyers?q=lawyer+in+Melbourne%2C+FL">Melbourne</a> <a href="/find-lawyers?q=lawyer+in+Miami%2C+FL">Miami</a> <a href="/find-lawyers?q=lawyer+in+Miami+Beach%2C+FL">Miami Beach</a> <a href="/find-lawyers?q=lawyer+in+Miami+Lakes%2C+FL">Miami Lakes</a> <a href="/find-lawyers?q=lawyer+in+Naples%2C+FL">Naples</a> <a href="/find-lawyers?q=lawyer+in+New+Port+Richey%2C+FL">New Port Richey</a> <a href="/find-lawyers?q=lawyer+in+North+Miami%2C+FL">North Miami</a> <a href="/find-lawyers?q=lawyer+in+Ocala%2C+FL">Ocala</a> <a href="/find-lawyers?q=lawyer+in+Orlando%2C+FL">Orlando</a> <a href="/find-lawyers?q=lawyer+in+Palm+Beach+Gardens%2C+FL">Palm Beach Gardens</a> <a href="/find-lawyers?q=lawyer+in+Panama+City%2C+FL">Panama City</a> <a href="/find-lawyers?q=lawyer+in+Pembroke+Pines%2C+FL">Pembroke Pines</a> <a href="/find-lawyers?q=lawyer+in+Pensacola%2C+FL">Pensacola</a> <a href="/find-lawyers?q=lawyer+in+Plantation%2C+FL">Plantation</a> <a href="/find-lawyers?q=lawyer+in+Pompano+Beach%2C+FL">Pompano Beach</a> <a href="/find-lawyers?q=lawyer+in+Sarasota%2C+FL">Sarasota</a> <a href="/find-lawyers?q=lawyer+in+St+Augustine%2C+FL">St Augustine</a> <a href="/find-lawyers?q=lawyer+in+St+Petersburg%2C+FL">St Petersburg</a> <a href="/find-lawyers?q=lawyer+in+Stuart%2C+FL">Stuart</a> <a href="/find-lawyers?q=lawyer+in+Tallahassee%2C+FL">Tallahassee</a> <a href="/find-lawyers?q=lawyer+in+Tampa%2C+FL">Tampa</a> <a href="/find-lawyers?q=lawyer+in+West+Palm+Beach%2C+FL">West Palm Beach</a> <a href="/find-lawyers?q=lawyer+in+Weston%2C+FL">Weston</a> <a href="/find-lawyers?q=lawyer+in+Winter+Park%2C+FL">Winter Park</a></p><p class="browse-label">Case types</p><ul class="browse-cases"><li><a href="/family-lawyers">Family Law & Divorce</a></li><li><a href="/criminal-defense-lawyers">Criminal Defense</a></li><li><a href="/personal-injury-lawyers">Personal Injury</a></li><li><a href="/traffic-ticket-lawyers">Traffic Tickets</a></li><li><a href="/real-estate-lawyers">Real Estate</a></li><li><a href="/wills-estate-lawyers">Wills, Trusts & Probate</a></li><li><a href="/business-lawyers">Business & Corporate</a></li><li><a href="/employment-lawyers">Employment</a></li><li><a href="/immigration-lawyers">Immigration</a></li><li><a href="/litigation-lawyers">Civil Litigation</a></li></ul></div></section><!--/browse-links-->
+<!--/local-news-->
 
 <footer class="site-footer">
   <div class="foot-grid">
@@ -1653,10 +1634,11 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=13" defer></script>
+<script src="lawdb-map.js?v=14" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>
-<script src="/home-map.js?v=3" defer></script>
+<script src="/api/news-cards.js" defer></script>
+<script src="/local-news.js?v=1" defer></script>
 </body>
 </html>

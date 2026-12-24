@@ -344,23 +344,6 @@
     if(document.activeElement !== q) q.value = t;
     q.title = t;
   }
-  /* Articles from the firms in the city the visitor searched, shown under the lawyers (fetched once per city). */
-  var newsKey = '', newsList = null;
-  function placeNews(){
-    if(!selectedCityName || !selectedState) return '';
-    var key = selectedCityName + '|' + selectedState;
-    if(newsKey !== key){
-      newsKey = key; newsList = null;
-      fetch(ROOT + 'api/news?state=' + encodeURIComponent(selectedState) + '&city=' + encodeURIComponent(selectedCityName))
-        .then(function(r){ return r.ok ? r.json() : []; })
-        .then(function(list){ if(newsKey === key){ newsList = list; renderPanel(); } })
-        .catch(function(){ if(newsKey === key) newsList = []; });
-    }
-    if(!newsList || !newsList.length) return '';
-    return '<section class="gm-news"><h3>Latest from firms in ' + esc(selectedCityName) + '</h3>' +
-      newsList.map(function(n){ return '<a class="gm-news-i" href="' + esc(n.href) + '"><b>' + esc(n.title) + '</b><span>' + esc(n.firm) + ' · ' + esc(n.date) + '</span></a>'; }).join('') +
-      '</section>';
-  }
   function renderPanel(){
     var pages = Math.max(1, Math.ceil(view.length / PER));
     if(page > pages) page = pages;
@@ -377,9 +360,10 @@
     } else {
       html = view.slice((page - 1) * PER, page * PER).map(function(f){ return itemHtml(f); }).join('') + pagerHtml(pages);
     }
-    listEl.innerHTML = note + html + (view.length ? placeNews() : '');
+    listEl.innerHTML = note + html;
     var lb = $('listBody'); if(lb) lb.style.display = base.length ? 'none' : '';
     syncChips();
+    if(window.lawdbLocalNews) window.lawdbLocalNews.sync(); // the news under the map follows the place and the practice area (/local-news.js)
   }
   function renderSel(){
     if(!sel){ selEl.hidden = true; selEl.innerHTML = ''; app.classList.remove('has-sel'); document.body.classList.remove('gm-has-sel'); return; }
@@ -816,26 +800,30 @@
     map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 20, 'circle-color': '#e2bd6a', 'circle-opacity': 0.2 } }, 'firm-pin');
     map.addLayer({ id: 'me-dot', type: 'circle', source: 'me', paint: { 'circle-radius': 7.5, 'circle-color': '#e2bd6a', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } }, 'firm-pin');
 
-    // A basic-firm cluster that lands under a Featured firm's (or a spotlight firm's) pin is hidden: the Featured pin stands alone, with no bubble behind it
-    var CL_LAYERS = ['firm-cluster-halo', 'firm-cluster', 'firm-cluster-core', 'firm-cluster-count'], hiddenKey = '';
-    function hideClustersUnderFeatured(){
+    // Pins and numbered bubbles that would sit on top of each other: under a Featured firm's pin the bubble is hidden (the Featured pin stands alone); a spotlight firm's pin
+    // is hidden instead, so a bubble of 26 firms is never lost to one name. The bubbles are read from the SOURCE, not from what is drawn: reading what is drawn made a hidden
+    // bubble look "not there", so it was shown again, then hidden again, and it blinked for ever (24 December 2026).
+    var CL_LAYERS = ['firm-cluster-halo', 'firm-cluster', 'firm-cluster-core', 'firm-cluster-count'], hiddenKey = '|';
+    function hideOverlaps(){
       try {
-        var fts = map.querySourceFeatures('firms-feat').concat(map.querySourceFeatures('firms-top')), cls = map.queryRenderedFeatures({ layers: ['firm-cluster'] }), ids = [];
-        if(fts.length && cls.length){
-          var fp = fts.map(function(f){ return map.project(f.geometry.coordinates); });
-          cls.forEach(function(c){
-            var cp = map.project(c.geometry.coordinates);
-            for(var i = 0; i < fp.length; i++){ if(Math.abs(fp[i].x - cp.x) < 30 && Math.abs(fp[i].y - cp.y) < 30){ ids.push(c.properties.cluster_id); break; } }
-          });
-        }
-        var key = ids.sort().join(',');
+        var at = function(f){ return map.project(f.geometry.coordinates); };
+        var near = function(a, b){ return Math.abs(a.x - b.x) < 30 && Math.abs(a.y - b.y) < 30; };
+        var seen = {}, cls = map.querySourceFeatures('firms', { filter: ['has', 'point_count'] }).filter(function(c){ var id = c.properties.cluster_id; return seen[id] ? false : (seen[id] = true); })
+          .map(function(c){ return { id: c.properties.cluster_id, p: at(c) }; });
+        var feat = map.querySourceFeatures('firms-feat').map(at), ids = [], tops = [];
+        cls = cls.filter(function(c){ if(!feat.some(function(p){ return near(p, c.p); })) return true; ids.push(c.id); return false; });
+        map.querySourceFeatures('firms-top').forEach(function(f){ var p = at(f), i = f.properties.idx; if(tops.indexOf(i) < 0 && cls.some(function(c){ return near(p, c.p); })) tops.push(i); });
+        var num = function(a, b){ return a - b; }, key = ids.sort(num).join(',') + '|' + tops.sort(num).join(',');
         if(key === hiddenKey) return;
         hiddenKey = key;
         CL_LAYERS.forEach(function(id){ map.setFilter(id, ids.length ? ['all', ['has', 'point_count'], ['!', ['in', ['get', 'cluster_id'], ['literal', ids]]]] : ['has', 'point_count']); });
+        LABELS['firm-top-label'] = tops.length ? ['!', ['in', ['get', 'idx'], ['literal', tops]]] : null;
+        map.setFilter('firm-top-pin', LABELS['firm-top-label']);
+        hideSelLabel(); // puts the names' filters back together: these, and the selected firm's
       } catch(e){}
     }
-    map.on('idle', hideClustersUnderFeatured);
-    map.on('moveend', hideClustersUnderFeatured);
+    map.on('idle', hideOverlaps);
+    map.on('moveend', hideOverlaps);
 
     var tapLayers = ['firm-pin', 'firm-label', 'firm-label-2', 'firm-top-pin', 'firm-top-label', 'firm-feat-pin', 'firm-feat-label', 'lawyer-pin', 'firm-pin-sel', 'firm-pin-sel-gold'];
     function pick(e){

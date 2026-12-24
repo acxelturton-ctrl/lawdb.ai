@@ -60,9 +60,7 @@
 .aic-launch span{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .aic-launch i{ position:absolute; top:-4px; right:-4px; min-width:24px; height:20px; padding:0 6px; box-sizing:border-box; display:grid; place-items:center; border-radius:999px; background:linear-gradient(180deg,#e9c873,#d4ac55); color:#2a2a2a; font:800 11px/1 Inter,sans-serif; letter-spacing:.04em; font-style:normal; box-shadow:0 0 0 2px #fff; }
 .aic-launch.hide{ opacity:0; pointer-events:none; transform:translateY(10px) scale(.9); }
-.aic-launch::after{ content:""; position:absolute; inset:-3px; border-radius:inherit; box-shadow:0 0 0 0 rgba(226,189,106,.65); animation:aicPulse 2.6s ease-out 1.5s 3; pointer-events:none; }
-@keyframes aicPulse{ 0%{ box-shadow:0 0 0 0 rgba(226,189,106,.65); } 100%{ box-shadow:0 0 0 18px rgba(226,189,106,0); } }
-@media (prefers-reduced-motion:reduce){ .aic-launch::after{ animation:none; } .aic-launch{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ .aic-launch{ transition:none; } }
 @media (max-width:640px){ .aic-launch{ width:56px; height:56px; } .aic-launch svg{ width:26px; height:26px; } }
 
 /* the panel the chat opens in */
