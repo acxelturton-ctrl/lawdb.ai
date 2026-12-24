@@ -1,5 +1,6 @@
 // A city page (and, with the same map, a state page) with the map: /florida/miami is the Find page's map and list, already set to that city (the way lawdb.ca's Vancouver page is), with the page's own heading above
-// it and, under it, the same intro, practice areas and firm list the plain page has (src/render/hub-page.js), so the page keeps its text and its links for search engines.
+// it and, under it, the same firm list and city links the plain page has (src/render/hub-page.js), so the page keeps its links for search engines. The plain page's intro and
+// practice-area list are left out: the owner found them too basic to be useful (24 December 2026).
 // It is made from the static Find page (find-lawyers.html) when asked for: the Find page's head is swapped for the city's (title, description, canonical, JSON-LD), its hero
 // is hidden, and a short script picks the city once the map scripts have run. Only that state's firms are downloaded (/firms_data.json?state=FL); the rest are fetched the
 // first time the search box is used (lawdb-map.js, LAWDB_SCOPE). ?firm=<slug> opens the map on that firm (a firm's own page links here with it).
@@ -71,7 +72,7 @@ export function stateNewsHtml(posts, stateName, now = Date.now()) {
 }
 
 export function renderCityMapPage(h, findHtml, { news = [], now = Date.now() } = {}) {
-  const p = hubParts(h);
+  const p = hubParts(h, { practiceChips: false });
   let html = String(findHtml);
   if (!/<body[\s>]/.test(html) || !html.includes('<div class="results" id="results">')) return null; // not the page this was written for: the caller serves the plain page
 
@@ -87,7 +88,7 @@ export function renderCityMapPage(h, findHtml, { news = [], now = Date.now() } =
   const scope = `<script>var LAWDB_SCOPE = ${js(h.spec.state)};</script>`;
   html = html.replace(/<\/head>/i, () => `${p.meta}\n${p.css}\n${CSS}\n${scope}\n</head>`);
   // the page's heading above the map (the map's script styles a .city-hero as the heading of the page, as it does on lawdb.ca's city pages), and under the map the breadcrumb, the
-  // intro, the practice areas, the firm list and the other cities
+  // firm list and the other cities
   const isState = !h.spec.city;
   const place = isState ? h.stateName : `${h.cityName}, ${h.stateName}`;
   if (isState) {
@@ -97,10 +98,10 @@ export function renderCityMapPage(h, findHtml, { news = [], now = Date.now() } =
   } else {
     html = html.replace('<div class="results" id="results">', () => `<div class="city-hero"><h1>Find a Lawyer in ${esc(place)}</h1></div>\n<div class="results" id="results">`);
   }
-  // under the map: (a state) the news from its firms, then the breadcrumb, the intro, the practice areas, the firm list and the other cities
+  // under the map: (a state) the news from its firms, then the breadcrumb, the firm list and the other cities (no intro and no practice-area list: the owner found them too basic, 24 December 2026)
   const main = p.main.replace('<main class="hb-main">', '<main class="hb-main hb-listing">').replace(`<h2>Cities in ${esc(h.stateName)}</h2>`, () => `<h2 id="hb-cities">Cities in ${esc(h.stateName)}</h2>`);
   const lower = (isState ? stateNewsHtml(news, h.stateName, now) : '') +
-    `  <section class="hb-main hb-below" aria-label="About lawyers in ${esc(isState ? h.stateName : h.cityName)}">${p.crumb}<h2>About lawyers in ${esc(place)}</h2><p class="hb-intro">${esc(p.intro)}</p></section>\n${main}`;
+    `  <section class="hb-main hb-below">${p.crumb}</section>\n${main}`;
   html = html.replace(/<section class="hm" id="usmap"/, () => `${lower}\n<section class="hm" id="usmap"`);
   // the home page's decorative map is not on this page
   html = html.replace(/<link[^>]*home-map\.css[^>]*>\s*/gi, '').replace(/<script[^>]*home-map\.js[^>]*><\/script>\s*/gi, '');

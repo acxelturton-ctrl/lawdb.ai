@@ -94,7 +94,8 @@ function firmRow(f) {
 const chips = (items) => `<ul class="hb-chips">${items.map((i) => `<li><a href="${esc(i.href)}">${esc(i.label)} <small>${i.n}</small></a></li>`).join('')}</ul>`;
 
 // The pieces of a hub page, so the city page (src/render/hub-map-page.js) can put the same SEO head, intro and firm list around the map.
-export function hubParts(h) {
+// practiceChips: false leaves out the "Practice areas in ..." list (the map pages have the same choices as filters above the map).
+export function hubParts(h, { practiceChips = true } = {}) {
   const { spec } = h;
   const w = wording(h);
   const path = hubPath(spec);
@@ -114,7 +115,7 @@ export function hubParts(h) {
     `<ul class="hb-list">${shown.map(firmRow).join('')}</ul>` +
     (h.total > shown.length ? `<p class="hb-more">Showing ${shown.length} of ${h.total.toLocaleString('en-US')} firms. ${spec.city ? 'Narrow the list by practice area above.' : 'Pick a city below to see the rest.'}</p>` : ''));
 
-  if (!spec.practice && h.practices.length) {
+  if (practiceChips && !spec.practice && h.practices.length) {
     const base = spec.city ? { state: spec.state, city: spec.city } : { state: spec.state };
     sections.unshift(`<h2>Practice areas in ${esc(w.place)}</h2>` + chips(h.practices.map((p) => ({ href: hubPath({ ...base, practice: p.ct }), label: `${PRACTICE_NOUN[p.ct]} lawyers`, n: p.n }))));
   } else if (spec.practice) {

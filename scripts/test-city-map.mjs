@@ -45,7 +45,7 @@ ok((html.match(/application\/ld\+json/g) || []).length === 2 && /"@type":"Breadc
 ok(html.includes('<div class="city-hero"><h1>Find a Lawyer in Miami, Florida</h1></div>') && (html.match(/<h1[ >]/g) || []).length >= 1, 'the heading above the map is "Find a Lawyer in Miami, Florida" (the map script styles it)');
 ok(html.includes('<script>var LAWDB_SCOPE = "FL";</script>') && html.indexOf('var LAWDB_SCOPE') < html.indexOf('lawdb-map.js'), "the page starts with Florida's firms only (LAWDB_SCOPE is set before the map script)");
 ok(/var NAME = "Miami", ST = "FL";/.test(html) && /pageScriptsP\.then/.test(html) && /findCity\(NAME \+ ', ' \+ ST\)/.test(html) && /showResults\(true\)/.test(html), 'a script picks the city once the page scripts have run, without scrolling');
-ok(/<section class="hb-main hb-below"[^>]*><nav class="hb-crumb"/.test(html) && html.includes('class="hb-chips"') && html.includes('href="/a1"') && html.includes('Practice areas in Miami, FL'), 'under the map: the breadcrumb, the intro, the practice areas and the firm list, with a link to every firm (for search engines)');
+ok(/<section class="hb-main hb-below"[^>]*><nav class="hb-crumb"/.test(html) && html.includes('class="hb-chips"') && html.includes('href="/a1"') && !html.includes('Practice areas in') && !html.includes('About lawyers in'), 'under the map: the breadcrumb, the firm list with a link to every firm and the other cities, and no "About lawyers in" or "Practice areas in" block');
 ok(!/(?:href|src)="(?!https?:|\/|#|data:|mailto:|tel:)/.test(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (m) => m.match(/^<script\b[^>]*>/)[0] + '</script>')), 'every address in a tag is absolute (the page is a folder down from the Find page)');
 ok(html.includes('href="${f.dirUrl}"') && !html.includes('href="/${f.dirUrl}"'), "the page's own script templates are left alone");
 ok(html.includes('lawdb-map.css?v=') && /href="\/lawdb-map\.css/.test(html) && /src="\/lawdb-map\.js/.test(html) && /src="\/map-style\.js/.test(html), 'the map script, its style and the map look are loaded from the site root');
@@ -92,7 +92,7 @@ ok(renderCityMapPage(resolveHub({ state: 'FL', city: 'miami' }, await stateFirms
   ok(/<a class="hb-news-i" href="\/news\/a1\/what-to-do-after-a-miami-car-crash-1">/.test(html) && html.includes('Alpha Family Law - Miami, FL'), 'each links to its story and shows the firm and city');
   ok(/<img src="https:\/\/example\.com\/img\/one\.jpg" alt="" loading="lazy"/.test(html) && !html.includes('hb-news-i" href="http'), 'with its picture');
   ok(/hb-news-box\{max-height:460px;overflow-y:auto/.test(html), 'the list scrolls inside its own box');
-  ok(!html.includes('<script>alert') && html.includes('class="hb-main hb-listing"') && html.includes('<h2>Practice areas in Florida</h2>'), 'the practice areas and firm list are still under the map');
+  ok(!html.includes('<script>alert') && html.includes('class="hb-main hb-listing"') && html.includes('<h2>Law firms in Florida</h2>') && !html.includes('Practice areas in') && !html.includes('About lawyers in') && !/LawDB lists \d/.test(html), 'the firm list is still under the map, without the "Practice areas in" and "About lawyers in" blocks');
   // too few stories: no news box, the rest is the same
   raw.exec("DELETE FROM firm_posts WHERE id > 2");
   html = await (await get('/florida')).text();
