@@ -82,5 +82,9 @@ ok(/\.pf-pin\{[^}]*\}/.test(css) && !/\.pf-pin\{[^}]*position:/.test(css), 'a pi
 const route = readFileSync('src/routes/firm-page.js', 'utf8');
 ok(/CACHE_GENERATION = ([7-9]|[1-9]\d)/.test(route), 'the saved copies of profile pages were refreshed (cache generation)');
 
+// the firm's name above its pin sits on an opaque white pill: with only a text shadow, the base map's own labels (a city name, a street) showed through the gaps between its letters
+const nameRule = (css.match(/\.pf-pin i\{[^}]*\}/) || [''])[0];
+ok(/background:#fff/.test(nameRule) && /border-radius:999px/.test(nameRule) && /padding:2px 8px/.test(nameRule) && !/text-shadow/.test(nameRule), "the name above a firm's pin is on an opaque white pill, so no map label shows through its letters");
+
 if (bad) { console.log(`\n${bad} FAILED`); process.exit(1); }
 console.log('\nprofile map checks passed');
