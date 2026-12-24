@@ -32,7 +32,7 @@
   function fmtKm(d){ return (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km'; }
 
   var LAWYERS = {
-    traffic: 'Traffic ticket lawyers', criminal: 'Criminal defense lawyers', family: 'Family law lawyers',
+    traffic: 'Traffic ticket lawyers', criminal: 'Criminal defense lawyers', family: 'Family lawyers',
     injury: 'Personal injury lawyers', realestate: 'Real estate lawyers', wills: 'Wills & estates lawyers',
     business: 'Business lawyers', employment: 'Employment lawyers', immigration: 'Immigration lawyers', litigation: 'Litigation lawyers'
   };
@@ -939,14 +939,15 @@
   var CITIES = null;
   function cities(){
     if(CITIES) return CITIES;
-    CITIES = (typeof CITY_INDEX !== 'undefined' ? CITY_INDEX : []).map(function(c){ return { c: c, n: norm(c.name) }; });
+    CITIES = (typeof CITY_INDEX !== 'undefined' ? CITY_INDEX : []).map(function(c){ return { c: c, n: norm(c.name), p: c.state, k: c.k || 0 }; });
     CITIES.sort(function(a, b){ return b.n.length - a.n.length; });
     return CITIES;
   }
   function parseQ(q){
-    var n = norm(q), r = { n: n, city: null, prov: null, kase: null, near: /\b(near me|nearby|close to me|around me)\b/.test(n) }, rest = n, i;
-    for(i = 0; i < cities().length; i++){ var c = cities()[i]; if(c.n.length > 2 && hasW(rest, c.n)){ r.city = c.c; rest = (' ' + rest + ' ').replace(' ' + c.n + ' ', ' ').trim(); break; } }
-    if(!r.city) Object.keys(PROVS).forEach(function(k){ if(!r.prov && hasW(rest, k)){ r.prov = PROVS[k]; rest = (' ' + rest + ' ').replace(' ' + k + ' ', ' ').trim(); } });
+    var n = norm(q), r = { n: n, city: null, prov: null, kase: null, near: /\b(near me|nearby|close to me|around me)\b/.test(n) }, rest = n;
+    var at = window.LawdbWhere(q, cities()); // the shared reader in suggest.js
+    r.city = at.city ? at.city.c : null; r.prov = at.city ? null : at.prov;
+    at.words.forEach(function(w){ rest = (' ' + rest + ' ').replace(' ' + w + ' ', ' ').trim(); });
     var best = 0;
     Object.keys(KW).forEach(function(id){ KW[id].forEach(function(w){ if(w.length > best && hasW(rest, w)){ r.kase = id; best = w.length; } }); });
     if(r.kase) KW[r.kase].forEach(function(w){ rest = (' ' + rest + ' ').replace(' ' + w + ' ', ' ').trim(); });
@@ -1114,6 +1115,8 @@
         f.dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(f.address || f.name).replace(/%20/g, '+');
         firms.push(f);
       });
+      if(typeof indexCities === 'function') indexCities(firms);
+      CITIES = null;
     }).catch(function(){ allFirms = null; });
     return allFirms;
   }

@@ -93,7 +93,7 @@ eq(r.firms.map((f) => f.slug), ['f-houston']);
 r = await answer(env, { messages: [], context: { caseType: 'injury' }, pick: { lat: 27.96, lng: -82.5 } });        // "use my location"
 eq(r.ctx.city, 'Tampa');
 r = await answer(env, { messages: [], context: { caseType: 'injury' }, pick: { lat: 61, lng: -149 } });            // far from any listed city
-eq(r.firms, []); ok(/Florida and Texas/.test(r.reply));
+eq(r.firms, []); ok(/bigger city nearby/.test(r.reply) && !/Florida/.test(r.reply));
 
 r = await answer(env, { messages: [], context: { caseType: 'injury', city: 'Miami', state: 'FL' }, pick: { language: 'Spanish' } });
 eq(r.firms.map((f) => f.slug), ['d-miami']); ok(r.ask.chips[0].active === true, 'the Spanish filter shows as on');

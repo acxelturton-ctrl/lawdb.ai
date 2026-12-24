@@ -22,9 +22,8 @@
   var BYID={}; CASES.forEach(function(c){ BYID[c.id]=c; });
   var PROV_NAME={"AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York", "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming"};
   var PROV_WORDS={"alabama": "AL", "al": "AL", "alaska": "AK", "ak": "AK", "arizona": "AZ", "az": "AZ", "arkansas": "AR", "ar": "AR", "california": "CA", "ca": "CA", "colorado": "CO", "co": "CO", "connecticut": "CT", "ct": "CT", "delaware": "DE", "de": "DE", "district of columbia": "DC", "dc": "DC", "florida": "FL", "fl": "FL", "georgia": "GA", "ga": "GA", "hawaii": "HI", "hi": "HI", "idaho": "ID", "id": "ID", "illinois": "IL", "il": "IL", "indiana": "IN", "in": "IN", "iowa": "IA", "ia": "IA", "kansas": "KS", "ks": "KS", "kentucky": "KY", "ky": "KY", "louisiana": "LA", "la": "LA", "maine": "ME", "me": "ME", "maryland": "MD", "md": "MD", "massachusetts": "MA", "ma": "MA", "michigan": "MI", "mi": "MI", "minnesota": "MN", "mn": "MN", "mississippi": "MS", "ms": "MS", "missouri": "MO", "mo": "MO", "montana": "MT", "mt": "MT", "nebraska": "NE", "ne": "NE", "nevada": "NV", "nv": "NV", "new hampshire": "NH", "nh": "NH", "new jersey": "NJ", "nj": "NJ", "new mexico": "NM", "nm": "NM", "new york": "NY", "ny": "NY", "north carolina": "NC", "nc": "NC", "north dakota": "ND", "nd": "ND", "ohio": "OH", "oh": "OH", "oklahoma": "OK", "ok": "OK", "oregon": "OR", "or": "OR", "pennsylvania": "PA", "pa": "PA", "rhode island": "RI", "ri": "RI", "south carolina": "SC", "sc": "SC", "south dakota": "SD", "sd": "SD", "tennessee": "TN", "tn": "TN", "texas": "TX", "tx": "TX", "utah": "UT", "ut": "UT", "vermont": "VT", "vt": "VT", "virginia": "VA", "va": "VA", "washington": "WA", "wa": "WA", "west virginia": "WV", "wv": "WV", "wisconsin": "WI", "wi": "WI", "wyoming": "WY", "wy": "WY", "washington dc": "DC", "d c": "DC", "washington d c": "DC"};
-  var CITY_ALIASES={};
   var FILLER={};'lawyer lawyers attorney attorneys a an the i need needs find finding looking look for to hire firm firms near me in of my get want help with and at around within on '.split(' ').forEach(function(w){ FILLER[w]=1; });
-  var POPULAR=[['injury','Miami','FL'],['family','Tampa','FL'],['criminal','Orlando','FL'],['business','Jacksonville','FL']];
+  var POPULAR=[['injury','Miami','FL'],['family','Atlanta','GA'],['criminal','Houston','TX'],['business','New York','NY']];
   var ICON={
     search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -36,6 +35,48 @@
   var WORDS=[]; CASES.forEach(function(c){ c.words.forEach(function(w){ WORDS.push({id:c.id,w:norm(w)}); }); });
   WORDS.sort(function(a,b){ return b.w.length-a.w.length; });
   function cut(pad,w){ return pad.replace(' '+w+' ',' '); }
+
+  /* Which place did they mean? One reader for the home page box, the Find page box and the map's box (lawdb-map.js), so they cannot disagree.
+     LawdbWhere(raw, cities) with cities = [{n: normalised name, p: state code, k: how many firms, ...}] -> { city (one of those) | null, prov: 'OH' | null, words: [what named it] }
+     - a state is its name, or its code. Codes that are also English words or city nicknames (in, or, me, la ...) count only where a code would be written: "Gary, IN", "Gary IN", "in OR"
+     - a named state limits the city to that state; without one the longest city name wins, then the one with the most firms (Columbus is Ohio's) */
+  var WORDY={'in':1,or:1,me:1,hi:1,ok:1,oh:1,la:1,ma:1,pa:1,de:1,al:1,co:1,id:1,ct:1,md:1,ms:1,mo:1};
+  var NICK={nyc:'New York|NY','new york city':'New York|NY',la:'Los Angeles|CA',sf:'San Francisco|CA',philly:'Philadelphia|PA',vegas:'Las Vegas|NV','ft lauderdale':'Fort Lauderdale|FL','ft worth':'Fort Worth|TX'};
+  var STATE_NAMES=Object.keys(PROV_WORDS).filter(function(k){ return k.length>2; }).sort(function(a,b){ return b.length-a.length; });
+  function code(w){ w=String(w||'').toLowerCase(); return w.length===2&&Object.prototype.hasOwnProperty.call(PROV_WORDS,w)?PROV_WORDS[w]:null; }
+  function where(raw,cities){
+    raw=String(raw==null?'':raw).trim();
+    var pad=' '+norm(raw).replace(/\bd c\b/g,'dc')+' ', toks=pad.trim().split(' '), last=toks[toks.length-1], prev=toks[toks.length-2], r={city:null,prov:null,words:[]}, st=null, sw=null, i, m;
+    function named(list,only){ var b=null; list.forEach(function(c){ if(c.n.length<3||(only&&c.p!==only)||!has(pad,c.n)) return; if(!b||c.n.length>b.n.length||(c.n.length===b.n.length&&(c.k||0)>(b.k||0))) b=c; }); return b; }
+    // the code after a comma: ", FL" in capitals anywhere, or in any case at the end
+    var re=/,\s*([A-Za-z]{2})(?![A-Za-z])/g;
+    while((m=re.exec(raw))){ if(code(m[1])&&(m[1]===m[1].toUpperCase()||re.lastIndex===raw.length)){ st=code(m[1]); sw=m[1].toLowerCase(); } }
+    if(!st) for(i=0;i<toks.length;i++) if(code(toks[i])&&!WORDY[toks[i]]){ st=code(toks[i]); sw=toks[i]; break; }
+    if(!st&&WORDY[last]&&toks.length>1){
+      var caps=/[a-z]/.test(raw)&&/(^|[^A-Za-z])[A-Z]{2}$/.test(raw), before=' '+toks.slice(0,-1).join(' ')+' ';
+      if((caps||(prev==='in'&&last!=='in'&&last!=='me'))&&last!=='la') st=code(last);
+      else if(cities.some(function(c){ return c.p===code(last)&&c.n.length>2&&before.slice(-c.n.length-2)===' '+c.n+' '; })) st=code(last);
+      if(st) sw=last;
+    }
+    // a state's name, unless it is part of a longer city name ("Kansas City", "Virginia Beach")
+    var free=named(cities);
+    if(!st) for(i=0;i<STATE_NAMES.length;i++){
+      var k=STATE_NAMES[i]; if(!has(pad,k)) continue;
+      if(free&&free.n!==k&&has(' '+free.n+' ',k)&&!has(cut(pad,free.n),k)) continue;
+      st=PROV_WORDS[k]; sw=k; break;
+    }
+    if(st&&sw.length>2&&has(pad,sw+' state')){ r.prov=st; r.words=[sw,'state']; return r; }
+    r.city=st?named(cities,st):free;
+    if(r.city) r.words.push(r.city.n);
+    if(!r.city&&!st) for(var a in NICK){
+      if(!has(pad,a)||(a==='la'&&last!=='la')) continue;
+      var pr=NICK[a].split('|'); r.city=cities.filter(function(c){ return c.n===norm(pr[0])&&c.p===pr[1]; })[0]||null;
+      if(r.city){ r.words.push(a); break; }
+    }
+    if(st){ r.prov=st; if(r.words.indexOf(sw)<0) r.words.push(sw); }
+    return r;
+  }
+  window.LawdbWhere=where;
 
   window.LawdbSuggest=function(input,box,opt){
     opt=opt||{};
@@ -49,7 +90,7 @@
       if(pending) return pending;
       pending=(typeof opt.firms==='function'?Promise.resolve(opt.firms()):opt.firms?Promise.resolve(opt.firms):fetch(root+'firms_data.json').then(function(r){return r.json();})).then(function(d){
         firms=d; var seen={}; cities=[];
-        d.forEach(function(f){ var k=f.city+'|'+f.state; if(!seen[k]){ seen[k]=1; cities.push({c:f.city,p:f.state,n:norm(f.city)}); } });
+        d.forEach(function(f){ var k=f.city+'|'+f.state; if(!seen[k]){ seen[k]={c:f.city,p:f.state,n:norm(f.city),k:0}; cities.push(seen[k]); } seen[k].k++; });
         cities.sort(function(a,b){ return b.n.length-a.n.length; });
         return d;
       });
@@ -83,15 +124,14 @@
       return '<div class="ls-i" role="option" data-k="place" data-place="'+esc(pl.label)+'" data-case="'+(kase||'')+'"><span class="ls-ico">'+ICON.pin+'</span><span class="ls-t"><b>'+esc(pl.label)+'</b><small>'+esc(what)+' nearest to '+esc(pl.name)+'</small></span>'+(info?'<span class="ls-r">closest '+kmText(info.km)+'</span>':'')+'</div>';
     }
     function parse(raw){
-      var q=norm(raw), pad=' '+q+' ', r={q:q,kase:null,city:null,prov:null,near:/ (near me|nearby|close to me|around me) /.test(pad),rest:''}, i, k;
+      var q=norm(raw), pad=' '+q+' ', r={q:q,kase:null,city:null,prov:null,near:/ (near me|nearby|close to me|around me) /.test(pad),rest:''}, i;
       for(i=0;i<WORDS.length;i++){ if(has(pad,WORDS[i].w)){ r.kase=WORDS[i].id; pad=cut(pad,WORDS[i].w); break; } }
-      for(i=0;i<cities.length;i++){ if(cities[i].n.length>2&&has(pad,cities[i].n)){ r.city=cities[i]; pad=cut(pad,cities[i].n); break; } }
-      if(!r.city){ for(k in CITY_ALIASES){ if(has(pad,k)){ var a=CITY_ALIASES[k].split('|'); r.city=cityObj(a[0],a[1]); if(r.city){ pad=cut(pad,k); break; } } } }
-      if(!r.city){ for(k in PROV_WORDS){ if(has(pad,k)){ r.prov=PROV_WORDS[k]; pad=cut(pad,k); break; } } }
+      var w=where(raw,cities); r.city=w.city; r.prov=w.city?null:w.prov; w.words.forEach(function(x){ pad=cut(pad,x); });
       r.rest=pad.split(' ').filter(function(t){ return t&&!FILLER[t]; }).join(' ');
       return r;
     }
     function rank(a,b){ return ((b.featured?1:0)-(a.featured?1:0)) || (b.rating-a.rating) || (b.count-a.count); }
+    function cityQ(c){ return c.c+', '+c.p; }
     function inCity(f,c){ return f.city===c.c&&f.state===c.p; }
     function cnt(pred){ var n=0; firms.forEach(function(f){ if(pred(f)) n++; }); return n; }
     function hasCase(f,id){ return (f.caseTypes||[]).indexOf(id)!==-1; }
@@ -162,9 +202,6 @@
       return '<a class="ls-i ls-firm ls-lawyer" role="option" data-k="firm" href="'+root+esc(l.a||(f.slug+'/lawyers'))+'"><span class="ls-pic">'+esc(initials(l.n))+'</span>'+
         '<span class="ls-t"><b>'+esc(l.n)+'</b><small>'+(l.t?esc(l.t)+' &middot; ':'')+esc(f.name)+', '+esc(f.city)+'</small></span></a>';
     }
-    function head(t){ return '<div class="ls-h">'+t+'</div>'; }
-    function allRow(label,query){ return '<div class="ls-i ls-all" role="option" data-k="pick" data-q="'+esc(query)+'"><span class="ls-t"><b>'+esc(label)+'</b></span><span class="ls-r">Enter &#8629;</span></div>'; }
-    function hint(){ return '<div class="ls-empty">No match yet. Try a city or a practice area, like <b>family lawyer in Ottawa</b>.</div>'; }
 
     // the lawyers whose name matches go first when the whole name is typed (four letters or two words), and after the rest while it is still a few letters
     function build(raw){
@@ -194,7 +231,7 @@
         if(list.length){
           html+=head(esc(BYID[p.kase].label)+' in '+esc(p.city.c)+' &middot; '+plural(list.length)+(note||', Featured first'));
           html+=list.slice(0,opt.max||5).map(function(f){ return rowFirm(f,p.kase); }).join('');
-          html+=allRow(list.length>(opt.max||5)?'See all '+list.length+' firms':'Show these on the map',BYID[p.kase].say+' in '+p.city.c);
+          html+=allRow(list.length>(opt.max||5)?'See all '+list.length+' firms':'Show these on the map',BYID[p.kase].say+' in '+cityQ(p.city));
         } else html+=hint();
         return html;
       }
@@ -202,14 +239,14 @@
         var cs=cities.filter(function(c){ return c.p===p.prov; }).map(function(c){ return {c:c,n:cityCount(c,p.kase)}; }).filter(function(x){ return x.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,6);
         html+=head(esc(BYID[p.kase].label)+' in '+esc(PROV_NAME[p.prov])+' &middot; pick a city');
         html+=rowCombo('pin',BYID[p.kase].plural+' in all of '+PROV_NAME[p.prov],'State',BYID[p.kase].say+' in '+PROV_NAME[p.prov],provCount(p.prov,p.kase));
-        html+=cs.map(function(x){ return rowCombo('pin',x.c.c+', '+x.c.p,BYID[p.kase].plural+' in '+x.c.c,BYID[p.kase].say+' in '+x.c.c,x.n); }).join('');
+        html+=cs.map(function(x){ return rowCombo('pin',x.c.c+', '+x.c.p,BYID[p.kase].plural+' in '+x.c.c,BYID[p.kase].say+' in '+cityQ(x.c),x.n); }).join('');
         return html;
       }
       if(p.kase){
         var frag=p.rest, cc=cities.map(function(c){ return {c:c,n:cityCount(c,p.kase)}; }).filter(function(x){ return x.n>0&&(!frag||x.c.n.indexOf(frag)===0||x.c.n.indexOf(' '+frag)!==-1); }).sort(function(a,b){ return b.n-a.n; }).slice(0,6);
         html+=head(esc(BYID[p.kase].label)+' &middot; where are you?');
         if(!frag&&opt.near!==false) html+=rowNear(p.kase);
-        html+=cc.map(function(x){ return rowCombo('pin',x.c.c+', '+x.c.p,BYID[p.kase].plural+' in '+x.c.c,BYID[p.kase].say+' in '+x.c.c,x.n); }).join('');
+        html+=cc.map(function(x){ return rowCombo('pin',x.c.c+', '+x.c.p,BYID[p.kase].plural+' in '+x.c.c,BYID[p.kase].say+' in '+cityQ(x.c),x.n); }).join('');
         if(frag&&frag.length>=3) Object.keys(PROV_WORDS).forEach(function(w){ if(w.length>3&&w.indexOf(frag)===0){ var pv=PROV_WORDS[w]; html+=rowCombo('pin',PROV_NAME[pv],BYID[p.kase].plural+' in all of '+PROV_NAME[pv],BYID[p.kase].say+' in '+PROV_NAME[pv],provCount(pv,p.kase)); } });
         var pr=placeRows(frag,p.kase);
         html+=pr.map(function(pl){ return rowPlace(pl,p.kase); }).join('');
@@ -222,8 +259,8 @@
         var nm=p.city?p.city.c:PROV_NAME[p.prov];
         var rows=CASES.map(function(c){ return {c:c,n:cnt(function(f){ return scope(f)&&hasCase(f,c.id); })}; }).filter(function(x){ return x.n>0; }).sort(function(a,b){ return b.n-a.n; }).slice(0,6);
         html+=head(esc(nm)+' &middot; what do you need?');
-        html+=rows.map(function(x){ return rowCombo('search',x.c.plural+' in '+nm,'Practice area',x.c.say+' in '+nm,x.n); }).join('');
-        if(p.city) html+=rowCombo('pin','All lawyers in '+p.city.c+', '+p.city.p,'Browse every practice area',p.city.c,cityCount(p.city));
+        html+=rows.map(function(x){ return rowCombo('search',x.c.plural+' in '+nm,'Practice area',x.c.say+' in '+(p.city?cityQ(p.city):nm),x.n); }).join('');
+        if(p.city) html+=rowCombo('pin','All lawyers in '+p.city.c+', '+p.city.p,'Browse every practice area',cityQ(p.city),cityCount(p.city));
         return html;
       }
       /* nothing recognized yet: partial words, firm names */
@@ -235,7 +272,7 @@
       var pls=ct.length?[]:placeRows(n,null);
       if(cl.length||ct.length||pv.length||pls.length) html+=head('Suggestions');
       html+=cl.map(function(c){ return rowCombo('search',c.plural,'Practice area · add a city',c.say+' in ',cnt(function(f){ return hasCase(f,c.id); }),true); }).join('');
-      html+=ct.map(function(c){ return rowCombo('pin',c.c+', '+c.p,'City · all practice areas',c.c,cityCount(c)); }).join('');
+      html+=ct.map(function(c){ return rowCombo('pin',c.c+', '+c.p,'City · all practice areas',cityQ(c),cityCount(c)); }).join('');
       html+=pv.map(function(v){ return rowCombo('pin',PROV_NAME[v],'State · pick a practice area',PROV_NAME[v]+' ',provCount(v),true); }).join('');
       html+=pls.map(function(pl){ return rowPlace(pl,null); }).join('');
       if(fm.length) html+=head('Law firms')+fm.map(function(f){ return rowFirm(f,null); }).join('');

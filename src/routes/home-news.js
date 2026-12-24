@@ -86,7 +86,7 @@ export async function withHomeNews(html, env) {
 // and the title always says which one it is. A firm is never shown twice in a row.
 export const LOCAL_MIN = 5, LOCAL_MIN_FIRMS = 3, LOCAL_PER_FIRM = 6;
 const noRepeat = (posts) => { const i = posts.findIndex((p, n) => n > 0 && p.firmSlug === posts[n - 1].firmSlug); return i === -1 ? posts : posts.slice(0, i); };
-const lawyersOf = (type) => (type ? `${PRACTICE_NOUN[type].toLowerCase()} lawyers` : 'lawyers');
+const lawyersOf = (type) => (type ? `${PRACTICE_NOUN[type].toLowerCase().replace(/ law$/, '')} lawyers` : 'lawyers');
 export async function localNews(env, { state = '', city = '', type = '', offset = 0, limit = STEP } = {}) {
   const st = STATES[state] ? state : '';
   const ct = isPracticeType(type) ? type : '';
