@@ -64,7 +64,8 @@ export function spread(posts, gap = GAP) {
 }
 
 // rows: [{ firmSlug, publishedAt, id, caseTypes: [...], image, ...firm fields for firmStrength }]. type: '' or a practice-area key.
-export function rankPosts(rows, { type = '', now = Date.now() } = {}) {
+// perFirm: how many of one firm's stories may be in the feed (a state's own feed has fewer firms, so it allows more).
+export function rankPosts(rows, { type = '', now = Date.now(), perFirm = PER_FIRM } = {}) {
   const scored = rows
     .filter((r) => !type || (r.caseTypes || []).includes(type))
     .map((r) => ({ ...r, score: firmStrength(r) + freshness(r.publishedAt, now) }))
@@ -75,7 +76,7 @@ export function rankPosts(rows, { type = '', now = Date.now() } = {}) {
     const key = r.image ? imageKey(r.image) : '';
     if (key && pics.has(key)) return false; // that picture is already in the feed, on a better-ranked story
     const n = (per.get(r.firmSlug) || 0) + 1;
-    if (n > PER_FIRM) return false;
+    if (n > perFirm) return false;
     per.set(r.firmSlug, n);
     if (key) pics.add(key);
     return true;
@@ -86,8 +87,9 @@ export function rankPosts(rows, { type = '', now = Date.now() } = {}) {
 export const isPracticeType = (t) => Object.prototype.hasOwnProperty.call(PRACTICE, t);
 
 // Every visible article that has a picture, newest 600, with what is needed to rank its firm. The same visibility rule as LawDB News.
-export async function loadCandidates(env) {
-  const { results } = await env.DB.prepare(
+// state: only that state's firms (the newest 600 of the whole country hold too few for one state).
+export async function loadCandidates(env, { state = '' } = {}) {
+  const query = env.DB.prepare(
     `SELECT p.id, p.firm_slug AS firmSlug, json_extract(f.data, '$.name') AS firmName, f.featured AS featured, ff.source AS source,
             p.title, p.url, p.published_at AS publishedAt, p.excerpt, p.image_url AS image, json_extract(f.data, '$.src') AS logo, json_extract(f.data, '$.website') AS website, f.city AS city, f.state AS state,
             f.rating AS rating, f.review_count AS reviewCount, f.about AS about,
@@ -95,9 +97,10 @@ export async function loadCandidates(env) {
             (json_extract(f.data, '$.heroImage') IS NOT NULL) AS hasCover, (f.hours IS NOT NULL) AS hasHours, json_extract(f.data, '$.caseTypes') AS ct
      FROM firm_posts p JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
      JOIN firms f ON f.slug = p.firm_slug AND f.status = 'live' AND (ff.page_only = 0 OR f.featured = 1)
-     WHERE p.image_url IS NOT NULL AND p.image_url != ''
+     WHERE p.image_url IS NOT NULL AND p.image_url != ''${state ? ' AND f.state = ?' : ''}
      ORDER BY p.published_at DESC, p.id DESC LIMIT 600`
-  ).all();
+  );
+  const { results } = await (state ? query.bind(state) : query).all();
   const seen = new Set();
   return dedupeSameSite(results)
     .filter((r) => !isPlaceholderTitle(r.title))

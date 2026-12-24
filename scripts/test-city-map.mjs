@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs';
 import { hubPage } from '../src/routes/hub-page.js';
 import { renderCityMapPage } from '../src/render/hub-map-page.js';
 import { resolveHub, stateFirms } from '../src/lib/hubs.js';
-import { ago, stateNewsHtml } from '../src/render/hub-map-page.js';
 
 const FIND = readFileSync(new URL('../find-lawyers.html', import.meta.url), 'utf8');
 
@@ -45,12 +44,14 @@ ok((html.match(/application\/ld\+json/g) || []).length === 2 && /"@type":"Breadc
 ok(html.includes('<div class="city-hero"><h1>Find a Lawyer in Miami, Florida</h1></div>') && (html.match(/<h1[ >]/g) || []).length >= 1, 'the heading above the map is "Find a Lawyer in Miami, Florida" (the map script styles it)');
 ok(html.includes('<script>var LAWDB_SCOPE = "FL";</script>') && html.indexOf('var LAWDB_SCOPE') < html.indexOf('lawdb-map.js'), "the page starts with Florida's firms only (LAWDB_SCOPE is set before the map script)");
 ok(/var NAME = "Miami", ST = "FL";/.test(html) && /pageScriptsP\.then/.test(html) && /findCity\(NAME \+ ', ' \+ ST\)/.test(html) && /showResults\(true\)/.test(html), 'a script picks the city once the page scripts have run, without scrolling');
-ok(/<section class="hb-main hb-below"[^>]*><nav class="hb-crumb"/.test(html) && html.includes('class="hb-chips"') && html.includes('href="/a1"') && !html.includes('Practice areas in') && !html.includes('About lawyers in'), 'under the map: the breadcrumb, the firm list with a link to every firm and the other cities, and no "About lawyers in" or "Practice areas in" block');
+ok(/<section class="hb-main hb-below"><nav class="hb-crumb"/.test(html) && html.includes('href="/a1"') && html.includes('class="hb-list"') && !html.includes('Practice areas in') && !html.includes('About lawyers in'), 'under the map: the breadcrumb, and a link to every firm (for search engines)');
+ok(/<details class="hb-fold"><summary><span>Law firms in Miami, Florida<\/span><small>\(4 firms\)<\/small>/.test(html) && !/<details[^>]*hb-fold[^>]* open/.test(html), 'the firm list is a closed row, not a long list on the page');
+ok(html.indexOf('id="localNews"') > html.indexOf('id="results"') && html.indexOf('id="localNews"') < html.indexOf('class="hb-fold"') && html.includes('/local-news.js') && html.includes('/api/news-cards.css'), 'the news feed comes straight after the map, before those rows');
 ok(!/(?:href|src)="(?!https?:|\/|#|data:|mailto:|tel:)/.test(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (m) => m.match(/^<script\b[^>]*>/)[0] + '</script>')), 'every address in a tag is absolute (the page is a folder down from the Find page)');
 ok(html.includes('href="${f.dirUrl}"') && !html.includes('href="/${f.dirUrl}"'), "the page's own script templates are left alone");
 ok(html.includes('lawdb-map.css?v=') && /href="\/lawdb-map\.css/.test(html) && /src="\/lawdb-map\.js/.test(html) && /src="\/map-style\.js/.test(html), 'the map script, its style and the map look are loaded from the site root');
 ok(!/home-map\.(js|css)/.test(html), "the home page's decorative map is not loaded");
-ok(html.includes('.fyh,.fyh-stats,#usmap,#browse{display:none!important}'), "the Find page's own hero, home map and browse list are hidden");
+ok(html.includes('.fyh,.fyh-stats{display:none!important}') && !/usmap|class="browse"|us-map\.svg/.test(html), "the Find page's own hero is hidden, and there is no US logo map or browse list");
 ok(html.includes('google-adsense-account') && html.includes('adsbygoogle.js'), 'a city with enough firms keeps the ad code');
 ok(!html.includes('<b>Law</b>') && !html.includes('Evil </script>') && html.includes('Evil &lt;/script&gt;'), 'a firm name with markup cannot break out of the page');
 
@@ -84,32 +85,24 @@ ok(renderCityMapPage(resolveHub({ state: 'FL', city: 'miami' }, await stateFirms
   ok(res.status === 200 && html.includes('id="results"') && html.includes('lawdb-map.js') && html.includes('var LAWDB_SCOPE = "FL"'), 'a state page is the Find page (map, list, search) limited to the state');
   ok(/<title>[^<]*Florida[^<]*<\/title>/.test(html) && (html.match(/<title>/g) || []).length === 1 && html.includes('<link rel="canonical" href="https://lawdb.ai/florida">'), "its title and canonical are the state's");
   ok(html.includes('<h1>Lawyers and law firms in Florida</h1>'), 'the heading is the state\'s, above the map');
-  ok(/class="hb-browse" href="#hb-cities"[^>]*><span>Browse lawyers by city in Florida<\/span><small>\(2 cities\)/.test(html) && html.includes('<h2 id="hb-cities">Cities in Florida</h2>'), 'a "browse by city" row jumps to the list of cities');
+  ok(/<details class="hb-fold hb-top"><summary><span>Browse lawyers by city in Florida<\/span><small>\(2 cities\)/.test(html) && html.includes('href="/florida/miami"'), 'a "browse by city" row opens the list of cities');
   ok(/selectedState = ST; selectedRegion = null; selectedCityName = null; showResults\(true\)/.test(html) && html.includes('var NAME = ""'), 'the page script picks the state, not a city');
-  ok(html.includes('<section class="hb-news"') && html.includes('LawDB News in Florida'), 'the state\'s news list is on the page');
-  const titles = [...html.matchAll(/<span class="hb-news-h">([^<]*)<\/span>/g)].map((m) => m[1]);
-  ok(titles.length === 4 && titles.includes('Understanding &lt;b&gt;Probate&lt;/b&gt; in Florida'), 'every story is listed, with its headline escaped: ' + titles.length);
-  ok(/<a class="hb-news-i" href="\/news\/a1\/what-to-do-after-a-miami-car-crash-1">/.test(html) && html.includes('Alpha Family Law - Miami, FL'), 'each links to its story and shows the firm and city');
-  ok(/<img src="https:\/\/example\.com\/img\/one\.jpg" alt="" loading="lazy"/.test(html) && !html.includes('hb-news-i" href="http'), 'with its picture');
-  ok(/hb-news-box\{max-height:460px;overflow-y:auto/.test(html), 'the list scrolls inside its own box');
-  ok(!html.includes('<script>alert') && html.includes('class="hb-main hb-listing"') && html.includes('<h2>Law firms in Florida</h2>') && !html.includes('Practice areas in') && !html.includes('About lawyers in') && !/LawDB lists \d/.test(html), 'the firm list is still under the map, without the "Practice areas in" and "About lawyers in" blocks');
-  // too few stories: no news box, the rest is the same
-  raw.exec("DELETE FROM firm_posts WHERE id > 2");
+  // four stories from four firms are not enough for a feed of their own, so it widens; the title says so
+  ok(html.includes('<h2 id="lnH">News from lawyers in the United States</h2>') && html.includes('data-key="FL||"'), 'too few stories in the state: the feed widens to the country and says so');
+  post(5, 'a1', 'Slip and Fall Claims', 100, 'https://example.com/img/five.jpg');
   html = await (await get('/florida')).text();
-  ok(!html.includes('hb-news"') && html.includes('id="results"'), 'a state with fewer than three stories has no news box');
-  raw.exec('DELETE FROM firm_posts');
-  html = await (await get('/florida')).text();
-  ok(!html.includes('<section class="hb-news"') && html.includes('id="results"'), 'a state with no stories is just the map page');
+  ok(html.includes('<h2 id="lnH">News from lawyers in Florida</h2>') && /id="lnFeed" data-key="FL\|\|" data-next="">/.test(html), "the state's own news, with its first cards in the page");
+  const cards = html.match(/<article class="lw-bc">[\s\S]*?<\/article>/g) || [];
+  ok(cards.length === 5 && cards.every((c) => /class="lw-bc-img"/.test(c) && /class="lw-teaser"/.test(c) && /class="lw-by"/.test(c)), 'each story is a full card: firm, headline, picture and short description');
+  ok(html.includes('Understanding &lt;b&gt;Probate&lt;/b&gt; in Florida') && html.includes('href="/news/a1/what-to-do-after-a-miami-car-crash-1" data-story'), 'headlines are escaped and open the story');
+  ok(!html.includes('hb-news') && !html.includes('Practice areas in') && !html.includes('About lawyers in') && !/LawDB lists \d/.test(html), 'no small news box and no basic filler');
   // the news cannot take the page down
-  const badNews = { ...env, DB: { prepare: (sql) => (/FROM firm_posts/.test(sql) ? { all() { throw new Error('boom'); } } : DB.prepare(sql)) } };
+  const badNews = { ...env, DB: { prepare: (sql) => (/FROM firm_posts/.test(sql) ? { all() { throw new Error('boom'); }, bind() { return this; } } : DB.prepare(sql)) } };
+  const log = console.error; console.error = () => {};
   res = await get('/florida', badNews);
+  console.error = log;
   html = await res.text();
-  ok(res.status === 200 && html.includes('id="results"') && !html.includes('<section class="hb-news"'), 'if the news cannot be read, the state page is still served without it');
-  // the little pieces
-  const NOW = Date.parse('2026-12-24T12:00:00Z');
-  ok(ago('2026-12-24 11:59:30', NOW) === 'just now' && ago('2026-12-24 11:30:00', NOW) === '30 minutes ago' && ago('2026-12-24 07:00:00', NOW) === '5 hours ago' && ago('2026-12-23 06:00:00', NOW) === '1 day 6 hours ago' && ago('2026-12-20 12:00:00', NOW) === '4 days ago' && ago('2026-11-01 12:00:00', NOW) === 'Nov 1, 2026' && ago('', NOW) === '', 'how long ago: minutes, hours, days, then a date');
-  ok(stateNewsHtml([{ title: 'a', firmSlug: 'x', id: 1 }, { title: 'b', firmSlug: 'x', id: 2 }], 'Florida') === '', 'two stories are not enough for a news box');
-  ok(!stateNewsHtml([1, 2, 3].map((i) => ({ title: 't' + i, firmSlug: 'x' + i, id: i, image: 'javascript:alert(1)', firmName: 'F' })), 'Florida').includes('<img'), 'a picture address that is not https is dropped');
+  ok(res.status === 200 && html.includes('id="results"') && html.includes('<div class="lw-feed ln-feed" id="lnFeed"></div>'), 'if the news cannot be read the page is still served, and the browser asks again');
 }
 
 // ---- the Find page reads what a city page needs
@@ -150,6 +143,6 @@ ok(/\(f\.featured \? ft : spot\[i\] \? tp : b\)\.push/.test(MAP) && /getSource\(
 ok(/id: 'firm-top-pin'/.test(MAP) && /labelLayer\('firm-top-label', 'firms-top', false, null, \{ two: true, sub: 'rate', min: 8/.test(MAP) && /'gm-pin-top': \[1\.15, '#c9a050'\]/.test(MAP), 'a spotlight firm has a larger gold circle and a name from zoom 8');
 ok(/rate: f\.rating > 0 \? [^;]*: firmArea\(f\)/.test(MAP), "with ratings hidden the spotlight's second line is the firm's area, never a rating");
 ok(/'firm-top-pin', 'firm-top-label'/.test(MAP) && /querySourceFeatures\('firms-top'\)/.test(MAP), 'a tap on a spotlight name or pin picks the firm, and a bubble under a spotlight pin is hidden');
-ok(/lawdb-map\.js\?v=13/.test(FIND), 'the Find page loads the new map script version');
+ok(/lawdb-map\.js\?v=14/.test(FIND), 'the Find page loads the new map script version');
 
 console.log('\ncity map page checks passed');

@@ -94,8 +94,7 @@ function firmRow(f) {
 const chips = (items) => `<ul class="hb-chips">${items.map((i) => `<li><a href="${esc(i.href)}">${esc(i.label)} <small>${i.n}</small></a></li>`).join('')}</ul>`;
 
 // The pieces of a hub page, so the city page (src/render/hub-map-page.js) can put the same SEO head, intro and firm list around the map.
-// practiceChips: false leaves out the "Practice areas in ..." list (the map pages have the same choices as filters above the map).
-export function hubParts(h, { practiceChips = true } = {}) {
+export function hubParts(h) {
   const { spec } = h;
   const w = wording(h);
   const path = hubPath(spec);
@@ -110,23 +109,27 @@ export function hubParts(h, { practiceChips = true } = {}) {
   if (spec.practice) trail.push([`${w.noun} lawyers`, path]);
   const crumbHtml = trail.map(([name, href], i) => (i === trail.length - 1 ? `<span>${esc(name)}</span>` : `<a href="${esc(href)}">${esc(name)}</a>`)).join('<span aria-hidden="true">›</span>');
 
+  const listHtml = `<ul class="hb-list">${shown.map(firmRow).join('')}</ul>`;
   const sections = [];
   sections.push(`<h2>${spec.practice ? `${esc(w.noun)} firms in ${esc(w.place)}` : `Law firms in ${esc(w.place)}`}</h2>` +
-    `<ul class="hb-list">${shown.map(firmRow).join('')}</ul>` +
+    listHtml +
     (h.total > shown.length ? `<p class="hb-more">Showing ${shown.length} of ${h.total.toLocaleString('en-US')} firms. ${spec.city ? 'Narrow the list by practice area above.' : 'Pick a city below to see the rest.'}</p>` : ''));
 
-  if (practiceChips && !spec.practice && h.practices.length) {
+  if (!spec.practice && h.practices.length) {
     const base = spec.city ? { state: spec.state, city: spec.city } : { state: spec.state };
     sections.unshift(`<h2>Practice areas in ${esc(w.place)}</h2>` + chips(h.practices.map((p) => ({ href: hubPath({ ...base, practice: p.ct }), label: `${PRACTICE_NOUN[p.ct]} lawyers`, n: p.n }))));
   } else if (spec.practice) {
     const base = spec.city ? { state: spec.state, city: spec.city } : { state: spec.state };
     sections.push(`<h2>Other law firms in ${esc(w.place)}</h2>` + chips([{ href: hubPath(base), label: `All lawyers in ${w.place}`, n: '' }]).replace(' <small></small>', ''));
   }
+  let citiesHtml = '';
   if (!spec.city) {
     const list = h.cities.filter((c) => c.n >= 1).slice(0, 120);
-    sections.push(`<h2>Cities in ${esc(h.stateName)}</h2>` + chips(list.map((c) => ({ href: hubPath({ state: spec.state, city: c.slug, ...(spec.practice ? { practice: spec.practice } : {}) }), label: c.name, n: c.n }))));
+    citiesHtml = chips(list.map((c) => ({ href: hubPath({ state: spec.state, city: c.slug, ...(spec.practice ? { practice: spec.practice } : {}) }), label: c.name, n: c.n })));
+    sections.push(`<h2>Cities in ${esc(h.stateName)}</h2>` + citiesHtml);
   } else if (h.nearby.length) {
-    sections.push(`<h2>Other cities in ${esc(h.stateName)}</h2>` + chips(h.nearby.map((c) => ({ href: hubPath({ state: spec.state, city: c.slug }), label: c.name, n: c.n }))));
+    citiesHtml = chips(h.nearby.map((c) => ({ href: hubPath({ state: spec.state, city: c.slug }), label: c.name, n: c.n })));
+    sections.push(`<h2>Other cities in ${esc(h.stateName)}</h2>` + citiesHtml);
   }
 
   const ld = [
@@ -159,7 +162,7 @@ export function hubParts(h, { practiceChips = true } = {}) {
     '  ' + abs(C.FOOTER),
     '</body>\n</html>\n',
   ].filter(Boolean).join('\n');
-  return { html, meta, css: CSS, band, main, w, desc, url, indexable: !!h.indexable, crumb: `<nav class="hb-crumb" aria-label="Breadcrumb">${crumbHtml}</nav>`, intro: intro(h, w) };
+  return { html, meta, css: CSS, band, main, w, desc, url, indexable: !!h.indexable, crumb: `<nav class="hb-crumb" aria-label="Breadcrumb">${crumbHtml}</nav>`, listHtml, citiesHtml };
 }
 
 export const renderHubPage = (h) => hubParts(h).html;
