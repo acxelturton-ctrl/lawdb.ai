@@ -16,7 +16,7 @@ import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { withoutRatings } from '../lib/ratings-switch.js';
 
-const CACHE_GENERATION = 7; // 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 8; // 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -136,7 +136,7 @@ export async function firmPage({ request, env, ctx }) {
     const tabs = tabsFor(firm, allPosts.length, lawyers.length, jobs.length);
     // A tab the firm has no content for has no page (a plain 404, not a thin page).
     if (!tabs.includes(tab)) return env.ASSETS.fetch(new Request(url.origin + '/__no-such-tab__'));
-    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]), stats: await firmStats(env, firm), verified, managed: !!managed, origin: env.SITE_ORIGIN || url.origin });
+    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]).catch((err) => { console.error('locations lookup failed', m[1], err); return []; }), stats: await firmStats(env, firm), verified, managed: !!managed, origin: env.SITE_ORIGIN || url.origin });
   } catch (err) {
     console.error('profile render failed, serving the saved copy', m[1], err);
     return env.ASSETS.fetch(request);

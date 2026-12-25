@@ -291,7 +291,19 @@ function verifiedHtml(v) {
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
-const OFFICES_CSS = '<style>.offices{margin:22px 0}.offices h2{font-size:18px;margin:0 0 10px}.offices ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}.offices li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.offices .office-name{font-weight:700;color:#2a2a2a}.offices a{color:#2a2a2a;text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.offices a:hover{text-decoration-color:#2a2a2a}.offices-note{margin:10px 0 0;font-size:14px;color:#5f5f5f}</style>';
+// The Locations card: one row per state that opens and closes (<details>, so it needs no script), an office in each with its buttons.
+const OFFICES_CSS = '<style>.locs{background:#fff;border:1px solid #e8e8e8;border-radius:22px;padding:24px 24px 22px;margin:0 0 18px;box-shadow:0 18px 40px -34px rgba(42,42,42,.5)}'
+  + ".locs-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.locs h2{font:700 22px/1.2 'Source Serif 4',Georgia,serif;color:#2a2a2a;margin:0;display:flex;align-items:center;gap:12px}"
+  + ".locs h2::before{content:'';flex:none;width:4px;height:22px;border-radius:3px;background:linear-gradient(180deg,#e2bd6a,#c9a050)}"
+  + '.locs-n{flex:none;font-size:13.5px;color:#6b6b6b}.locs-sub{margin:8px 0 14px;font-size:15px;color:#5f5f5f}'
+  + '.locs details{border:1px solid #e8e8e8;border-radius:12px;overflow:hidden;margin:0 0 8px}.locs details:last-of-type{margin-bottom:0}'
+  + '.locs summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#f6f6f6;font-weight:600;font-size:15.5px;color:#2a2a2a;cursor:pointer;list-style:none}'
+  + '.locs summary::-webkit-details-marker{display:none}.locs summary:hover{background:#f0f0f0}.locs summary:focus-visible{outline:2px solid #c9a050;outline-offset:-2px}'
+  + ".locs summary::after{content:'+';font-size:21px;line-height:1;font-weight:400}.locs details[open] summary::after{content:'\\2212'}"
+  + '.locs-o{padding:14px 16px 16px;border-top:1px solid #e8e8e8}.locs-c{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15.5px;color:#2a2a2a}.locs-c a{color:inherit}'
+  + '.locs-b{font-size:12px;font-weight:600;color:#7a5a16;border:1px solid #dcc48c;border-radius:6px;padding:2px 7px}.locs-a{margin:4px 0 0;font-size:15px;line-height:1.45;color:#5f5f5f}'
+  + '.locs-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}.locs-r a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:1px solid #e0e0e0;border-radius:10px;font-size:14px;font-weight:600;color:#2a2a2a;text-decoration:none;background:#fff}'
+  + '.locs-r a:hover{border-color:#c9a050}.locs-r .locs-v{background:#2a2a2a;border-color:#2a2a2a;color:#fff}.locs-r svg{width:16px;height:16px;color:#b8892f}.locs-note{margin:12px 0 0;font-size:14px;color:#5f5f5f}@media(max-width:719px){.locs{padding:20px 18px;border-radius:20px}}</style>';
 const IMG_ID = /^[0-9a-f]{24}$/;
 
 // Facts the firm's own website states (see src/lib/details.js): shown as a plain list, never as claims of our own.
@@ -310,24 +322,61 @@ function glanceHtml(f) {
   return rows.length >= 2 ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
 }
 
-// Every office of the firm, each address a link to directions. Shown only when the record has offices (most firms have one address).
-function officesHtml(f) {
-  const offices = (Array.isArray(f.offices) ? f.offices : []).filter((o) => o && typeof o.address === 'string' && o.address.trim()).slice(0, 8);
-  if (!offices.length) return '';
-  const items = offices.map((o) => {
-    const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.address.trim()).replace(/%20/g, '+')}`;
-    return `<li>${o.name ? `<span class="office-name">${esc(o.name)}</span>` : ''}<a href="${esc(dir)}" target="_blank" rel="noopener">${esc(o.address.trim())}</a></li>`;
-  }).join('');
-  const note = f.appointmentOnly ? '<p class="offices-note">All offices are by appointment only.</p>' : '';
-  return `\n    <section class="offices" aria-label="${esc(f.name)} offices"><h2>Offices</h2><ul>${items}</ul>${note}</section>`;
+// "906 Convent Ave, Pascagoula, MS 39567" -> street, city and state code; anything it cannot read stays whole.
+const ADDRESS = new RegExp(`^(.*?),\\s*([^,]+?),?\\s+([A-Z]{2}|${Object.values(STATES).join('|')})\\.?(?:,?\\s+\\d{5}(?:-\\d{4})?)?$`, 'i');
+function splitAddress(raw) {
+  const text = String(raw || '').trim().replace(/,?\s*(USA|United States)\.?$/i, '');
+  const m = text.match(ADDRESS);
+  if (!m) return { street: text, city: '', state: '' };
+  const st = m[3].trim(), code = STATES[st.toUpperCase()] ? st.toUpperCase() : Object.keys(STATES).find((k) => STATES[k].toLowerCase() === st.toLowerCase());
+  return code ? { street: m[1].trim(), city: m[2].trim(), state: code } : { street: text, city: '', state: '' };
 }
 
-// The firm's other office pages (a firm with an office in several cities has one page per office): links to the other live pages, main page first.
-function locationsHtml(f, locations) {
-  const list = (Array.isArray(locations) ? locations : []).filter((l) => l && l.slug && l.slug !== f.slug).slice(0, 12);
-  if (!list.length) return '';
-  const items = list.map((l) => `<li><a href="/${esc(l.slug)}" class="office-name">${esc(l.name)}</a><span>${esc([l.city, STATES[l.state] ? l.state : ''].filter(Boolean).join(', '))}</span></li>`).join('');
-  return `\n    <section class="offices other-locations" aria-label="Other ${esc(f.name)} locations"><h2>Other locations</h2><ul>${items}</ul></section>`;
+// Every location of the firm in one card, by state: this page's own address, the other offices saved on its record (firm.offices) and the firm's other pages
+// (siblingsOf in src/lib/locations.js). Shown only when there is more than one.
+function locationsHtml(f, siblings) {
+  const own = (Array.isArray(f.offices) ? f.offices : []).filter((o) => o && typeof o.address === 'string' && o.address.trim()).slice(0, 25);
+  const pages = (Array.isArray(siblings) ? siblings : []).filter((l) => l && l.slug && l.slug !== f.slug).slice(0, 60);
+  if (!own.length && !pages.length) return '';
+  const mainElsewhere = pages.some((l) => l.main);
+  const same = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const seen = new Set([same(f.address)].filter(Boolean));
+  const list = [{ here: true, city: f.city, state: f.state, address: f.address, phone: f.phone, website: f.website, badge: own.length && !mainElsewhere ? 'Main office' : 'This page' }];
+  for (const l of pages) { if (l.address) seen.add(same(l.address)); list.push({ slug: l.slug, city: l.city, state: l.state, address: l.address, phone: l.phone, website: l.website, badge: l.main ? 'Main office' : '' }); }
+  for (const o of own) {
+    if (seen.has(same(o.address))) continue;
+    seen.add(same(o.address));
+    const at = splitAddress(o.address);
+    list.push({ city: o.name || at.city || 'Office', state: at.state, address: o.address, phone: o.phone, website: o.website, badge: '' });
+  }
+  if (list.length < 2) return '';
+  const office = (o) => {
+    const a = String(o.address || '').trim(), at = splitAddress(a);
+    const digits = /^\+?[0-9 ()\-.]{7,30}$/.test(String(o.phone || '')) ? String(o.phone).replace(/\D/g, '') : '';
+    // the firm's website is at the top of the page already: a button only for an office that has one of its own
+    const site = /^https?:\/\/[^\s"'<>]+$/i.test(String(o.website || '')) && same(o.website) !== same(f.website) ? o.website : '';
+    const btn = (href, icon, label, more, ext) => `<a href="${esc(href)}"${ext || ''} aria-label="${esc(more)}">${icon}${label}</a>`;
+    const where = [o.city, o.state].filter(Boolean).join(', ');
+    // the street alone when the city is already the title
+    const line = at.city && String(at.city).toLowerCase() === String(o.city || '').toLowerCase() ? at.street : a;
+    return `<div class="locs-o"><div class="locs-c">${o.slug ? `<b><a href="/${esc(o.slug)}">${esc(o.city)}</a></b>` : `<b>${esc(o.city)}</b>`}${o.badge ? `<span class="locs-b">${o.badge}</span>` : ''}</div>`
+      + (line ? `<p class="locs-a">${esc(line)}</p>` : '') + '<div class="locs-r">'
+      + (o.slug ? btn(`/${o.slug}`, '', 'View', `View the ${where} office`, ' class="locs-v"') : '')
+      + (digits ? btn(`tel:+${digits.length === 10 ? '1' + digits : digits}`, C.ICONS.phone, 'Call', `Call the ${where} office`) : '')
+      + (a ? btn(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a).replace(/%20/g, '+')}`, C.ICONS.pin, 'Directions', `Directions to the ${where} office`, ' target="_blank" rel="noopener"') : '')
+      + (site ? btn(site, C.ICONS.globe, 'Website', `Website of the ${where} office`, ` target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}"`) : '')
+      + '</div></div>';
+  };
+  const by = new Map();
+  for (const o of list) { const k = STATES[o.state] ? o.state : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+  // this page's state first and open, the rest by name; an address with no state we can read comes last
+  const states = [...by.keys()].sort((x, y) => (y === f.state) - (x === f.state) || (x === '') - (y === '') || String(STATES[x]).localeCompare(String(STATES[y])));
+  const rows = states.map((k, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(k ? STATES[k] : 'Other locations')} (${by.get(k).length})</summary>${by.get(k).map(office).join('')}</details>`).join('');
+  const count = states.filter(Boolean).length > 1 ? `${states.filter(Boolean).length} states` : `${list.length} offices`;
+  const note = f.appointmentOnly ? '<p class="locs-note">All offices are by appointment only.</p>' : '';
+  // "offices" is what the owner's page editor looks for: there only when the record has offices the owner can edit
+  return `\n    <section class="locs${own.length ? ' offices' : ''}" id="locations" aria-label="${esc(f.name)} locations"><div class="locs-top"><h2>${String(f.name).length <= 24 ? `${esc(f.name)} locations` : 'Locations'}</h2><span class="locs-n">${count}</span></div>`
+    + `<p class="locs-sub">Find ${/^[aeiou]/i.test(f.name) ? 'an' : 'a'} ${esc(f.name)} office near you.</p>${rows}${note}</section>`;
 }
 
 // "123 Main St, Miami, FL 33131" -> street and ZIP code, the way schema.org wants them.
@@ -569,7 +618,7 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });
 
   // The Overview is the whole profile; a tab page is its own content, then the contact form.
-  const overviewBody = aboutHtml + lawyersStripHtml(f, lawyers, tabs) + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + officesHtml(f) + locationsHtml(f, locations) + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
+  const overviewBody = aboutHtml + lawyersStripHtml(f, lawyers, tabs) + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + locationsHtml(f, locations) + (locHtml ? '\n    ' + locHtml : '') + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
   const jobsBody = () => `<section class="pf-tabpage" aria-label="Jobs at ${esc(f.name)}"><h2>Jobs at ${esc(f.name)}</h2><p class="pf-lead">${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${esc(f.name)}, a firm in ${esc(f.city)}, ${esc(f.state)}. Each opens on its own page, with how to apply. Applications go straight to the firm: LawDB does not collect them.</p>${jobsTabHtml(jobs)}</section>`;
   const tabBody = tab === 'jobs' ? jobsBody() : tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
 

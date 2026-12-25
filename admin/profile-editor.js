@@ -63,7 +63,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const openPlan = () => { if (planEl) { planEl.open = true; planEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   const lockNote = (why) => h('p', { class: 'ed-lock' }, icon('lock'), h('span', null, why, ' ', h('button', { type: 'button', class: 'linkish', onclick: openPlan }, 'Unlock with Featured')));
   const social0 = firm.social && typeof firm.social === 'object' ? firm.social : {};
-  const offices0 = (Array.isArray(firm.offices) ? firm.offices : []).map((o) => ({ name: o.name || '', address: o.address || '' }));
+  const offices0 = (Array.isArray(firm.offices) ? firm.offices : []).map((o) => ({ name: o.name || '', address: o.address || '', phone: o.phone || '', website: o.website || '' }));
 
   const details0 = firm.details && typeof firm.details === 'object' ? firm.details : {};
   const lang0 = (Array.isArray(details0.languages) ? details0.languages : []).filter((l) => LANGUAGES.includes(l));
@@ -99,21 +99,25 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const cats = categoryChecks(firm.caseTypes);
   const hrs = hoursEditor(data.hours);
 
-  // Other offices: a name and an address each.
+  // Other offices: a name and an address each, and optionally that office's own phone and website.
   const officeList = h('div', { class: 'office-list' });
   const officeRows = [];
-  function addOffice(o = { name: '', address: '' }) {
-    const name = text(o.name, { placeholder: 'Name (optional)', maxlength: 80, 'aria-label': 'Office name' });
+  function addOffice(o = { name: '', address: '', phone: '', website: '' }) {
+    const name = text(o.name, { placeholder: 'City or name (optional)', maxlength: 80, 'aria-label': 'Office name' });
     const address = text(o.address, { placeholder: 'Street address, city, state', maxlength: 300, 'aria-label': 'Office address' });
-    const row = { name, address, el: null };
+    const phone = text(o.phone || '', { placeholder: 'Phone (optional)', maxlength: 30, 'aria-label': 'Office phone' });
+    const website = text(o.website || '', { placeholder: 'Website (optional)', maxlength: 300, 'aria-label': 'Office website' });
+    const row = { name, address, phone, website, el: null };
     const remove = h('button', { type: 'button', class: 'ed-x', 'aria-label': 'Remove this office', onclick: () => { officeRows.splice(officeRows.indexOf(row), 1); row.el.remove(); changed(); } }, '×');
-    row.el = h('div', { class: 'office-row' }, name, address, remove);
+    row.el = h('div', { class: 'office-row' }, name, address, remove, h('div', { class: 'office-extra' }, phone, website));
     officeRows.push(row); officeList.append(row.el);
   }
   offices0.forEach(addOffice);
 
   // ---- what changed
-  const currentOffices = () => officeRows.map((r) => ({ name: r.name.value.trim(), address: r.address.value.trim() })).filter((o) => o.address).map((o) => (o.name ? o : { address: o.address }));
+  // an office as it is stored: only the parts that are filled in, in a fixed order, so "nothing changed" is easy to tell
+  const tidyOffice = (o) => ({ ...(o.name ? { name: o.name } : {}), address: o.address, ...(o.phone ? { phone: o.phone } : {}), ...(o.website ? { website: o.website } : {}) });
+  const currentOffices = () => officeRows.map((r) => ({ name: r.name.value.trim(), address: r.address.value.trim(), phone: r.phone.value.trim(), website: r.website.value.trim() })).filter((o) => o.address).map(tidyOffice);
   const num = (v) => (String(v).trim() === '' ? null : Number(v));
   function collect() {
     const p = {};
@@ -142,7 +146,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
       const s = Object.fromEntries(SOCIALS.map(([k]) => [k, social[k].value.trim()]).filter(([, v]) => v));
       const s0 = Object.fromEntries(SOCIALS.map(([k]) => [k, (social0[k] || '').trim()]).filter(([, v]) => v));
       if (JSON.stringify(s) !== JSON.stringify(s0)) p.social = s;
-      const o = currentOffices(); if (JSON.stringify(o) !== JSON.stringify(offices0.filter((x) => x.address).map((x) => (x.name ? x : { address: x.address })))) p.offices = o;
+      const o = currentOffices(); if (JSON.stringify(o) !== JSON.stringify(offices0.filter((x) => x.address).map(tidyOffice))) p.offices = o;
       if (c.appointmentOnly.checked !== !!firm.appointmentOnly) p.appointmentOnly = c.appointmentOnly.checked;
       put('availability', c.availability.value, firm.availability || '');
       if (c.virtual.checked !== (firm.virtual === true)) p.virtual = c.virtual.checked;
