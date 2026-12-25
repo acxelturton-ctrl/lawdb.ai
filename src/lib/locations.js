@@ -8,6 +8,7 @@
 import { HttpError } from './http.js';
 import { audit } from './audit.js';
 import { cleanSlug } from './firm-slug.js';
+import { isState } from './us.js';
 
 export const MAX_LOCATIONS = 5; // extra office pages one firm may have (the admin can link more by hand)
 
@@ -23,15 +24,59 @@ export async function locationsOf(env, mainSlug) {
   ).bind(mainSlug).all()).results.map((r) => ({ ...r, featured: !!r.featured }));
 }
 
-// The other LIVE pages of the same firm (the main and the other locations), for the links on each page.
+// Is this page an office of the same firm? A firm that was collected in several cities has one page per city under one handle: morganmorgan, morganmorgan-al ...
+// A shared handle is not proof (smithlaw and smithlaw-sc are two firms), so there must be evidence in the records:
+//  - the same website, or
+//  - the same social profile AND the same name. A one-word name ("Payne Law Firm") counts only within one state.
+const GENERIC = new Set(('the a of and at law laws lawyer lawyers attorney attorneys firm firms office offices group associates injury accident personal trial criminal defense dui dwi family divorce bankruptcy '
+  + 'legal practice llc pllc pc pa ps llp lp lpa apc aplc co company esq inc chtd').split(' '));
+const words = (name) => [...new Set(String(name || '').split(/ [-\u2013\u2014] |[:|(]/)[0].toLowerCase().replace(/[.'\u2019]/g, '').split(/[^a-z0-9]+/).filter((w) => w && !GENERIC.has(w)))].sort();
+// Addresses many firms share (a profile on another site) say nothing about who the firm is.
+const SHARED_HOST = /(^|\.)(facebook|instagram|linkedin|x|twitter|youtube|google|avvo|justia|findlaw|lawyers|martindale|superlawyers|yelp|linktr|wixsite|weebly|wordpress|square|godaddysites|business)\.[a-z.]+$/;
+const host = (u) => { try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); return SHARED_HOST.test(h) ? '' : h; } catch { return ''; } };
+const profiles = (o) => Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => typeof v === 'string' && v).map(([k, v]) => `${k} ${v.toLowerCase().replace(/\/+$/, '')}`);
+export function sameFirm(a, b) {
+  if (host(a.website) && host(a.website) === host(b.website)) return true;
+  const mine = new Set(profiles(a.social));
+  if (!profiles(b.social).some((x) => mine.has(x))) return false;
+  const [x, y] = [words(a.name), words(b.name)];
+  return x.length > 0 && x.join(' ') === y.join(' ') && (x.length > 1 || a.state === b.state);
+}
+// morganmorgan-al, morganmorgan-al-2 -> morganmorgan
+export const handleBase = (slug) => { const m = String(slug).match(/^(.+)-([a-z]{2})(?:-\d+)?$/); return m && isState(m[2].toUpperCase()) ? m[1] : String(slug); };
+const doorOf = (o) => { const a = String(o.address || '').toLowerCase(); const m = a.match(/\d+[a-z]?\s+\S+/); return m ? `${m[0]} ${String(o.city || '').toLowerCase()}` : ''; };
+
+const OFFICE_COLS = "slug, name, city, state, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, json_extract(data, '$.social') AS social";
+const readOffice = (r) => { let social = null; try { social = JSON.parse(r.social || 'null'); } catch { /* none */ } return { ...r, social }; };
+
+// The other LIVE pages of the same firm, for the Locations card on each page: the ones linked by hand (firm_locations) and the ones found by sameFirm.
+// Only linked pages share a Featured plan; a page found here is shown, nothing more. `main` marks the main listing of linked pages.
 export async function siblingsOf(env, slug) {
   const main = await mainOf(env, slug);
   const root = main ? main.slug : slug;
-  return (await env.DB.prepare(
-    `SELECT slug, name, city, state FROM firms
-     WHERE status = 'live' AND slug != ? AND (slug = ? OR slug IN (SELECT location_slug FROM firm_locations WHERE main_slug = ?))
-     ORDER BY (slug = ?) DESC, state, city, name`
-  ).bind(slug, root, root, root).all()).results;
+  const linked = (await env.DB.prepare('SELECT location_slug AS slug FROM firm_locations WHERE main_slug = ?').bind(root).all()).results.map((r) => r.slug);
+  const hand = new Set(linked.length ? [root, ...linked] : []);
+  const base = handleBase(slug);
+  // '.' comes right after '-', so this range is the handle and everything that starts with "handle-": the primary key answers it without reading the table.
+  // (+status keeps SQLite on that range instead of the index of every live firm.)
+  const { results } = await env.DB.prepare(
+    `SELECT ${OFFICE_COLS} FROM firms WHERE slug >= ?1 AND slug < ?1 || '.' AND +status = 'live' AND (slug = ?1 OR slug GLOB ?1 || '-[a-z][a-z]' OR slug GLOB ?1 || '-[a-z][a-z]-[0-9]*') LIMIT 100`
+  ).bind(base).all();
+  const all = results.map(readOffice);
+  const missing = [...hand].filter((s) => !all.some((r) => r.slug === s)).slice(0, 60);
+  if (missing.length) all.push(...(await env.DB.prepare(`SELECT ${OFFICE_COLS} FROM firms WHERE +status = 'live' AND slug IN (${missing.map(() => '?').join(',')})`).bind(...missing).all()).results.map(readOffice));
+  const me = all.find((r) => r.slug === slug);
+  // everyone connected to this page, directly or through another office
+  const group = all.filter((r) => r.slug === slug || hand.has(r.slug));
+  for (let i = 0; i < group.length; i++) for (const r of all) if (!group.includes(r) && sameFirm(group[i], r)) group.push(r);
+  // two pages at one address are a duplicate listing, not two offices
+  const doors = new Set(me ? [doorOf(me)].filter(Boolean) : []);
+  return group.filter((r) => {
+    if (r.slug === slug) return false;
+    const d = doorOf(r); if (d && doors.has(d) && !hand.has(r.slug)) return false;
+    doors.add(d); return true;
+  }).map(({ social, ...r }) => ({ ...r, main: hand.size > 0 && r.slug === root }))
+    .sort((a, b) => (b.main - a.main) || String(a.state).localeCompare(b.state) || String(a.city).localeCompare(b.city) || (a.slug < b.slug ? -1 : 1));
 }
 
 async function writeFeatured(env, slug, value, actor, why) {

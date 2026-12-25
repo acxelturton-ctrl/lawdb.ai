@@ -81,14 +81,16 @@ export const FIRM_FIELDS = {
     }
     return out;
   },
-  // Other offices: [{ name, address }], up to 8. A row with no address is dropped.
+  // Other offices: [{ name, address, phone, website }], up to 25. A row with no address is dropped.
   offices: (v) => {
-    if (!Array.isArray(v) || v.length > 8) throw new HttpError(422, 'offices must be a list of at most 8 offices');
+    if (!Array.isArray(v) || v.length > 25) throw new HttpError(422, 'offices must be a list of at most 25 offices');
     return v.map((o) => {
       if (!o || typeof o !== 'object') throw new HttpError(422, 'each office needs an address');
       const address = str(o.address ?? '', 0, 300);
       const name = str(o.name ?? '', 0, 80);
-      return address ? { ...(name ? { name } : {}), address } : null;
+      const phone = FIRM_FIELDS.phone(o.phone ?? '');
+      const website = FIRM_FIELDS.website(o.website ?? '');
+      return address ? { ...(name ? { name } : {}), address, ...(phone ? { phone } : {}), ...(website ? { website } : {}) } : null;
     }).filter(Boolean);
   },
   appointmentOnly: (v) => {
