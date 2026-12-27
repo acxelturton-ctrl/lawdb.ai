@@ -359,8 +359,8 @@
 <link rel="stylesheet" href="lawdb-search.css?v=2">
 <link rel="stylesheet" href="/api/news-cards.css">
 <link rel="stylesheet" href="/local-news.css?v=1">
-<script src="lawdb-places.js?v=1"></script>
-<script src="suggest.js?v=9"></script>
+<script src="lawdb-places.js?v=2"></script>
+<script src="suggest.js?v=10"></script>
 <style>
 </style>
 </head>
@@ -1198,9 +1198,9 @@ function showResults(skipScroll){
   // choosing a city or a region leaves "near a spot" mode
   if(selectedNear && (selectedCityName || selectedRegion)) selectedNear = null;
   // near a spot: the closest firms to it, whatever state or city they are in
-  const near = selectedNear ? LawdbPlaces.nearest(firms, selectedNear.lat, selectedNear.lng, { caseId: selectedCase, max: 40 }) : null;
+  const near = selectedNear ? LawdbPlaces.nearest(firms, selectedNear.lat, selectedNear.lng, { caseId: selectedCase, max: 40, featKm: 60 }) : null;
   const nearName = selectedNear ? (selectedNear.me ? 'you' : selectedNear.label) : '';
-  if(near && !selectedState && near.list.length) selectedState = near.list[0].f.state;
+  if(near && !selectedState && near.closest) selectedState = near.closest.f.state;
   setWizard(false);
   document.getElementById('results').classList.add('active');
   document.getElementById('casePill').textContent = selectedCase ? caseLabel(selectedCase, selectedState) : 'Any case type';
@@ -1273,7 +1273,7 @@ function showResults(skipScroll){
     featuredMatches = near.list.filter(x => x.f.featured).map(x => x.f);
     regional = near.list.filter(x => !x.f.featured).map(x => x.f);
     widenedNote = near.widened
-      ? `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedState).toLowerCase()}</strong> within 150 km of ${selectedNear.me ? 'you' : selectedNear.label} yet, so these are the closest lawyers of any kind.`
+      ? `We don't have a firm tagged for <strong>${caseLabel(selectedCase, selectedState).toLowerCase()}</strong> within about 90 miles of ${selectedNear.me ? 'you' : selectedNear.label} yet, so these are the closest lawyers of any kind.`
       : '';
   }
   currentFeatured = featuredMatches;
@@ -1627,7 +1627,7 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=15" defer></script>
+<script src="lawdb-map.js?v=16" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>

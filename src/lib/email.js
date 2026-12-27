@@ -197,13 +197,15 @@ export function marketplaceWaitlistAdminEmail(origin, { name, email, firm, state
 }
 
 // A copy of every form submission for the site's admin(s): the form, the firm it was for (if any), who was told, and what was sent. The admin Leads tab has the same entries.
-export function leadAdminCopyEmail(origin, { form, firmName, firmSlug, ownersNotified, name, email, phone, message }) {
+export function leadAdminCopyEmail(origin, { form, firmName, firmSlug, firmPhone, passOn, ownersNotified, name, email, phone, message }) {
   const link = `${origin}/admin/#leads`;
-  const lines = [['Form', form], ['Firm', firmName ? `${firmName} (${origin}/${firmSlug})` : null], ['Firm owners emailed', firmName ? (ownersNotified ? String(ownersNotified) : 'none: nobody manages this firm yet') : null], ['Name', name], ['Email', email], ['Phone', phone], ['Message', message]].filter(([, v]) => v);
+  const lines = [['Form', form], ['Firm', firmName ? `${firmName} (${origin}/${firmSlug})` : null], ['Firm owners emailed', firmName ? (ownersNotified ? String(ownersNotified) : 'none: nobody manages this firm yet') : null], ['Firm phone', passOn ? firmPhone : null], ['Name', name], ['Email', email], ['Phone', phone], ['Message', message]].filter(([, v]) => v);
+  // nobody at the firm can be told: this copy is the only one, so it asks the admin to pass it on
+  const why = passOn ? `Nobody at ${firmName} manages its LawDB page, so the firm has not been told. Please pass this on: ${firmPhone ? 'call the firm and ask' : 'ask the firm'} where to send it, then set it to Contacted in Leads.` : '';
   return {
-    subject: `New ${form === 'firm-profile' ? 'inquiry' : form + ' form'}${firmName ? ` for ${firmName}` : ''}`,
-    text: `${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll entries: ${link}`,
-    html: `<table cellpadding="4" style="border-collapse:collapse">${lines.map(([k, v]) => `<tr><td style="color:#586170;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${button(link, 'Open the Leads list')}`,
+    subject: passOn ? `Please pass on: a message for ${firmName}` : `New ${form === 'firm-profile' ? 'inquiry' : form + ' form'}${firmName ? ` for ${firmName}` : ''}`,
+    text: `${why ? why + '\n\n' : ''}${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nAll entries: ${link}`,
+    html: `${why ? `<p>${esc(why)}</p>` : ''}<table cellpadding="4" style="border-collapse:collapse">${lines.map(([k, v]) => `<tr><td style="color:#586170;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>${button(link, 'Open the Leads list')}`,
   };
 }
 

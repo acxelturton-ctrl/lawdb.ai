@@ -80,17 +80,23 @@ export async function listLeads({ request, env, url }) {
   const limit = clampInt(url.searchParams.get('limit'), 30, 1, 100);
   const before = clampInt(url.searchParams.get('before'), 0, 0, Number.MAX_SAFE_INTEGER);
 
+  // A message to a firm nobody can be told about (the same rule as createLead): no approved owner other than the admin, and no inquiry address on a Featured page.
+  const admins = [...adminEmails(env)];
+  const passOn = `(l.form NOT IN ('report-listing', 'marketplace-waitlist') AND f.slug IS NOT NULL AND NOT (f.featured = 1 AND COALESCE(f.inquiry_email, '') != '') AND NOT EXISTS (SELECT 1 FROM firm_members m JOIN users u ON u.id = m.user_id
+     WHERE m.firm_slug = f.slug AND m.status = 'approved' AND u.disabled = 0 AND lower(u.email) NOT IN (${admins.map(() => '?').join(',')})))`;
   const where = [];
-  const args = [];
-  if (status) { where.push('status = ?'); args.push(status); }
-  if (before) { where.push('id < ?'); args.push(before); }
+  const args = [...admins];
+  if (status) { where.push('l.status = ?'); args.push(status); }
+  if (before) { where.push('l.id < ?'); args.push(before); }
+  if (url.searchParams.get('passOn') === '1') { where.push(`l.status = 'new' AND ${passOn}`); args.push(...admins); }
   const { results } = await env.DB.prepare(
-    `SELECT id, form, name, email, phone, message, payload, page, status, created_at FROM leads
-     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`
+    `SELECT l.id, l.form, l.name, l.email, l.phone, l.message, l.payload, l.page, l.status, l.created_at, f.name AS firmName, json_extract(f.data, '$.phone') AS firmPhone, ${passOn} AS passOn
+     FROM leads l LEFT JOIN firms f ON f.slug = l.firm_slug
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY l.id DESC LIMIT ?`
   )
     .bind(...args, limit + 1)
     .all();
-  const page = results.slice(0, limit).map((r) => ({ ...r, payload: JSON.parse(r.payload || '{}') }));
+  const page = results.slice(0, limit).map((r) => ({ ...r, passOn: !!r.passOn, payload: JSON.parse(r.payload || '{}') }));
   return reply({ leads: page, next: results.length > limit ? page[page.length - 1].id : null });
 }
 

@@ -147,7 +147,7 @@ async function viewLeads() {
   const list = h('div');
   const more = h('div', { class: 'row' });
   const filter = h('select', { 'aria-label': 'Filter by status' },
-    [['', 'All leads'], ['new', 'New'], ['contacted', 'Contacted'], ['closed', 'Closed'], ['spam', 'Spam']].map(([v, l]) => h('option', { value: v }, l)));
+    [['', 'All leads'], ['pass-on', 'Needs passing on'], ['new', 'New'], ['contacted', 'Contacted'], ['closed', 'Closed'], ['spam', 'Spam']].map(([v, l]) => h('option', { value: v }, l)));
   let next = null;
 
   const card = (l) => {
@@ -165,6 +165,8 @@ async function viewLeads() {
         h('a', { href: 'mailto:' + l.email }, l.email),
         l.phone && h('a', { href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, l.phone),
         h('span', null, l.form), h('span', null, when(l.created_at))),
+      l.passOn && l.status === 'new' && h('p', { class: 'msg-err' }, `Nobody at ${l.firmName} manages its page, so the firm has not been told. `,
+        l.firmPhone ? ['Call ', h('a', { href: 'tel:' + l.firmPhone.replace(/[^\d+]/g, '') }, l.firmPhone), ', ask where to send this, then set the status to contacted.'] : 'Pass this on, then set the status to contacted.'),
       l.message && h('div', { class: 'body' }, l.message),
       extras.length > 0 && h('dl', null, extras.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       h('div', { class: 'row' }, h('label', { class: 'muted' }, 'Status '), status));
@@ -175,10 +177,11 @@ async function viewLeads() {
     more.replaceChildren();
     try {
       const q = new URLSearchParams({ limit: '30' });
-      if (filter.value) q.set('status', filter.value);
+      if (filter.value === 'pass-on') q.set('passOn', '1');
+      else if (filter.value) q.set('status', filter.value);
       if (next) q.set('before', next);
       const data = await api('GET', '/api/admin/leads?' + q);
-      if (!data.leads.length && reset) list.append(h('p', { class: 'muted' }, 'No leads yet.'));
+      if (!data.leads.length && reset) list.append(h('p', { class: 'muted' }, filter.value === 'pass-on' ? 'Nothing to pass on.' : 'No leads yet.'));
       data.leads.forEach((l) => list.append(card(l)));
       next = data.next;
       if (next) more.append(h('button', { type: 'button', onclick: () => load(false) }, 'Load more'));
