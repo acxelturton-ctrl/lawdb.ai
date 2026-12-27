@@ -3,6 +3,7 @@
 // src/lib/      shared helpers (http, crypto, auth, email, audit, firm-edit)
 // src/routes/   public.js (no login), auth.js (sign in/out), account.js (firm owners), admin.js (admins only)
 
+import * as bookCall from './routes/book-call.js';
 import * as homeNews from './routes/home-news.js';
 import * as ai from './routes/ai.js';
 import * as network from './routes/network.js';
@@ -74,6 +75,8 @@ const ROUTES = [
   route('GET', '/api/map', mapPoints),
   route('GET', '/api/whereami', whereAmI),
   route('GET', '/api/totals', pub.totals),
+  route('GET', '/api/book-call/times', bookCall.times),
+  route('POST', '/api/book-call', bookCall.make),
   route('GET', '/api/firms/:slug', pub.getFirm),
   route('GET', '/api/blog', pub.listBlog),
   route('GET', '/api/home-news', homeNews.homeNewsApi),
