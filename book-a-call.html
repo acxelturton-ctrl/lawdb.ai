@@ -104,7 +104,7 @@
 </style>
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="book-call.css?v=2">
+<link rel="stylesheet" href="book-call.css?v=3">
 </head>
 <body class="pg-book">
 
@@ -201,13 +201,36 @@
       <li>Already on LawDB? We’d love to see our <a href="/badge">LawDB badge</a> on your website. That part is optional.</li>
     </ul>
     <div class="bk-logo"><img src="/images/logo-icon.png" alt="">Law<span>DB</span></div>
-    <div class="bk-cal"><div id="bkCal" data-url="https://calendly.com/lawdb-info/30min"><p class="bk-wait" id="bkWait">Loading the calendar&hellip;</p></div></div>
-    <p class="bk-small">Calendar not showing? <a href="https://calendly.com/lawdb-info/30min" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
+    <div class="bk-book" id="bkCal">
+      <p class="bk-wait" id="bkWait">Loading open times…</p>
+      <p class="bk-note" id="bkNote" role="status" hidden></p>
+      <div class="bk-pick" id="bkPick" hidden>
+        <div>
+          <div class="bk-month"><button type="button" id="bkPrev" aria-label="Earlier month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="bkMonth" aria-live="polite"></h3><button type="button" id="bkNext" aria-label="Later month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <div class="bk-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+          <div class="bk-days" id="bkDays"></div>
+          <label class="bk-zone">Times shown in <select id="bkZone"></select></label>
+        </div>
+        <div class="bk-slots" id="bkSlots"></div>
+      </div>
+      <form class="bk-form" id="bkForm" hidden>
+        <p class="bk-chosen"><b id="bkChosen" tabindex="-1"></b><button type="button" id="bkBack">Change</button></p>
+        <label>Your name<input name="name" type="text" autocomplete="name" maxlength="100" required></label>
+        <label>Your email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label id="bkAbout">Your firm’s website or name<input name="about" type="text" maxlength="300" placeholder="So we can look you up before the call"></label>
+        <input class="bk-trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="bk-go" id="bkSend" type="submit">Book my call</button>
+      </form>
+    </div>
+    <div class="bk-cal"><div id="calendlyWidget" hidden data-url="https://calendly.com/lawdb-info/30min?hide_event_type_details=1&amp;background_color=ffffff&amp;text_color=2a2a2a&amp;primary_color=c9a050&amp;hide_gdpr_banner=1"></div></div>
+    <p class="bk-small" id="bkAlt" hidden>Calendar not showing? <a href="https://calendly.com/lawdb-info/30min" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
+    <noscript><p class="bk-small"><a href="https://calendly.com/lawdb-info/30min">Pick a time for your call</a></p></noscript>
     <p class="bk-small">By booking, you agree that LawDB may contact you about your call. See our <a href="/terms">Terms</a> and <a href="/privacy-policy">Privacy Policy</a>.</p>
   </section>
 
   <section class="bk-card" id="booked" tabindex="-1" hidden>
     <div class="bk-top"><span class="bk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span><h2>You’re booked!</h2></div>
+    <p id="bkWhen" hidden></p>
     <p>Check your email for the invite. Your Google Meet link is in it, and so is a link to change the time.</p>
     <p>To get the most from the call, have these ready: your website address, the cities you serve, and the kind of cases you want more of.</p>
     <a class="bk-go" href="/add-your-firm">Find or add your firm</a>
@@ -290,6 +313,6 @@
 </script>
 
 <script src="site.js" defer></script>
-<script src="book-call.js?v=2" defer></script>
+<script src="book-call.js?v=3" defer></script>
 </body>
 </html>

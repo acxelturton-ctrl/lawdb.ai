@@ -131,3 +131,7 @@ People can sign in four ways. All of them end in the same session cookie, and `A
 - **Email link, Google, LinkedIn:** unchanged. A person who signed up one way can add the others later.
 
 Tests: `scripts/test-passwords.mjs`. Migration: `migrations/0006_passwords.sql`.
+
+## The booking calendar on /book-a-call
+
+`book-call.js`, `src/routes/book-call.js`, `src/lib/calendly.js`, `scripts/test-book-call.mjs`; the same setup as lawdb.ca's. A month, the times of the chosen day and a three-box form, all on LawDB; Calendly works behind it, so the owner's hours, the invite, the Google Meet link and the reminders are still set in Calendly. `GET /api/book-call/times?w=0|1` gives the open times of two 31-day stretches as UTC moments (kept two minutes); `POST /api/book-call` checks that the time is still open, then books it. The event is `calendly.com/lawdb-info/30min` (`CALENDLY_EVENT` overrides it). Calendly's own calendar (`#calendlyWidget`, loaded only then) takes over when there is no `CALENDLY_TOKEN`, the token stops working, the event needs something the form lacks, or the day's limit is reached. One visitor can try four times a day (`book-visitor` in `stats_daily`, a scrambled code kept two days). Names and addresses are not stored or logged here. Bookings with no campaign carry `utm_source=lawdb.ai`, so they can be told from lawdb.ca's in Calendly.
