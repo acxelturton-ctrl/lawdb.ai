@@ -76,6 +76,7 @@ const ROUTES = [
   route('GET', '/api/totals', pub.totals),
   route('GET', '/api/firms/:slug', pub.getFirm),
   route('GET', '/api/blog', pub.listBlog),
+  route('GET', '/api/search-index', dyn.searchIndexJson),
   route('GET', '/api/home-news', homeNews.homeNewsApi),
   route('GET', '/api/home-slider', homeNews.homeSliderApi),
   route('GET', '/api/local-news', homeNews.localNewsApi),

@@ -23,7 +23,7 @@ ok(/SHOW_GOOGLE_RATINGS \? r\.rating/.test(src('../src/routes/social.js')), 'the
 
 // the pages and scripts print nothing for a firm without one
 ok(/f\.rating > 0 \? `<div class="frate">/.test(src('../find-lawyers.html')) && /f\.rating > 0 \? starString/.test(src('../find-lawyers.html')), 'the Find page prints no stars for an unrated firm');
-ok(/\(f\.rating>0\?'<span class="ls-r ls-rate">/.test(src('../suggest.js')), 'the search suggestions print no stars for an unrated firm');
+ok(/spot\.count>0\?'<span class="ls-r ls-rate">/.test(src('../suggest.js')), 'the search suggestions print no stars for an unrated firm');
 ok(!/No Google rating on LawDB yet/.test(src('../city-pages.js')), 'the city page does not announce that a firm has no rating');
 const mp = src('../lawdb-map.js');
 ok(/f\.rating > 0 \? \[\['rv', 'Reviews'\]\] : \[\]/.test(mp) && /anyRated \? chipHtml\('top'/.test(mp), 'the map has no Reviews tab and no Top rated chip without ratings');

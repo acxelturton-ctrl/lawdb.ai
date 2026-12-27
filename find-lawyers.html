@@ -42,7 +42,7 @@
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="dns-prefetch" href="https://tiles.openfreemap.org">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css"></noscript>
-<link rel="stylesheet" href="lawdb-map.css?v=9">
+<link rel="stylesheet" href="lawdb-map.css?v=10">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
@@ -356,11 +356,11 @@
 </style>
 <link rel="stylesheet" href="desktop.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="lawdb-search.css?v=2">
+<link rel="stylesheet" href="lawdb-search.css?v=3">
 <link rel="stylesheet" href="/api/news-cards.css">
 <link rel="stylesheet" href="/local-news.css?v=1">
 <script src="lawdb-places.js?v=2"></script>
-<script src="suggest.js?v=10"></script>
+<script src="suggest.js?v=11"></script>
 <style>
 </style>
 </head>
@@ -887,7 +887,12 @@ function searchNow(){
   }
   showSearchHelp(`We couldn't find a city or a type of lawyer in "${raw.replace(/</g,'&lt;')}". Try something like <strong>car accident lawyer in Miami</strong>, or browse by case type below.`);
 }
-fyForm.addEventListener('submit', e => { e.preventDefault(); closeSug(); runSearch(); });
+// A firm's or a lawyer's name goes to their page, a misspelled search is run as it was meant, and everything else is the search above (suggest.js, ask)
+function smartSearch(replace){
+  if(!fyInput.value.trim()){ closeSug(); runSearch(); return; }
+  fySearch.ask(fyInput.value.trim(), q => { closeSug(); fyInput.value = q; renderLive(); runSearch(); }, replace);
+}
+fyForm.addEventListener('submit', e => { e.preventDefault(); smartSearch(); });
 
 // Location first: where the visitor is (set below), so a search needs only the kind of lawyer. { lat, lng } or null.
 let userLoc = null;
@@ -957,7 +962,7 @@ if(deepCity) withCities(() => {
 // runs through the same smart search as the bar on this page.
 (function(){
   var q = new URLSearchParams(window.location.search).get('q');
-  if(q && q.trim()){ fyInput.value = q.trim(); renderLive(); runSearch(); }
+  if(q && q.trim()){ fyInput.value = q.trim(); renderLive(); smartSearch(true); }
 })();
 // With a state in hand (and a case type, or not), go straight to the map - the path the map tiles on
 // the location pages use. A region in the URL too zooms to that area instead of the whole state.
@@ -1627,7 +1632,7 @@ async function renderMap(list){
 </script>
 <!-- LAWDB-MAP-START -->
 <script src="map-style.js?v=2" defer></script>
-<script src="lawdb-map.js?v=16" defer></script>
+<script src="lawdb-map.js?v=17" defer></script>
 <!-- LAWDB-MAP-END -->
 <script src="site.js" defer></script>
 <script src="/follow.js" defer></script>

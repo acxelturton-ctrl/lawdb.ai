@@ -24,7 +24,7 @@ for (const [q, want] of [
 
 const list = JSON.parse(FIND.match(/const STATES = (\[.*?\]);/)[1]);
 ok(list.length === 51 && list.every((s) => STATES[s.code] === s.label), 'the Find page knows all 50 states and D.C.');
-ok(/function parseSearch[\s\S]{0,700}whereIn\(raw\)/.test(FIND) && /window\.LawdbWhere\(q, cities\(\)\)/.test(MAP) && /var w=where\(raw,cities\)/.test(src), 'all three search boxes use the one reader');
+ok(/function parseSearch[\s\S]{0,700}whereIn\(raw\)/.test(FIND) && /window\.LawdbWhere\(q, cities\(\)\)/.test(MAP) && /var w=where\(raw,E\.cities\)/.test(src), 'all three search boxes use the one reader');
 ok(!/cityFiltering/.test(FIND) && /let areaFiltering = !!selectedCase;/.test(FIND), 'a practice area shows only the firms tagged for it, in a state as in a city');
 const pages = [FIND, HOME, src, MAP, readFileSync('about.html', 'utf8'), readFileSync('contact.html', 'utf8'), readFileSync('src/render/firm-chunks.generated.js', 'utf8'), readFileSync('src/lib/ai-match.js', 'utf8')].join('\n');
 ok(!/Florida and Texas|more states coming|starting with Florida|Ottawa/i.test(pages), 'nothing says only Florida and Texas are covered');

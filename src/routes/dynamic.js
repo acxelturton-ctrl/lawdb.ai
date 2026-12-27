@@ -9,6 +9,8 @@ import { SLUG_STATE, STATES } from '../lib/us.js';
 import { PAID_SQL, MAX_LAWYERS } from '../lib/lawyers.js';
 import { withHomeNews } from './home-news.js';
 import { withHomeShowcase } from './home-showcase.js';
+import { searchOffices } from '../lib/locations.js';
+import { searchIndexBody } from '../lib/search-index.js';
 import { withoutRatings } from '../lib/ratings-switch.js';
 
 const cacheSeconds = (env) => {
@@ -19,12 +21,13 @@ const cacheSeconds = (env) => {
 // What the browser needs to list and map a firm. These stay in the database (and on the firm's own page) but are not sent with the
 // directory list: a Maps link nobody reads, a one-line blurb, the picture files of the firm's own page, the Directions link, which the
 // page rebuilds from the address (see SHIM), and the social links, which only the firm's own page shows (about a sixth of the list).
-export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social'];
-const slimRow = (json, lawyers) => {
+export const DROPPED_FIELDS = ['mapsUrl', 'blurb', 'dirUrl', 'heroImage', 'bioImage', 'details', 'bookingUrl', 'social', 'offices'];
+const slimRow = (json, lawyers, offices) => {
   const o = withoutRatings(JSON.parse(json));
   for (const k of DROPPED_FIELDS) delete o[k];
   const lp = lawyers && lawyers.get(o.slug);
   if (lp && lp.length) o.lp = lp; // the lawyers the firm's Lawyers tab shows, so the search box can find a lawyer by name (suggest.js): n name, t title, a their own page (when they have one)
+  if (offices && offices.has(o.slug)) Object.assign(o, offices.get(o.slug)); // `of`, the firm's offices, or `om`, the listing that has them: one row per firm in the search boxes (officesForSearch, src/lib/locations.js)
   return JSON.stringify(o);
 };
 
@@ -54,8 +57,9 @@ async function searchLawyers(env) {
 async function firmsBody(env, state = null) {
   const st = env.DB.prepare("SELECT data FROM firms WHERE status = 'live'" + (state ? ' AND state = ?' : '') + ' ORDER BY rowid');
   const { results } = await (state ? st.bind(state) : st).all();
-  const lawyers = await searchLawyers(env);
-  return '[' + results.map((r) => slimRow(r.data, lawyers)).join(',') + ']';
+  // a state's list goes without the offices: lawdb-map.js takes them from the whole list
+  const [lawyers, offices] = await Promise.all([searchLawyers(env), state ? null : searchOffices(env).catch((err) => { console.error('offices for the firm list failed, serving it without them', err); return null; })]);
+  return '[' + results.map((r) => slimRow(r.data, lawyers, offices)).join(',') + ']';
 }
 
 // A city page or state hub lists one state; anything else gets everything.
@@ -143,6 +147,8 @@ export const firmsJson = (c) => {
   const state = STATES[st] ? st : null;
   return serveData(c, () => firmsBody(c.env, state), state ? `state=${state}` : '');
 };
+// what the search box needs beyond the firm list, fetched once someone types
+export const searchIndexJson = (c) => serveData({ ...c, ctx: { waitUntil: c.exec } }, () => searchIndexBody(c.env)); // an /api route gets `exec`, not the whole context
 export const blogJson = (c) => serveData(c, () => blogBody(c.env));
 export const hoursJson = (c) => serveData(c, () => hoursBody(c.env));
 

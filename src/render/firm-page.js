@@ -1,6 +1,7 @@
 // Renders a firm profile page from a database record: the one page every firm has. Built from the same chunks as the saved copies of the pages
 // (see scripts/extract-firm-template.mjs), so a rendered page looks like the originals.
 import { cleanDetails } from '../lib/details.js';
+import { splitAddress } from '../lib/locations.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
 import { renderFirmArticles, renderFirmArticlesPage } from './blog-cards.js';
@@ -320,16 +321,6 @@ function glanceHtml(f) {
   ].filter(Boolean);
   // one row alone (usually just the year founded) makes a box too thin to be worth showing
   return rows.length >= 2 ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
-}
-
-// "906 Convent Ave, Pascagoula, MS 39567" -> street, city and state code; anything it cannot read stays whole.
-const ADDRESS = new RegExp(`^(.*?),\\s*([^,]+?),?\\s+([A-Z]{2}|${Object.values(STATES).join('|')})\\.?(?:,?\\s+\\d{5}(?:-\\d{4})?)?$`, 'i');
-function splitAddress(raw) {
-  const text = String(raw || '').trim().replace(/,?\s*(USA|United States)\.?$/i, '');
-  const m = text.match(ADDRESS);
-  if (!m) return { street: text, city: '', state: '' };
-  const st = m[3].trim(), code = STATES[st.toUpperCase()] ? st.toUpperCase() : Object.keys(STATES).find((k) => STATES[k].toLowerCase() === st.toLowerCase());
-  return code ? { street: m[1].trim(), city: m[2].trim(), state: code } : { street: text, city: '', state: '' };
 }
 
 // Every location of the firm in one card, by state: this page's own address, the other offices saved on its record (firm.offices) and the firm's other pages

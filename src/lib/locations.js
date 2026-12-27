@@ -8,7 +8,7 @@
 import { HttpError } from './http.js';
 import { audit } from './audit.js';
 import { cleanSlug } from './firm-slug.js';
-import { isState } from './us.js';
+import { isState, STATES } from './us.js';
 
 export const MAX_LOCATIONS = 5; // extra office pages one firm may have (the admin can link more by hand)
 
@@ -45,6 +45,56 @@ export function sameFirm(a, b) {
 // morganmorgan-al, morganmorgan-al-2 -> morganmorgan
 export const handleBase = (slug) => { const m = String(slug).match(/^(.+)-([a-z]{2})(?:-\d+)?$/); return m && isState(m[2].toUpperCase()) ? m[1] : String(slug); };
 const doorOf = (o) => { const a = String(o.address || '').toLowerCase(); const m = a.match(/\d+[a-z]?\s+\S+/); return m ? `${m[0]} ${String(o.city || '').toLowerCase()}` : ''; };
+
+// "906 Convent Ave, Pascagoula, MS 39567" -> street, city and state code; anything it cannot read stays whole.
+const ADDRESS = new RegExp(`^(.*?),\\s*([^,]+?),?\\s+([A-Z]{2}|${Object.values(STATES).join('|')})\\.?(?:,?\\s+\\d{5}(?:-\\d{4})?)?$`, 'i');
+export function splitAddress(raw) {
+  const text = String(raw || '').trim().replace(/,?\s*(USA|United States)\.?$/i, '');
+  const m = text.match(ADDRESS);
+  if (!m) return { street: text, city: '', state: '' };
+  const st = m[3].trim(), code = STATES[st.toUpperCase()] ? st.toUpperCase() : Object.keys(STATES).find((k) => STATES[k].toLowerCase() === st.toLowerCase());
+  return code ? { street: m[1].trim(), city: m[2].trim(), state: code } : { street: text, city: '', state: '' };
+}
+
+// What the search boxes need to draw ONE row per firm, with its offices under it (suggest.js, lawdb-map.js). The same rule as the Locations card (sameFirm within one handle, or linked by hand).
+// rows: [{ slug, name, city, state, address, website, featured, social, offices }], links: [{ main, location }].
+// Map: main listing -> { of: [{ c: city, p: state, a: address of the page, s?: slug of its own listing }] } when it has two offices or more; its other listings -> { om: slug of the main one }.
+export function officesForSearch(rows, links = []) {
+  const at = new Map(rows.map((r) => [r.slug, r])), up = new Map(), mains = new Set(links.map((l) => l.main)), out = new Map();
+  const root = (s) => { while (up.has(s)) s = up.get(s); return s; };
+  const join = (a, b) => { const x = root(a), y = root(b); if (x !== y && at.has(a) && at.has(b)) up.set(x, y); };
+  const byBase = new Map();
+  for (const r of rows) { const k = handleBase(r.slug); if (!byBase.has(k)) byBase.set(k, []); byBase.get(k).push(r); }
+  for (const set of byBase.values()) for (let i = 1; i < set.length; i++) for (let j = 0; j < i; j++) if (root(set[i].slug) !== root(set[j].slug) && sameFirm(set[i], set[j])) join(set[i].slug, set[j].slug);
+  for (const l of links) join(l.location, l.main);
+  const groups = new Map();
+  for (const r of rows) { const k = root(r.slug); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  for (const set of groups.values()) {
+    const own = (r) => (Array.isArray(r.offices) ? r.offices : []).filter((o) => o && typeof o.address === 'string' && o.address.trim());
+    if (set.length < 2 && !own(set[0]).length) continue;
+    // the main listing: the one the others are linked to, then a Featured one, then the one whose address is the plain handle (morganmorgan before morganmorgan-al)
+    set.sort((a, b) => (mains.has(b.slug) - mains.has(a.slug)) || (!!b.featured - !!a.featured) || ((handleBase(b.slug) === b.slug) - (handleBase(a.slug) === a.slug)) || (a.slug < b.slug ? -1 : 1));
+    const main = set[0], doors = new Set(), list = [];
+    const add = (o, x) => { const d = doorOf(o); if (d && doors.has(d)) return; if (d) doors.add(d); list.push(x); };
+    for (const r of set) add(r, { c: r.city, p: r.state, a: r.slug, s: r.slug, street: splitAddress(r.address).street });
+    for (const r of set) for (const o of own(r).slice(0, 25)) {
+      const to = splitAddress(o.address), c = o.name || to.city;
+      if (c) add({ address: o.address, city: to.city }, { c, p: to.state, a: `${r.slug}#locations`, street: to.street });
+    }
+    for (const r of set.slice(1)) out.set(r.slug, { om: main.slug });
+    if (list.length < 2) continue;
+    const count = {}; for (const o of list) { const k = `${o.c}|${o.p}`; count[k] = (count[k] || 0) + 1; }
+    out.set(main.slug, { of: list.map(({ street, ...o }) => ({ ...o, c: count[`${o.c}|${o.p}`] > 1 && street ? `${o.c} (${street.split(',')[0]})` : o.c })) }); // two offices in one town: the street says which
+  }
+  return out;
+}
+export async function searchOffices(env) {
+  const [rows, links] = await Promise.all([
+    env.DB.prepare(`SELECT ${OFFICE_COLS}, featured, json_extract(data, '$.offices') AS offices FROM firms WHERE status = 'live' ORDER BY rowid`).all(),
+    env.DB.prepare('SELECT location_slug AS location, main_slug AS main FROM firm_locations').all(),
+  ]);
+  return officesForSearch(rows.results.map((r) => ({ ...readOffice(r), offices: r.offices ? JSON.parse(r.offices) : null })), links.results);
+}
 
 const OFFICE_COLS = "slug, name, city, state, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, json_extract(data, '$.social') AS social";
 const readOffice = (r) => { let social = null; try { social = JSON.parse(r.social || 'null'); } catch { /* none */ } return { ...r, social }; };
