@@ -983,9 +983,42 @@
     }).catch(function(){ placesP = null; });
     return placesP;
   }
+  /* the brain of the site's search box (LawdbSearch in suggest.js, loaded before this script): firms and lawyers by name, one row per firm with its offices, spelling, everyday words, and
+     practice areas the map has no filter for. Built the first time the box is used. */
+  var brain = null, brainP = null;
+  function loadBrain(){
+    if(brainP) return brainP;
+    brainP = ensureAllFirms().then(function(){
+      brain = window.LawdbSearch(firms);
+      return fetch(ROOT + 'api/search-index').then(function(r){ return r.ok ? r.json() : null; }).then(function(ix){ if(ix) brain.learn(ix); }).catch(function(){});
+    }).catch(function(){ brainP = null; });
+    return brainP;
+  }
+  function named(bp, add){
+    var weak = brain.weakNames(bp), town = bp.kase || bp.topic || bp.lang ? brain.town(bp) : null, fh = weak ? [] : brain.byName(bp);
+    if(town && fh.length && fh[0].s >= 2) fh = [];
+    brain.byPerson(bp).filter(function(h){ return h.sure || (!weak && h.off === 0 && !fh.length); }).slice(0, 4).forEach(function(h){
+      add({ kind: 'lawyer', id: h.f.slug + h.l.n, icon: 'person', main: h.l.n, sub: (h.l.t || 'Lawyer') + ' · ' + h.f.name + ', ' + h.f.city, t: { href: ROOT + h.l.h } });
+    });
+    fh.slice(0, 4).forEach(function(e){
+      var f = e.f, of = f.of, at = of && e.at && e.at.length === 1 ? e.at[0] : null, spot = function(o){ return o.s ? { slug: o.s } : { href: ROOT + o.a }; };
+      add({ kind: 'firm', id: f.slug, icon: 'firm', main: f.name, sub: at ? at.c + ', ' + at.p + ' · 1 of ' + of.length + ' offices' : of ? 'Law firm · ' + of.length + ' offices' : 'Law firm · ' + f.city + ', ' + f.state, t: at ? spot(at) : { slug: f.slug } });
+      if(of && !at) of.slice(0, 6).forEach(function(o, i){ add({ kind: 'office', id: f.slug + i, main: o.c + (o.p ? ', ' + o.p : ''), t: spot(o) }); });
+    });
+  }
+  // "bankruptcy lawyer in Tampa", "Spanish speaking lawyer": the map has no such filter, so the firms themselves
+  function listed(bp, add){
+    var here = selectedCityName ? cities().filter(function(x){ return x.c.name === selectedCityName && x.c.state === selectedState; })[0] : null, ask = { topic: bp.topic, lang: bp.lang, kase: bp.kase, city: bp.city, prov: bp.prov };
+    if(!bp.city && !bp.prov){ if(here) ask.city = { c: here.c.name, p: here.c.state }; else ask.prov = selectedState; }
+    var town = brain.town(bp), l = brain.listed(ask, town); if(!l) return;
+    l.list.slice(0, 6).forEach(function(f){ add({ kind: 'firm', id: f.slug, icon: 'firm', main: f.name, sub: (bp.topic ? brain.topicLabel(bp.topic) : 'Speaks ' + bp.lang) + ' · ' + f.city + ', ' + f.state, t: { slug: f.slug } }); });
+  }
   function suggestions(q){
-    var items = [], seen = {}, p = parseQ(q), cur = curTarget();
-    function add(it){ var k = it.kind + '|' + it.main + (it.kind === 'lawyer' ? '|' + it.sub : ''); if(seen[k]) return; seen[k] = 1; items.push(it); }
+    var bp = null;
+    if(brain && q){ if(placesReady) brain.places = true; bp = brain.parse(q); if(bp.fixed) q = bp.fixed; }
+    var items = [], seen = {}, p = parseQ(q), cur = curTarget(), offices = 0;
+    if(bp){ p.kase = bp.kase; p.tail = bp.rest; if(!bp.q) bp = null; }
+    function add(it){ if(it.kind === 'office') offices++; var k = it.kind + '|' + (it.id || it.main); if(seen[k]) return; seen[k] = 1; items.push(it); }
     var nearIt = function(kase){ return { kind: 'near', icon: 'near', main: 'Lawyers near me', sub: 'Use my location', t: { near: true, caseId: kase || selectedCase || null } }; };
     if(!p.n){
       add(nearIt());
@@ -995,14 +1028,15 @@
     if(p.near) add(nearIt(p.kase));
     var tgt = p.city ? { city: p.city } : (p.prov ? { prov: p.prov } : cur);
     if(p.kase) add(combo(p.kase, tgt));
-    if(p.city || p.prov) add(combo(p.kase ? null : null, tgt, 'All practice areas'));
+    if(bp && (bp.topic || bp.lang)) listed(bp, add);
+    if(p.city || p.prov) add(combo(null, tgt, 'All practice areas'));
     if(p.city && !p.kase){ (typeof CASE_TYPES !== 'undefined' ? CASE_TYPES : []).slice(0, 5).forEach(function(c){ add(combo(c.id, tgt)); }); }
     var tail = p.tail;
     if(tail.length >= 2 && !(p.city && !p.tail)){
       cities().filter(function(c){ return c.n.indexOf(tail) === 0 || c.n.indexOf(' ' + tail) >= 0; }).slice(0, 4).forEach(function(c){
         add(combo(p.kase, { city: c.c }, p.kase ? 'Practice area' : 'City'));
       });
-      if(!p.kase) Object.keys(KW).forEach(function(id){
+      if(!p.kase && !(bp && (bp.topic || bp.lang))) Object.keys(KW).forEach(function(id){
         if(KW[id].some(function(w){ return w.indexOf(tail) === 0; }) || norm(AREA[id]).indexOf(tail) === 0) add(combo(id, tgt));
       });
       Object.keys(PROVS).forEach(function(k){ if(k.length > 3 && k.indexOf(tail) === 0) add(combo(p.kase, { prov: PROVS[k] }, 'State')); });
@@ -1014,24 +1048,11 @@
         });
       }
     }
-    var fq = p.n.replace(STOP, ' ').replace(/\s+/g, ' ').trim();
-    if(fq.length >= 3){
-      var fm = firms.filter(function(f){ return norm(f.name).indexOf(fq) >= 0; }).sort(function(a, b){ var sa = (a.city === selectedCityName ? 2 : 0) + (a.state === selectedState ? 1 : 0), sb = (b.city === selectedCityName ? 2 : 0) + (b.state === selectedState ? 1 : 0); return ((b.featured ? 1 : 0) - (a.featured ? 1 : 0)) || (sb - sa) || (b.count - a.count); }).slice(0, 4);
-      // lawyers by name (f.lp on each firm: n name, t role, a their own page when they have one): a lawyer with a page opens it, any other opens their firm on the map. They come first once the
-      // whole name is typed (four letters or two words), and after the firms while it is still a few letters.
-      var lt = fq.split(' ').filter(Boolean), lawyerRows = [];
-      firms.forEach(function(f){
-        if(!f.lp) return;
-        f.lp.forEach(function(l){
-          var ws = norm(l.n).split(' ');
-          if(lt.every(function(t){ return ws.some(function(w){ return w.indexOf(t) === 0; }); })) lawyerRows.push({ kind: 'lawyer', icon: 'person', main: l.n, sub: (l.t ? l.t + ' · ' : 'Lawyer · ') + f.name + ', ' + f.city, t: l.a ? { href: ROOT + l.a } : { slug: f.slug } });
-        });
-      });
-      lawyerRows = lawyerRows.slice(0, 4);
-      var firmRows = fm.map(function(f){ return { kind: 'firm', icon: 'firm', main: f.name, sub: 'Law firm · ' + f.city + ', ' + f.state, t: { slug: f.slug } }; });
-      (fq.length >= 4 || lt.length > 1 ? lawyerRows.concat(firmRows) : firmRows.concat(lawyerRows)).forEach(add);
+    if(bp){
+      var before = items.length; named(bp, add);
+      if(items.length > before && !(p.kase && (p.city || p.prov))) items = items.slice(before).concat(items.slice(0, before)); // a firm or a lawyer that was named comes first
     }
-    return items.slice(0, 9);
+    return items.slice(0, 9 + offices);
   }
   var SUGICO = {
     search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
@@ -1049,6 +1070,7 @@
       box.innerHTML = '<div class="gm-sug-empty">No match yet. Try a city or a practice area, like <b>car accident lawyer in Miami</b>.</div>';
     } else {
       box.innerHTML = (val ? '' : '<div class="gm-sug-h">Try</div>') + sugItems.map(function(it, i){
+        if(it.kind === 'office') return (sugItems[i - 1].kind === 'office' ? '' : '<div class="gm-offs">') + '<div class="gm-sug-i gm-off" role="option" id="gmSug' + i + '" data-i="' + i + '">' + esc(it.main) + '</div>' + (sugItems[i + 1] && sugItems[i + 1].kind === 'office' ? '' : '</div>');
         return '<div class="gm-sug-i" role="option" id="gmSug' + i + '" data-i="' + i + '"><span class="gm-sug-ico">' + SUGICO[it.icon] + '</span><span class="gm-sug-t"><b>' + esc(it.main) + '</b><small>' + esc(it.sub) + '</small></span></div>';
       }).join('');
     }
@@ -1109,12 +1131,12 @@
      so a firm from another state can still be found by name. */
   var allFirms = null;
   function ensureAllFirms(){
-    if(typeof LAWDB_SCOPE === 'undefined') return Promise.resolve();
+    if(typeof LAWDB_SCOPE === 'undefined') return typeof loadFirms === 'function' ? Promise.resolve(loadFirms()) : Promise.resolve();
     if(allFirms) return allFirms;
     allFirms = fetch(ROOT + 'firms_data.json').then(function(r){ return r.json(); }).then(function(list){
-      var have = {}; firms.forEach(function(f){ have[f.slug] = 1; });
+      var have = {}; firms.forEach(function(f){ have[f.slug] = f; });
       list.forEach(function(f){
-        if(have[f.slug]) return;
+        if(have[f.slug]){ if(f.of) have[f.slug].of = f.of; if(f.om) have[f.slug].om = f.om; return; } // which listings are one firm: only the whole list knows
         f.dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(f.address || f.name).replace(/%20/g, '+');
         firms.push(f);
       });
@@ -1125,7 +1147,7 @@
   }
   function wireSearch(){
     var q = $('gmQ'), box = $('gmSug');
-    q.addEventListener('focus', function(){ typing = true; setTimeout(function(){ try { q.select(); } catch(e){} }, 0); drawSug(); if(isMobile() && !sel) setState('peek'); ensureAllFirms().then(function(){ if(document.activeElement === q) drawSug(); }); });
+    q.addEventListener('focus', function(){ typing = true; setTimeout(function(){ try { q.select(); } catch(e){} }, 0); drawSug(); if(isMobile() && !sel) setState('peek'); loadBrain().then(function(){ if(document.activeElement === q) drawSug(); }); });
     q.addEventListener('input', function(){ drawSug(); if(q.value.length >= 3 && !placesReady) loadPlacesLib().then(function(){ if(document.activeElement === q) drawSug(); }); });
     q.addEventListener('blur', function(){ setTimeout(function(){ typing = false; closeSug(); renderQuery(); sizeApp(true); }, 160); });
     q.addEventListener('keydown', function(e){

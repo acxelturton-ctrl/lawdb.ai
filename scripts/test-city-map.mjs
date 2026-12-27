@@ -134,8 +134,8 @@ ok(a1.lp && a1.lp.length === 2 && a1.lp[0].n === 'Paid Person' && a1.lp[0].a ===
 ok(a2.lp.length === 10 && !('lp' in a3), 'no more than ten per firm, and a firm with no lawyers has no lp');
 ok(!JSON.stringify(withLp).includes('Pending Person') && !JSON.stringify(withLp).includes('Hidden Person') && !JSON.stringify(withLp).includes('Unlinked Person'), 'a lawyer the Lawyers tab does not show is not in the list');
 const SUG = readFileSync(new URL('../suggest.js', import.meta.url), 'utf8'), MAP = readFileSync(new URL('../lawdb-map.js', import.meta.url), 'utf8');
-ok(/function lawyerHits\(q\)/.test(SUG) && /function buildCore\(raw\)/.test(SUG) && /l\.a\|\|\(f\.slug\+'\/lawyers'\)/.test(SUG), "the home page's search box finds a lawyer by name (their own page, else their firm's Lawyers tab)");
-ok(/kind: 'lawyer'/.test(MAP) && /if\(t\.href\)\{ location\.href = t\.href; return; \}/.test(MAP) && /t: l\.a \? \{ href: ROOT \+ l\.a \} : \{ slug: f\.slug \}/.test(MAP), "the map's search box finds a lawyer by name too (their own page, else their firm on the map)");
+ok(/E\.byPerson=function\(p\)/.test(SUG) && /h:page\|\|home\|\|f\.slug\+'\/lawyers'/.test(SUG), "the search box finds a lawyer by name (their own page, else their firm's Lawyers tab)");
+ok(/kind: 'lawyer'/.test(MAP) && /if\(t\.href\)\{ location\.href = t\.href; return; \}/.test(MAP) && /t: \{ href: ROOT \+ h\.l\.h \}/.test(MAP), "the map's search box finds a lawyer by name too");
 
 // the SPOTLIGHT (ported from lawdb.ca, 19 December 2026): the first five Basic firms of the list keep their name on the map at every zoom
 ok(/var SPOT = 5;/.test(MAP) && /for\(var q = 0; q < view\.length && nSpot < SPOT; q\+\+\)\{ if\(!view\[q\]\.featured\)/.test(MAP), 'the spotlight is the first five Basic (non-Featured) firms of the list, in list order, so it follows the sort');
@@ -143,6 +143,6 @@ ok(/\(f\.featured \? ft : spot\[i\] \? tp : b\)\.push/.test(MAP) && /getSource\(
 ok(/id: 'firm-top-pin'/.test(MAP) && /labelLayer\('firm-top-label', 'firms-top', false, null, \{ two: true, sub: 'rate', min: 8/.test(MAP) && /'gm-pin-top': \[1\.15, '#c9a050'\]/.test(MAP), 'a spotlight firm has a larger gold circle and a name from zoom 8');
 ok(/rate: f\.rating > 0 \? [^;]*: firmArea\(f\)/.test(MAP), "with ratings hidden the spotlight's second line is the firm's area, never a rating");
 ok(/'firm-top-pin', 'firm-top-label'/.test(MAP) && /querySourceFeatures\('firms-top'\)/.test(MAP), 'a tap on a spotlight name or pin picks the firm, and a bubble under a spotlight pin is hidden');
-ok(/lawdb-map\.js\?v=16/.test(FIND), 'the Find page loads the new map script version');
+ok(/lawdb-map\.js\?v=17/.test(FIND), 'the Find page loads the new map script version');
 
 console.log('\ncity map page checks passed');
