@@ -4,7 +4,7 @@
    LawdbPlaces.ready()               -> true once places.json has been read
    LawdbPlaces.find(text)            -> [{ name, prov, lat, lng, pop, label }] exact matches, the place with the most people first ("Naples, FL" picks the state)
    LawdbPlaces.suggest(text, max)    -> places whose name starts with what was typed so far, biggest first
-   LawdbPlaces.nearest(firms, lat, lng, { caseId, max, minCase }) -> { list: [{ f, km }], widened } the closest firms, nearest first; when fewer than
+   LawdbPlaces.nearest(firms, lat, lng, { caseId, max, minCase, featKm }) -> { list: [{ f, km }], widened, closest } the closest firms, nearest first (with featKm: Featured firms within that many km come first); when fewer than
                                        `minCase` firms of the practice area are within 150 km, every kind of firm is listed and `widened` is true
    Place names come from the firms we list (see tools/us-data/build_places.py). */
 (function(root){
@@ -73,11 +73,16 @@
     var all = [];
     (firms || []).forEach(function(f){ if(typeof f.lat === 'number' && typeof f.lng === 'number') all.push({ f: f, km: km(lat, lng, f.lat, f.lng) }); });
     all.sort(function(a, b){ return a.km - b.km; });
-    if(!kase) return { list: all.slice(0, max), widened: false };
+    // Featured firms within `featKm` always make the list, at its top; the nearest others fill the rest
+    function take(arr){
+      var ft = opt.featKm ? arr.filter(function(x){ return x.f.featured && x.km <= opt.featKm; }) : [];
+      return ft.concat(arr.filter(function(x){ return ft.indexOf(x) < 0; })).slice(0, max);
+    }
+    if(!kase) return { list: take(all), widened: false, closest: all[0] || null };
     var of = all.filter(function(x){ return (x.f.caseTypes || []).indexOf(kase) !== -1; });
     var close = of.filter(function(x){ return x.km <= 150; });
-    if(close.length >= minCase) return { list: of.slice(0, max), widened: false };
-    return { list: all.slice(0, max), widened: true };
+    if(close.length >= minCase) return { list: take(of), widened: false, closest: of[0] };
+    return { list: take(all), widened: true, closest: all[0] || null };
   }
 
   var api = { load: load, ready: function(){ return !!list; }, build: build, find: find, suggest: suggest, nearest: nearest, norm: norm, km: km, split: split };

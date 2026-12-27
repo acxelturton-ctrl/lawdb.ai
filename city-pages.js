@@ -237,6 +237,7 @@
     if (window.ResizeObserver) new ResizeObserver(fitBand).observe(floatEl);
     if (D.fonts && D.fonts.ready) D.fonts.ready.then(fitBand);
 
+    var feat = function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); }; // Featured firms first, whatever the order
     var q = tools.querySelector('input'), sel = tools.querySelector('select');
     var pillFeat = tools.querySelector('[data-f="feat"]'), zoneBox = tools.querySelector('.cp-zones');
 
@@ -249,9 +250,9 @@
         if (st.q) { var hay = (f.name + ' ' + (f.address || '') + ' ' + (f.tags || []).join(' ')).toLowerCase(); if (hay.indexOf(st.q) < 0) return false; }
         return true;
       });
-      if (st.sort === 'rating') out.sort(function (a, b) { return (rated(b) - rated(a)) || b.rating - a.rating || b.count - a.count; });
-      else if (st.sort === 'reviews') out.sort(function (a, b) { return b.count - a.count || b.rating - a.rating; });
-      else if (st.sort === 'az') out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      if (st.sort === 'rating') out.sort(function (a, b) { return feat(a, b) || (rated(b) - rated(a)) || b.rating - a.rating || b.count - a.count; });
+      else if (st.sort === 'reviews') out.sort(function (a, b) { return feat(a, b) || b.count - a.count || b.rating - a.rating; });
+      else if (st.sort === 'az') out.sort(function (a, b) { return feat(a, b) || a.name.localeCompare(b.name); });
       else out.sort(rank);
       return out;
     }

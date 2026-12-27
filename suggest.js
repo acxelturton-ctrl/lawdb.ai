@@ -104,7 +104,7 @@
       placesP=new Promise(function(res,rej){
         function go(){ window.LawdbPlaces.load(root).then(function(){ placesOK=true; res(); },rej); }
         if(window.LawdbPlaces) return go();
-        var sc=document.createElement('script'); sc.src=root+'lawdb-places.js?v=1'; sc.onload=go; sc.onerror=function(){ rej(new Error('places')); };
+        var sc=document.createElement('script'); sc.src=root+'lawdb-places.js?v=2'; sc.onload=go; sc.onerror=function(){ rej(new Error('places')); };
         document.head.appendChild(sc);
       }).catch(function(){ placesP=null; });
       return placesP;
@@ -113,7 +113,7 @@
       var r=window.LawdbPlaces.nearest(firms,pl.lat,pl.lng,{caseId:kase,max:1,minCase:1});
       return r.list.length?{f:r.list[0].f,km:r.list[0].km}:null;
     }
-    function kmText(d){ return (d<10?d.toFixed(1):Math.round(d))+' km'; }
+    function kmText(d){ var m=d/1.609344; return m<0.1?'under 0.1 mi':(m<10?m.toFixed(1):Math.round(m))+' mi'; }
     // places for a typed fragment that are not already one of our firm cities
     function placeRows(frag,kase){
       if(!placesOK||!frag||frag.length<3) return [];

@@ -1,7 +1,7 @@
 import { json, cached, clampInt, HttpError, isEmail } from '../lib/http.js';
 import { mailInBackground, leadEmail, leadAdminCopyEmail, reportEmail, marketplaceWaitlistEmail, marketplaceWaitlistAdminEmail } from '../lib/email.js';
 import { sha256Hex } from '../lib/crypto.js';
-import { alertRecipients } from '../lib/auth.js';
+import { adminEmails, alertRecipients } from '../lib/auth.js';
 import { PRACTICE } from '../lib/practice.js';
 
 export async function listFirms({ url, env }) {
@@ -96,7 +96,7 @@ export async function createLead({ request, env, url, exec }) {
 
   // A form on a firm's own profile page names that firm: route the inquiry to it.
   const firmSlug = str(input.firm, 100);
-  const firm = firmSlug ? await env.DB.prepare("SELECT slug, name, featured, inquiry_email FROM firms WHERE slug = ? AND status = 'live'").bind(firmSlug).first() : null;
+  const firm = firmSlug ? await env.DB.prepare("SELECT slug, name, featured, inquiry_email, json_extract(data, '$.phone') AS phone FROM firms WHERE slug = ? AND status = 'live'").bind(firmSlug).first() : null;
 
   await env.DB.prepare('INSERT INTO leads (form,name,email,phone,message,payload,page,firm_slug,ip_hash) VALUES (?,?,?,?,?,?,?,?,?)')
     .bind(form, name, email, phone || null, message || null, JSON.stringify(extra), page || null, firm ? firm.slug : null, ipHash)
@@ -119,7 +119,9 @@ export async function createLead({ request, env, url, exec }) {
     return json({ ok: true }, 201);
   }
 
-  let ownersNotified = 0;
+  // `notified` is what the page tells the person who wrote: true only when somebody at the firm can be told. When nobody can (no approved owner other than the admin, and no inquiry
+  // address), the page says LawDB will pass the message on, and the admin's copy asks for exactly that.
+  let ownersNotified = 0, notified;
   // Tell the firm's approved owners right away. Capped per firm per hour so a flood of fake
   // inquiries cannot turn into a flood of email (every inquiry is still saved and shown in the dashboard).
   if (firm) {
@@ -129,6 +131,8 @@ export async function createLead({ request, env, url, exec }) {
     ]);
     // The people who manage the listing, plus (a Featured benefit) the one address the firm chose for its inquiries, each only once.
     const to = [...new Set([...owners.results.map((o) => o.email), ...(firm.featured && firm.inquiry_email ? [firm.inquiry_email] : [])].map((e) => e.toLowerCase()))];
+    const admin = adminEmails(env);
+    notified = to.some((e) => !admin.has(e));
     if (to.length && sent.n <= MAX_LEAD_EMAILS_PER_FIRM_HOUR) {
       mailInBackground(env, exec, { to, ...leadEmail(env.SITE_ORIGIN || url.origin, firm.name, { name, email, phone, message }) });
     }
@@ -139,8 +143,8 @@ export async function createLead({ request, env, url, exec }) {
   const admins = [...(await alertRecipients(env))];
   if (admins.length) {
     const copies = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE created_at > datetime('now','-1 hour')").first();
-    if (copies.n <= MAX_ADMIN_COPIES_PER_HOUR) mailInBackground(env, exec, { to: admins, ...leadAdminCopyEmail(env.SITE_ORIGIN || url.origin, { form, firmName: firm ? firm.name : '', firmSlug: firm ? firm.slug : '', ownersNotified, name, email, phone, message }) });
+    if (copies.n <= MAX_ADMIN_COPIES_PER_HOUR) mailInBackground(env, exec, { to: admins, ...leadAdminCopyEmail(env.SITE_ORIGIN || url.origin, { form, firmName: firm ? firm.name : '', firmSlug: firm ? firm.slug : '', firmPhone: firm ? firm.phone || '' : '', passOn: notified === false, ownersNotified, name, email, phone, message }) });
   }
 
-  return json({ ok: true }, 201);
+  return json(firm ? { ok: true, notified } : { ok: true }, 201);
 }

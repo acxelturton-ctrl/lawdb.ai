@@ -29,7 +29,8 @@
     });
     return styleLoad;
   }
-  function fmtKm(d){ return (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km'; }
+  // distances are worked out in km and shown in miles
+  function fmtMi(d){ var m = d / 1.609344; return m < 0.1 ? 'under 0.1 mi' : (m < 10 ? m.toFixed(1) : Math.round(m)) + ' mi'; }
 
   var LAWYERS = {
     traffic: 'Traffic ticket lawyers', criminal: 'Criminal defense lawyers', family: 'Family lawyers',
@@ -141,7 +142,7 @@
     return '<div class="gm-i-thumb mono">' + esc(initials(f.name)) + '</div>';
   }
   function itemHtml(f, detail){
-    var oi = openInfo(f), dist = userPos ? ' · ' + fmtKm(km(userPos.lat, userPos.lng, f.lat, f.lng)) : '';
+    var oi = openInfo(f), dist = userPos ? ' · ' + fmtMi(km(userPos.lat, userPos.lng, f.lat, f.lng)) : '';
     var pct = Math.max(0, Math.min(100, (f.rating || 0) / 5 * 100));
     var prof = ROOT + (f.handle || f.slug);
     return '<article class="gm-item' + (f.featured ? ' is-feat' : '') + (sel && sel.slug === f.slug && !detail ? ' is-sel' : '') + '" data-slug="' + esc(f.slug) + '">' +
@@ -204,8 +205,8 @@
     }
     return '<div class="gm-hrs"><ul>' + rows + '</ul><p class="gm-muted">Hours are as published online. Please call to confirm.</p></div>';
   }
-  /* Nearby firms to compare with: the nearest ones that also handle this firm's main area of law (within 40 km), nearest first, up to three. Nobody is put first for being Featured here:
-     it is a neutral comparison, the Featured label is only shown. With fewer than two of the same kind, the nearest firms of any kind within 15 km. */
+  /* Nearby firms to compare with: the nearest ones that also handle this firm's main area of law (within 40 km), up to three: Featured firms first (they carry the Featured label), then the nearest.
+     With fewer than two of the same kind, the nearest firms of any kind within 15 km. */
   function nearbyFirms(f){
     var main = (f.caseTypes || [])[0], same = [], any = [], i, g, d;
     for(i = 0; i < base.length; i++){
@@ -214,15 +215,15 @@
       if(main && (g.caseTypes || []).indexOf(main) >= 0) same.push({ g: g, d: d });
       if(d <= 15) any.push({ g: g, d: d });
     }
-    var byD = function(a, b){ return a.d - b.d; };
+    var byD = function(a, b){ return (b.g.featured ? 1 : 0) - (a.g.featured ? 1 : 0) || a.d - b.d; };
     if(same.length >= 2) return { title: 'Other ' + areaName(main, f.state).toLowerCase() + ' firms nearby', list: same.sort(byD).slice(0, 3) };
     return any.length ? { title: 'Other firms nearby', list: any.sort(byD).slice(0, 3) } : null;
   }
-  // short distances in metres ("0.0 km" was shown for firms in the same tower); under 150 m it just says they share the block
-  function fmtNear(d){ return d < 0.15 ? 'Same block' : d < 1 ? (Math.round(d * 100) * 10) + ' m away' : fmtKm(d) + ' away'; }
+  // under 150 m it just says they share the block
+  function fmtNear(d){ return d < 0.15 ? 'Same block' : fmtMi(d) + ' away'; }
   function nearbyHtml(f){
     var n = nearbyFirms(f); if(!n) return '';
-    var far = n.list[n.list.length - 1].d, peek = n.list.length + (n.list.length === 1 ? ' firm' : ' firms') + ' within ' + (far < 1 ? 'a kilometre' : fmtKm(far));
+    var far = Math.max.apply(null, n.list.map(function(x){ return x.d; })), peek = n.list.length + (n.list.length === 1 ? ' firm' : ' firms') + ' within ' + (far < 1.6 ? 'a mile' : fmtMi(far));
     return acc('near', n.title, peek, '<div class="gm-nbs">' + n.list.map(function(x){
       var g = x.g, pct = Math.max(0, Math.min(100, (g.rating || 0) / 5 * 100));
       return '<button type="button" class="gm-nb" data-pick="' + esc(g.slug) + '">' + thumb(g).replace('gm-i-thumb', 'gm-nb-thumb gm-i-thumb') +
@@ -284,6 +285,8 @@
 
   /* ------------------------------------------------------------ filtering */
   function inB(f){ return f.lng >= areaB.getWest() && f.lng <= areaB.getEast() && f.lat >= areaB.getSouth() && f.lat <= areaB.getNorth(); }
+  // Featured firms are always at the top, whatever the list is sorted by; the chosen order applies inside each group (as on lawdb.ca)
+  function featFirst(v){ return v.filter(function(f){ return f.featured; }).concat(v.filter(function(f){ return !f.featured; })); }
   function computeView(){
     var v = base.filter(function(f){
       if(F.feat && !f.featured) return false;
@@ -299,7 +302,7 @@
       var c = userPos || (mapOK ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
       if(c) v.sort(function(a, b){ return km(c.lat, c.lng, a.lat, a.lng) - km(c.lat, c.lng, b.lat, b.lng); });
     }
-    view = v;
+    view = v = featFirst(v);
     var sig = v.map(function(f){ return f.slug; }).join('|');
     if(sig !== viewSig){ viewSig = sig; page = 1; }
   }
@@ -348,7 +351,7 @@
     var pages = Math.max(1, Math.ceil(view.length / PER));
     if(page > pages) page = pages;
     $('gmCount').textContent = view.length + ' lawyer' + (view.length === 1 ? '' : 's') + (areaB ? ' in this area' : '');
-    $('gmSub').innerHTML = (areaB ? 'Showing the current map area · <button type="button" id="gmAll">Show all</button>' : esc(placeLabel())) + (pages > 1 ? ' · <span class="gm-pgno">Page ' + page + ' of ' + pages + '</span>' : '');
+    $('gmSub').innerHTML = (areaB ? 'Showing the current map area · <button type="button" id="gmAll">Show all</button>' : esc(placeLabel()) + (view.length && view[0].featured && !view[view.length - 1].featured ? ' · Featured first' : '')) + (pages > 1 ? ' · <span class="gm-pgno">Page ' + page + ' of ' + pages + '</span>' : '');
     $('gmSortName').textContent = sortName();
     var note = '';
     if(F.open) note = '<p class="gm-note">Only firms with listed hours are shown. Hours are as published online, so please call to confirm.</p>';
@@ -601,7 +604,7 @@
     navigator.geolocation.getCurrentPosition(function(p){
       locBtn.classList.remove('busy'); locBtn.classList.add('on');
       var here = { lat: p.coords.latitude, lng: p.coords.longitude };
-      if(p.coords.accuracy > 5000) toast('Your phone shared an approximate location (about ' + Math.round(p.coords.accuracy / 1000) + ' km). Search your town if this looks off.');
+      if(p.coords.accuracy > 5000) toast('Your phone shared an approximate location (about ' + Math.round(p.coords.accuracy / 1609) + ' miles). Search your town if this looks off.');
       // Searching "near" a town and then tapping locate: the search becomes "near you" and the list is rebuilt around the person.
       if(nearSel()){
         setNear({ lat: here.lat, lng: here.lng, label: 'you', prov: null, me: true });
@@ -975,7 +978,7 @@
     placesP = new Promise(function(res, rej){
       function go(){ window.LawdbPlaces.load(ROOT).then(function(){ placesReady = true; res(); }, rej); }
       if(window.LawdbPlaces) return go();
-      var sc = document.createElement('script'); sc.src = ROOT + 'lawdb-places.js?v=1'; sc.onload = go; sc.onerror = function(){ rej(new Error('places')); };
+      var sc = document.createElement('script'); sc.src = ROOT + 'lawdb-places.js?v=2'; sc.onload = go; sc.onerror = function(){ rej(new Error('places')); };
       document.head.appendChild(sc);
     }).catch(function(){ placesP = null; });
     return placesP;
@@ -1013,7 +1016,7 @@
     }
     var fq = p.n.replace(STOP, ' ').replace(/\s+/g, ' ').trim();
     if(fq.length >= 3){
-      var fm = firms.filter(function(f){ return norm(f.name).indexOf(fq) >= 0; }).sort(function(a, b){ var sa = (a.city === selectedCityName ? 2 : 0) + (a.state === selectedState ? 1 : 0), sb = (b.city === selectedCityName ? 2 : 0) + (b.state === selectedState ? 1 : 0); return (sb - sa) || ((b.featured ? 1 : 0) - (a.featured ? 1 : 0)) || (b.count - a.count); }).slice(0, 4);
+      var fm = firms.filter(function(f){ return norm(f.name).indexOf(fq) >= 0; }).sort(function(a, b){ var sa = (a.city === selectedCityName ? 2 : 0) + (a.state === selectedState ? 1 : 0), sb = (b.city === selectedCityName ? 2 : 0) + (b.state === selectedState ? 1 : 0); return ((b.featured ? 1 : 0) - (a.featured ? 1 : 0)) || (sb - sa) || (b.count - a.count); }).slice(0, 4);
       // lawyers by name (f.lp on each firm: n name, t role, a their own page when they have one): a lawyer with a page opens it, any other opens their firm on the map. They come first once the
       // whole name is typed (four letters or two words), and after the firms while it is still a few letters.
       var lt = fq.split(' ').filter(Boolean), lawyerRows = [];
