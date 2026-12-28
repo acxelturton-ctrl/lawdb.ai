@@ -32,7 +32,7 @@ const th = testimonialsHtml({ name: 'Firm & Sons', testimonials: [tm(T1, 'Maria 
 assert.ok(th.includes('Maria G.'), 'the author is shown');
 assert.ok(testimonialsHtml({ name: 'Anon', testimonials: [tm(T1, 'Maria G.'), tm(D2, '')] }).includes('A client of the firm'), 'or "A client of the firm" when there is none');
 assert.equal((th.match(/<figure/g) || []).length, 3, 'at most three are shown');
-assert.ok(!th.includes('<script>') && !th.includes('<b>x</b>') && th.includes('&lt;script&gt;'), 'text from a website is escaped');
+assert.ok(!th.replace(/<script>\(function[\s\S]*?<\/script>/, '').includes('<script>') && !th.includes('<b>x</b>') && th.includes('&lt;script&gt;'), 'text from a website is escaped');
 assert.ok(th.includes('has not verified these testimonials') && th.includes('Posted by the firm on its own website'), 'it says whose words they are and that LawDB has not verified them');
 assert.ok(th.includes('href="https://firm.test/testimonials"'), 'and links to the firm\'s page');
 assert.ok(!testimonialsHtml({ name: 'Bad', testimonials: [{ text: T1, author: '', url: 'javascript:alert(1)' }] }).includes('javascript:'), 'an unsafe address is never linked');

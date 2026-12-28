@@ -1,30 +1,15 @@
 // A lawyer's own page: /lawyers/<name>-<city>-<state>. Lawyers are listed apart from law firms; this page exists only while the lawyer is on the Lawyer plan
-// (src/lib/lawyers.js), and it works the same whether or not the lawyer is linked to a listed firm, and whatever plan that firm is on.
+// (src/lib/lawyers.js), whatever plan their firm is on. A lawyer linked to a listed firm has the firm's header card and tabs above their own part, as on lawdb.ca (`profile`, loaded by
+// src/routes/lawyer-page.js); one with no firm has the same page without them.
 import * as C from './firm-chunks.generated.js';
-import { esc, jsonForHtml } from './firm-page.js';
-import { PHOTO, TABNAV_CSS } from './firm-tabs.js';
+import { esc, jsonForHtml, profileCard, breadcrumb, carousel, likeAside } from './firm-page.js';
+import { TABNAV_CSS, tabNavHtml, tabPath, lawyerPath, lawyerAvatar, LAWYER_NOTE } from './firm-tabs.js';
 import { NET_LABEL, showPhone } from '../lib/lawyers.js';
 import { lawyerAbout } from '../lib/lawyer-bio.js';
 import { STATES, STATE_SLUG } from '../lib/us.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 
-const CSS = `<style>
-.lp-wrap{max-width:860px;margin:0 auto;padding:22px 18px 40px}
-.lp-crumb{font-size:13px;color:#5f5f5f;margin:0 0 14px}.lp-crumb a{color:inherit}
-.lp-head{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:0 0 20px}
-.lp-head img,.lp-head .tl-av{width:140px;height:140px;border-radius:16px;object-fit:cover;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:38px}
-.lp-head h1{margin:0 0 4px;font-size:30px;line-height:1.15}
-.lp-role{margin:0 0 12px;color:#5f5f5f}.lp-role a{color:inherit}
-.lp-tag{display:inline-block;margin:0 0 10px;padding:3px 12px;border-radius:999px;background:#b8892b;color:#fff;font-size:12px;font-weight:700}
-.lp-links{display:flex;flex-wrap:wrap;gap:8px}
-.lp-btn{display:inline-block;padding:9px 14px;border:1px solid #b8892b;border-radius:8px;background:#fff;color:#1a1a1a;text-decoration:none;font-weight:600;font-size:14px}.lp-btn:hover{background:#fff}
-.lp-soc{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
-.lp-p{margin:0 0 12px;line-height:1.65}
-.lp-areas{margin:22px 0 0}.lp-areas h2{margin:0 0 8px;font-size:18px}
-.lp-areas ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.lp-areas li{padding:6px 12px;border:1px solid #e8e8e8;border-radius:999px;font-size:14px;background:#fff}
-.lp-firm{margin:22px 0 0;padding:14px 16px;border:1px solid #e8e8e8;border-radius:12px;background:#fff}
-</style>`;
+const CSS = '<style>.lp-main{max-width:760px}.lp-links .pf-btn{flex:none}@media(max-width:520px){.lp-links .pf-btn{flex:1 1 auto}}</style>';
 
 const abs = (html) => html.replace(/\b(href|src)="\.\.\//g, '$1="/');
 
@@ -49,7 +34,7 @@ export function lawyerLd(l, url, origin) {
   };
 }
 
-export function renderLawyerPage(l, { origin = 'https://lawdb.ai' } = {}) {
+export function renderLawyerPage(l, { origin = 'https://lawdb.ai', profile = null } = {}) {
   const { about, title, description } = lawyerMeta(l);
   const url = `${origin}/lawyers/${l.slug}`;
   const prov = STATES[l.state] || l.state;
@@ -58,15 +43,23 @@ export function renderLawyerPage(l, { origin = 'https://lawdb.ai' } = {}) {
   const thin = !((l.bio && l.bio.length) || (l.areas && l.areas.length));
   const trail = [['LawDB', `${origin}/`], ['United States', `${origin}/find-lawyers`], ...(ps ? [[prov, `${origin}/${ps}/`]] : []), [l.name, url]];
   const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) };
-  const links = [];
-  if (l.phone) links.push(`<a class="lp-btn" href="tel:+1${esc(l.phone)}"><span>${esc(showPhone(l.phone))}</span></a>`);
-  if (l.email) links.push(`<a class="lp-btn" href="mailto:${esc(l.email)}"><span>Email ${esc(first)}</span></a>`);
-  if (l.sourceUrl) links.push(`<a class="lp-btn" href="${esc(l.sourceUrl)}" target="_blank" rel="noopener nofollow"><span>${esc(first)}'s page on the firm's website</span></a>`);
-  const socials = Object.keys(l.socials || {}).map((k) => `<li><a href="${esc(l.socials[k])}" target="_blank" rel="noopener nofollow me">${esc(NET_LABEL[k])}</a></li>`).join('');
-  const paras = (l.bio && l.bio.length ? l.bio : about.paragraphs).map((p) => `<p class="lp-p">${esc(p)}</p>`).join('');
-  const areas = (l.areas || []).length ? `<section class="lp-areas"><h2>Practice areas</h2><ul>${l.areas.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></section>` : '';
-  const firm = l.firmSlug ? `<p class="lp-firm">${esc(first)} is listed with <a href="/${esc(l.firmSlug)}">${esc(l.firmName)}</a>, a law firm in ${esc(l.city)}, ${esc(l.state)}.</p>` : '';
-  const role = `${l.title ? `${esc(l.title)} &middot; ` : ''}${esc(l.city)}, ${esc(l.state)}`;
+  const f = profile && profile.firm;
+  const btn = (href, text, ext) => `<a class="pf-btn" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener nofollow me"' : ''}>${esc(text)}</a>`;
+  const links = (l.phone ? btn(`tel:+1${l.phone}`, `Call ${showPhone(l.phone)}`) : '') + (l.email ? btn(`mailto:${l.email}`, `Email ${first}`) : '') +
+    Object.keys(l.socials || {}).map((k) => btn(l.socials[k], NET_LABEL[k], true)).join('') + (l.sourceUrl ? btn(l.sourceUrl, 'On the firm\'s website', true) : '') +
+    (l.firmSlug ? `<a class="pf-btn pf-primary" href="/${esc(l.firmSlug)}#contact">Request a consultation</a>` : '');
+  const paras = (l.bio && l.bio.length ? l.bio : about.paragraphs).map((p) => `<p>${esc(p)}</p>`).join('');
+  const areas = (l.areas || []).length ? `<section class="pf-lawyers"><h2>Practice areas</h2><ul class="lp-tags">${l.areas.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></section>` : '';
+  const where = `${esc(l.city)}, ${esc(prov)}`;
+  const role = l.firmSlug ? `${l.title ? `${esc(l.title)} at ` : 'At '}<a href="/${esc(l.firmSlug)}" style="color:inherit">${esc(l.firmName)}</a>, ${where}` : `${l.title ? `${esc(l.title)}, ` : ''}${where}`;
+  const others = ((profile && profile.lawyers) || []).filter((x) => x.slug !== l.slug).slice(0, 6);
+  const more = others.length ? `<section class="pf-lawyers" aria-label="More lawyers at ${esc(l.firmName)}"><h2>More lawyers at ${esc(l.firmName)}</h2><ul>${others.map((x) => `<li>${x.paid ? `<a href="${esc(lawyerPath(x.slug))}">${esc(x.name)}</a>` : `<span>${esc(x.name)}</span>`}</li>`).join('')}</ul><a class="all" href="${esc(tabPath(l.firmSlug, 'lawyers'))}">See all lawyers &rarr;</a></section>` : '';
+  const top = f
+    ? breadcrumb(f, STATES[f.state] || f.state, l.name) + profileCard(f, { overview: false, managed: profile.managed, verified: profile.verified, contact: `/${f.slug}#contact` }) + tabNavHtml(f, profile.tabs, 'lawyers', profile.counts) +
+      (profile.tabs.includes('lawyers') ? `<p class="lp-back"><a href="${esc(tabPath(f.slug, 'lawyers'))}">&larr; All lawyers at ${esc(f.name)}</a></p>` : '')
+    : breadcrumb({ city: l.city, state: l.state }, prov, l.name);
+  const body = `<article aria-label="${esc(l.name)}"><div class="lp-head">${lawyerAvatar(l, l.firmName, true)}<div><h1 class="pf-h1">${esc(l.name)}</h1><p class="t">${role}</p></div></div>` +
+    `<section class="lp-bio" aria-label="About ${esc(l.name)}"><h2>About ${esc(l.name)}</h2>${paras}</section>${areas}<div class="lp-links">${links}</div>${more}<p class="pf-note">${LAWYER_NOTE}</p></article>`;
   const page = [
     '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n' + ADSENSE_HEAD + '\n' + C.FAVICONS + '\n<meta name="viewport" content="width=device-width, initial-scale=1.0">',
     `<title>${esc(title)}</title>`,
@@ -81,13 +74,11 @@ export function renderLawyerPage(l, { origin = 'https://lawdb.ai' } = {}) {
     `<meta property="og:image" content="${l.photo ? esc(l.photo.startsWith('/') ? origin + l.photo : l.photo) : `${origin}/images/og-default.jpg`}">`,
     `<script type="application/ld+json">\n${jsonForHtml(lawyerLd(l, url, origin))}\n</script>`,
     `<script type="application/ld+json">\n${jsonForHtml(crumbLd)}\n</script>`,
-    C.STYLE + TABNAV_CSS + CSS + '\n</head>',
+    C.STYLE + TABNAV_CSS + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css?v=2">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
-    `  <main class="lp-wrap"><nav class="lp-crumb" aria-label="Breadcrumb"><a href="/">LawDB</a> &rsaquo; <a href="/find-lawyers">United States</a>${ps ? ` &rsaquo; <a href="/${esc(ps)}/">${esc(prov)}</a>` : ''} &rsaquo; ${esc(l.name)}</nav>` +
-    `<article aria-label="${esc(l.name)}"><div class="lp-head"><div>${PHOTO(l, null, 140)}</div><div><span class="lp-tag">LawDB Lawyer</span><h1>${esc(l.name)}</h1><p class="lp-role">${role}</p>` +
-    (links.length ? `<div class="lp-links">${links.join('')}</div>` : '') + (socials ? `<ul class="lp-soc" aria-label="Profiles">${socials}</ul>` : '') + '</div></div>' +
-    paras + areas + firm + '</article></main>',
-    '  ' + C.FOOTER,
+    `  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ${top}\n    ${body}`,
+    f ? carousel(f, profile.nearby) : '',
+    `\n   </div>${f ? likeAside(profile.nearby) : ''}\n  </div>\n  ` + C.FOOTER,
   ].join('\n');
   return abs(page);
 }

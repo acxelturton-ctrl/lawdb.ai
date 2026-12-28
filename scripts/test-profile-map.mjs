@@ -44,7 +44,7 @@ ok(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(src) && /interact
   ok(M.layout(me, [at(0, 0.06)], size).show.length === 0 && M.layout(me, [at(0, 0.06)], size).zoom === 14, 'a neighbour too far away to fit never pulls the map: the firm is shown alone');
   const many = M.layout(me, [at(0.002, 0.004), at(-0.0015, 0.005), at(0.001, -0.005), at(-0.001, -0.007), at(0, 0.009)], size);
   ok(many.show.length <= 3, 'three neighbours at the most');
-  ok(!/fitBounds/.test(src), 'the profile map no longer fits a group of firms');
+  ok(!/fitBounds/.test(src.slice(src.indexOf('function start('), src.indexOf('function startOffices('))), 'the profile map no longer fits a group of firms (only the map of one firm\'s own offices does)');
 }
 
 // ---- the page
@@ -58,7 +58,7 @@ const nearby = [
 const hours = { 1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']] };
 const html = renderFirmPage({ firm: base, hours, nearby });
 const data = JSON.parse((html.match(/<script type="application\/json" id="pfMapData">([^<]*)<\/script>/) || [])[1] || 'null');
-ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=4" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
+ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=5" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
 ok(data.pins.length === 5 && data.pins[0].s === 'acme-law-llp' && data.pins[0].sel === 1 && data.pins[0].r === 4.8 && data.pins[0].h === '/florida/miami', "the first pin is this firm, with its rating and its city page");
 ok(data.pins.slice(1).map((p) => p.s).join() === 'a-close,b-close,c-close,d-close', 'then the nearest firms, nearest first (not the far one, the one with approximate coordinates, or the one with no position)');
 ok(data.pins[2].r === 0 && data.pins[1].r === 4.5 && data.pins[2].s === 'b-close', 'a firm with no rating has none on its pin');
@@ -71,7 +71,7 @@ ok(/<span class="pmc-img pmc-mono"[^>]*>SA<\/span>/.test(html) || /pmc-mono[^>]*
 const withLogo = renderFirmPage({ firm: { ...base, src: 'images/logos/acme.jpg' }, hours, nearby });
 const withHero = renderFirmPage({ firm: { ...base, src: 'images/logos/acme.jpg', heroImage: 'img/abc123' }, hours, nearby });
 const withRemote = renderFirmPage({ firm: { ...base, logoUrl: 'https://acme.com/logo.png' }, hours, nearby });
-ok(/<span class="pmc-img pmc-logo"><img src="[^"]*images\/logos\/acme\.jpg" alt=""/.test(withLogo) && /<span class="pmc-img"><img src="[^"]*img\/abc123" alt=""/.test(withHero) && /pmc-mono"[^>]*>AC<img src="https:\/\/acme\.com\/logo\.png"[^>]*onerror="this\.remove\(\)"/.test(withRemote), 'the card picture is the cover photo, else the logo, else a logo from the firm\'s site over its initials (so a failed picture is never a blank tile)');
+ok(/pmc-mono"[^>]*>AC<img src="[^"]*images\/logos\/acme\.jpg" alt=""[^>]*onerror="this\.remove\(\)"/.test(withLogo) && /<span class="pmc-img"><img src="[^"]*img\/abc123" alt=""/.test(withHero) && /pmc-mono"[^>]*>AC<img src="https:\/\/acme\.com\/logo\.png"[^>]*onerror="this\.remove\(\)"/.test(withRemote), 'the card picture is the cover photo, else the logo, else a logo from the firm\'s site over its initials (so a failed picture is never a blank tile)');
 
 // a city with no page of its own: the tap leads to the LawDB map (the Find page) opened on the firm
 const regina = renderFirmPage({ firm: { ...base, name: 'Prairie Legal', slug: 'prairie-legal', city: 'Nowhere', state: 'ZZ', rating: 0, count: 0, lat: 50.4452, lng: -104.6189 }, hours: null, nearby: [] });

@@ -16,7 +16,7 @@ import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { withoutRatings } from '../lib/ratings-switch.js';
 
-const CACHE_GENERATION = 10; // 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 11; // 11: the look of lawdb.ca's profile pages, and logos that fill their badge; 10: 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -66,15 +66,35 @@ const claimLine = (slug, managed) => managed
   ? '<p class="lw-claim lw-claimed">&#10003; Managed by the firm</p>'
   : `<p class="lw-claim"><a href="/account/#find/${slug}" data-claim="${slug}">Is this your firm? Claim this listing</a></p>`;
 
-const withFollow = (res, slug, managed, booking = '') => new HTMLRewriter()
+export const withFollow = (res, slug, managed, booking = '') => new HTMLRewriter()
   .on('div.pf-actions', { element(el) { el.after(claimLine(slug, managed), { html: true }); } })
   .on('span[data-slot="book"]', { element(el) { el.replace(booking, { html: true }); } })
   .on('span[data-slot="rate"]', { element(el) { el.replace(`<div class="lw-rate" data-rate="${slug}" id="rate"></div>`, { html: true }); } })
   .on('body', { element(el) { el.append('<script src="/follow.js" defer></script>', { html: true }); } })
   .transform(res);
 
-const bookingUrlOf = (row) => { try { return JSON.parse(row.data).bookingUrl || ''; } catch { return ''; } };
+export const bookingUrlOf = (row) => { try { return JSON.parse(row.data).bookingUrl || ''; } catch { return ''; } };
 const nameOf = (row) => { try { return JSON.parse(row.data).name || 'This firm'; } catch { return 'This firm'; } };
+
+// What a lawyer's own page (/lawyers/<slug>) shows of their firm: the same header card, tabs and neighbours as the firm's own pages. null when the firm is not live or cannot be read: the
+// lawyer's page then stands alone.
+export async function firmForLawyer(env, slug) {
+  try {
+    const row = await env.DB.prepare("SELECT data, about, featured FROM firms WHERE slug = ? AND status = 'live'").bind(slug).first();
+    if (!row) return null;
+    const firm = withoutRatings(JSON.parse(row.data));
+    const [managed, verified, posts, lawyers, jobs, nearby] = await Promise.all([
+      managedBy(env, slug), getVerification(env, slug).then(publicView), feedPosts(env, slug, 20), listLawyers(env, slug), liveJobsOfFirm(env, slug).catch(() => []), nearbyFirms(env, firm),
+    ]);
+    return {
+      firm, managed, verified, lawyers, nearby, tabs: tabsFor(firm, posts.length, lawyers.length, jobs.length), counts: { lawyers: lawyers.length, articles: posts.length, jobs: jobs.length },
+      booking: bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured }),
+    };
+  } catch (err) {
+    console.error('firm of a lawyer: lookup failed', slug, err);
+    return null;
+  }
+}
 
 export async function firmPage({ request, env, ctx }) {
   const url = new URL(request.url);
@@ -136,7 +156,7 @@ export async function firmPage({ request, env, ctx }) {
     const tabs = tabsFor(firm, allPosts.length, lawyers.length, jobs.length);
     // A tab the firm has no content for has no page (a plain 404, not a thin page).
     if (!tabs.includes(tab)) return env.ASSETS.fetch(new Request(url.origin + '/__no-such-tab__'));
-    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, posts: allPosts.slice(0, 3), nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]).catch((err) => { console.error('locations lookup failed', m[1], err); return []; }), stats: await firmStats(env, firm), verified, managed: !!managed, origin: env.SITE_ORIGIN || url.origin });
+    html = renderFirmPage({ firm, hours, images: photos, tab, tabs, allPosts, lawyers, jobs, nearby: await nearbyFirms(env, firm), locations: await siblingsOf(env, m[1]).catch((err) => { console.error('locations lookup failed', m[1], err); return []; }), stats: await firmStats(env, firm), verified, managed: !!managed, origin: env.SITE_ORIGIN || url.origin });
   } catch (err) {
     console.error('profile render failed, serving the saved copy', m[1], err);
     return env.ASSETS.fetch(request);

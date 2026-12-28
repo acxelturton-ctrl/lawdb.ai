@@ -41,6 +41,6 @@ const links = [...html.matchAll(/href="([^"]*#contact)"/g)].map((m) => m[1]);
 ok(links.length >= 1 && links.every((h) => h === '#contact' || h === '/foo-law#contact'), `every contact link on it leads to this form (${links.length} links)`);
 
 const css = readFileSync('site.css', 'utf8');
-ok(/\.lead-slim\.open \.ls-toggle\{[^}]*background:#fff/.test(css) && /\.ls-more button\[type=submit\]\{[^}]*background:var\(--lw-gold-deep\)/.test(css), 'with the form open, Send Message is the gold button and Close is a plain one');
+ok(/\.lead-slim\.open \.ls-toggle\{[^}]*background:#fff/.test(css) && /\.ls-more button\[type=submit\]\{[^}]*background:var\(--lw-gold\)/.test(css), 'with the form open, Send Message is the gold button and Close is a plain one');
 
 if (bad) { console.error(`${bad} failed`); process.exit(1); }

@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195 191" width="195" height="191" role="img" aria-label="LawDB">
-<title>LawDB</title>
-<defs>
-<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="190"><stop offset="0" stop-color="#e6d4a4"/><stop offset=".45" stop-color="#e2bd6a"/><stop offset="1" stop-color="#c9a050"/></linearGradient>
-<linearGradient id="d" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="75"><stop offset="0" stop-color="#efe1b8"/><stop offset="1" stop-color="#e2bd6a"/></linearGradient>
-<mask id="m" maskUnits="userSpaceOnUse" x="-5" y="-5" width="205" height="201">
-<path fill="#fff" d="M0.3 59A97.2 30 0 0 0 194.7 59V153A97.2 36.2 0 0 1 0.3 153Z"/>
-<path fill="#000" d="M-2 96H0.3A97.2 34.5 0 0 0 194.7 96H197V115.1H194.7A97.2 27.6 0 0 1 0.3 115.1H-2Z"/>
-</mask>
-</defs>
-<ellipse cx="97.5" cy="37.3" rx="97.2" ry="37.3" fill="url(#d)"/>
-<rect x="-5" y="-5" width="205" height="201" fill="url(#g)" mask="url(#m)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 7 76 76" role="img" aria-label="LawDB.ai"><title>LawDB.ai</title><defs><linearGradient id="t"><stop offset="0" stop-color="#d9b45a"/><stop offset=".45" stop-color="#f3dfa3"/><stop offset="1" stop-color="#d9b45a"/></linearGradient><linearGradient id="s"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ecd08a"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs><path fill="url(#t)" d="M12 24A36 16 0 0 1 84 24A36 16 0 0 1 12 24Z"/><path fill="#2b2b2b" d="M48 13.5L53 20.7H69L56 25.2 61 32.5 48 28 35 32.5 40 25.2 27 20.7H43Z"/><path fill="url(#s)" d="M12 31A36 16 0 0 0 84 31V45A36 16 0 0 1 12 45Z"/><path fill="url(#s)" d="M12 52A36 16 0 0 0 84 52V66A36 16 0 0 1 12 66Z"/></svg>

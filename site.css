@@ -30,7 +30,9 @@
 .li-logo{ width:84px; height:84px; border-radius:10px; border:4px solid #fff; background:#fff; margin-top:-42px; position:relative; box-shadow:0 1px 6px rgba(42,42,42,0.18); display:block; overflow:hidden; }
 .li-logo img,.li-logo svg{ width:100%; height:100%; display:block; object-fit:contain; padding:0; }
 .li-logo img{ padding:6px; box-sizing:border-box; }
-.li-logo.li-logo-full img,body.pg-msp .pf-card .li-logo.li-logo-full img{ padding:0; object-fit:cover; }
+/* a logo on its own colour fills the badge edge to edge, whole (never cropped) and with no white frame; the initials under it show only when a logo does not load */
+body .li-logo.li-logo-full img,body.pg-msp .pf-card .li-logo.li-logo-full img{ padding:0; object-fit:contain; }
+.li-logo svg + img{ position:absolute; inset:0; background:#fff; }
 .li-name{ font-family:'Source Serif 4',serif; font-size:26px; line-height:1.15; margin:10px 0 6px; color:var(--lw-char); }
 .li-tick{ display:inline-flex; width:20px; height:20px; border-radius:50%; background:var(--lw-gold); align-items:center; justify-content:center; vertical-align:middle; margin-left:4px; }
 .li-tick svg{ width:12px; height:12px; }
@@ -56,20 +58,20 @@
 
 /* ---------- slim contact card ---------- */
 /* Contact the firm: a white card with a LawDB gold top edge, and gold buttons with navy text (the logo's gold). */
-.lead-slim{ background:#fff; border:1px solid var(--lw-line); border-top:4px solid var(--lw-gold-deep); border-radius:14px; padding:18px 20px; margin:0 0 24px; box-shadow:0 12px 28px -20px rgba(42,42,42,0.35); }
+.lead-slim{ background:#fff; border:1px solid var(--lw-line); border-top:4px solid var(--lw-gold); border-radius:14px; padding:18px 20px; margin:0 0 24px; box-shadow:0 12px 28px -20px rgba(42,42,42,0.35); }
 .lead-slim .ls-head{ display:flex; align-items:center; gap:14px; justify-content:space-between; }
 .lead-slim .ls-title{ font-family:'Source Serif 4',Georgia,serif; font-size:19px; font-weight:700; color:var(--lw-char); margin:0; line-height:1.2; }
 .lead-slim .ls-sub{ font-size:13px; color:var(--lw-soft); margin:4px 0 0; }
-.lead-slim .ls-toggle{ box-sizing:border-box; height:48px; padding:0 26px; border-radius:999px; border:0; background:var(--lw-gold-deep); color:var(--lw-char); font:700 15px 'Inter',sans-serif; cursor:pointer; flex:0 0 auto; white-space:nowrap; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); transition:background .15s ease; }
-.lead-slim .ls-toggle:hover{ background:var(--lw-gold); }
+.lead-slim .ls-toggle{ box-sizing:border-box; height:48px; padding:0 26px; border-radius:999px; border:0; background:var(--lw-gold); color:var(--lw-char); font:700 15px 'Inter',sans-serif; cursor:pointer; flex:0 0 auto; white-space:nowrap; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); transition:background .15s ease; }
+.lead-slim .ls-toggle:hover{ filter:brightness(1.07); }
 .lead-slim .ls-toggle:focus-visible{ outline:3px solid var(--lw-gold); outline-offset:3px; }
 /* open: Close is a small plain button beside the heading, so the gold Send Message is the one that stands out */
 .lead-slim.open .ls-head{ flex-wrap:nowrap; align-items:flex-start; }
-.lead-slim.open .ls-toggle{ flex:0 0 auto; height:38px; padding:0 16px; border:1.5px solid var(--lw-gold-deep); background:#fff; font-size:14px; box-shadow:none; }
+.lead-slim.open .ls-toggle{ flex:0 0 auto; height:38px; padding:0 16px; border:1.5px solid var(--lw-gold); background:#fff; font-size:14px; box-shadow:none; }
 .lead-slim .ls-more{ display:none; margin-top:18px; padding-top:18px; border-top:1px solid #e6d4a4; }
 .lead-slim.open .ls-more{ display:block; }
-.lead-slim .ls-more button[type=submit]{ box-sizing:border-box; height:48px; border-radius:999px !important; padding:0 28px !important; border:0 !important; background:var(--lw-gold-deep) !important; color:var(--lw-char) !important; font:700 15px 'Inter',sans-serif !important; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); cursor:pointer; }
-.lead-slim .ls-more button[type=submit]:hover{ background:var(--lw-gold) !important; }
+.lead-slim .ls-more button[type=submit]{ box-sizing:border-box; height:48px; border-radius:999px !important; padding:0 28px !important; border:0 !important; background:var(--lw-gold) !important; color:var(--lw-char) !important; font:700 15px 'Inter',sans-serif !important; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); cursor:pointer; }
+.lead-slim .ls-more button[type=submit]:hover{ filter:brightness(1.07); }
 @media (max-width:480px){ .lead-slim:not(.open) .ls-head{ flex-wrap:wrap; } .lead-slim:not(.open) .ls-toggle{ flex:1 1 100%; } }
 
 /* ---------- firm page body on wide screens ---------- */
@@ -387,16 +389,21 @@ body.pg-msp .pf-anchor{ display:block; height:0; scroll-margin-top:84px; }
 .pf-crumb-home{ display:inline-flex; align-items:center; }
 .pf-crumb-home img{ width:20px; height:20px; display:block; }
 
-/* header card */
-body.pg-msp .pf-card{ border-radius:18px; box-shadow:0 14px 30px -24px rgba(42,42,42,.45); margin:0 0 16px; }
-body.pg-msp .pf-card .li-cover{ aspect-ratio:3/1; }
-body.pg-msp .pf-card .li-cover.gen{ aspect-ratio:3.4/1; }
-body.pg-msp .pf-card .li-body{ position:relative; padding:0 18px 18px; }
-body.pg-msp .pf-card .li-logo{ width:92px; height:92px; margin-top:-46px; border-radius:50%; border:4px solid #fff; box-shadow:0 2px 10px rgba(42,42,42,.22); }
-body.pg-msp .pf-card .li-logo img{ padding:8px; }
-body.pg-msp .pf-card .li-name{ font:800 25px/1.15 'Inter',system-ui,sans-serif; letter-spacing:-.015em; margin:12px 0 2px; color:#2a2a2a; }
-body.pg-msp .pf-handle{ margin:0 0 8px; font:500 14px/1.3 'Inter',system-ui,sans-serif; color:#8c8c8c; }
-body.pg-msp .pf-card .li-tag{ font-size:15.5px; line-height:1.45; color:#5f5f5f; margin:0 0 12px; max-width:62ch; }
+/* header card: the layout of lawdb.ai's profile card (rounded square logo with a gold ring, serif name, big buttons), in lawdb.ca's own colours */
+body.pg-msp .pf-card{ border-radius:26px; box-shadow:0 26px 54px -34px rgba(42,42,42,.45); margin:0 0 20px; overflow:hidden; }
+body.pg-msp .pf-card .li-cover,body.pg-msp .pf-card .li-cover.gen{ aspect-ratio:auto; height:150px; }
+body.pg-msp .pf-card .li-body{ position:relative; padding:0 18px 20px; }
+body.pg-msp .pf-card .li-logo{ width:104px; height:104px; margin-top:-66px; border-radius:24px; border:0; background:#fff; box-shadow:0 14px 30px -12px rgba(42,42,42,.45),0 0 0 3px #c9a050; }
+body.pg-msp .pf-card .li-logo img{ padding:10px; }
+/* on a phone the logo on a profile card is small (the owner, 14 December 2026: "nice and small"): 68px instead of 104px, overlapping the cover by about half */
+@media (max-width:719px){
+  body.pg-msp .pf-card .li-logo{ width:68px; height:68px; margin-top:-38px; border-radius:18px; box-shadow:0 8px 18px -10px rgba(42,42,42,.4),0 0 0 2px #c9a050; }
+  body.pg-msp .pf-card .li-logo img{ padding:7px; }
+}
+body.pg-msp .pf-card .li-name{ font:700 clamp(28px,5.4vw,40px)/1.1 'Source Serif 4',Georgia,serif; letter-spacing:-.01em; margin:16px 0 4px; color:#2a2a2a; }
+body.pg-msp .pf-card .li-name svg{ vertical-align:-3px; }
+body.pg-msp .pf-handle{ margin:0 0 10px; font:600 12.5px/1.3 'Inter',system-ui,sans-serif; letter-spacing:.04em; color:#8c8c8c; }
+body.pg-msp .pf-card .li-tag{ font-size:17px; line-height:1.5; color:#5f5f5f; margin:0 0 16px; max-width:60ch; }
 
 /* icon row */
 .pf-meta{ display:flex; flex-wrap:wrap; gap:8px 18px; margin:0; }
@@ -405,22 +412,26 @@ body.pg-msp .pf-card .li-tag{ font-size:15.5px; line-height:1.45; color:#5f5f5f;
 .pf-mi b{ color:#2a2a2a; font-weight:700; }
 a.pf-mi:has(b) .ic{ color:#c9a050; }
 a.pf-mi:hover{ color:#2a2a2a; text-decoration:underline; text-underline-offset:3px; }
-.pf-mi.lw-fcount:empty{ display:none; }
+body.pg-msp .pf-card .pf-meta{ gap:8px; }
+body.pg-msp .pf-card .pf-mi{ background:#fff; border:1px solid #e8e8e8; border-radius:999px; padding:8px 13px; color:#3a3a3a; }
+body.pg-msp .pf-card .pf-mi .ic{ color:#c9a050; }
+body.pg-msp .pf-card a.pf-mi:hover{ background:#fff; color:#2a2a2a; text-decoration:none; }
 
-/* pill buttons: Follow (filled), Message, Book a call, the phone number */
-body.pg-msp .pf-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; align-items:center; }
+/* the buttons, as on lawdb.ai: Request a consultation (the main one, a full row on a phone), the phone number and Book a call side by side, then Follow */
+body.pg-msp .pf-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; align-items:stretch; }
 body.pg-msp .pf-actions > .li-book-row{ display:contents; }
 body.pg-msp .pf-slot:empty{ display:none; }
-body.pg-msp .pf-btn{ box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; padding:0 16px; margin:0; border-radius:999px; border:1.5px solid #e8e8e8; background:#fff; color:#2a2a2a; font:600 14px/1 'Inter',system-ui,sans-serif; text-decoration:none; white-space:nowrap; cursor:pointer; flex:none; }
-body.pg-msp .pf-btn:hover{ border-color:#2a2a2a; background:#fff; color:#2a2a2a; text-decoration:none; }
-body.pg-msp .pf-btn .ic{ width:16px; height:16px; flex:none; }
-body.pg-msp .pf-btn.pf-follow{ background:#2a2a2a; border-color:#2a2a2a; color:#fff; }
-body.pg-msp .pf-btn.pf-follow:hover{ background:#3a3a3a; border-color:#3a3a3a; color:#fff; text-decoration:none; }
+body.pg-msp .pf-btn{ box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:9px; height:52px; padding:0 20px; margin:0; border-radius:14px; border:1.5px solid #e8e8e8; background:#fff; color:#2a2a2a; font:600 15px/1 'Inter',system-ui,sans-serif; text-decoration:none; white-space:nowrap; cursor:pointer; flex:1 1 160px; transition:transform .15s,background .15s,border-color .15s; }
+body.pg-msp .pf-btn:hover{ border-color:#2a2a2a; background:#fff; color:#2a2a2a; text-decoration:none; transform:translateY(-1px); }
+body.pg-msp .pf-btn .ic{ width:18px; height:18px; flex:none; }
+body.pg-msp .pf-btn.pf-primary{ flex:2 1 260px; background:#c9a050; border-color:#c9a050; color:#2a2a2a; font-weight:700; box-shadow:none; } /* gold, not black (the owner, 14 December 2026; charcoal on gold, never white on gold) */
+body.pg-msp .pf-btn.pf-primary:hover{ background:#e2bd6a; border-color:#e2bd6a; color:#2a2a2a; }
+body.pg-msp .pf-btn.pf-follow{ flex:0 1 auto; background:#fff; border-color:#2a2a2a; color:#2a2a2a; }
 body.pg-msp .pf-btn.lw-fbtn[aria-pressed="true"]{ background:#fff; border-color:#e8e8e8; color:#5f5f5f; font-weight:600; }
 body.pg-msp .pf-btn.lw-fbtn[aria-pressed="true"]:hover{ border-color:#2a2a2a; color:#2a2a2a; }
 body.pg-msp .pf-sm{ height:32px; padding:0 14px; font-size:13px; }
-body.pg-msp .pf-actions .li-btn.li-book{ flex:none; width:auto; height:38px; padding:0 16px; margin:0; font-size:14px; gap:7px; }
-body.pg-msp .pf-actions .li-btn.li-book .ic{ width:16px; height:16px; }
+body.pg-msp .pf-actions .li-btn.li-book{ flex:1 1 160px; width:auto; height:52px; padding:0 20px; margin:0; border-radius:14px; font:600 15px/1 'Inter',system-ui,sans-serif; gap:9px; }
+body.pg-msp .pf-actions .li-btn.li-book .ic{ width:18px; height:18px; }
 body.pg-msp .pf-actions .lw-book-note{ flex:1 1 100%; max-width:none; margin:2px 0 0; }
 body.pg-msp .pf-plan{ margin:10px 0 0; font-size:13px; }
 body.pg-msp .pf-plan a{ color:#2a2a2a; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
@@ -433,6 +444,7 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pf-loc{ background:#fff; border:1px solid #e8e8e8; border-radius:18px; overflow:hidden; margin:0 0 20px; box-shadow:0 14px 30px -26px rgba(42,42,42,.4); }
 .pf-map{ position:relative; }
 .pf-map .firm-map{ width:100%; height:330px; border:0; border-radius:0; cursor:pointer; }
+.pf-map.no-link .firm-map{ cursor:default; }
 .pf-attr{ margin:0; padding:5px 14px; text-align:right; font:400 11px/1.4 'Inter',system-ui,sans-serif; color:#8c8c8c; }
 .pf-attr a{ color:inherit; text-decoration:underline; text-decoration-color:#d4d4d4; }
 .pf-attr a:hover{ color:#5f5f5f; }
@@ -456,6 +468,7 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pmc-img{ position:relative; flex:none; display:flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:12px; overflow:hidden; background:#f0f0f0; }
 .pmc-img img{ display:block; width:100%; height:100%; object-fit:cover; }
 .pmc-mono img{ position:absolute; inset:0; background:#fff; object-fit:contain; padding:5px; }
+.pmc-mono.pmc-full img{ padding:0; }
 .pmc-logo{ background:#fff; }
 .pmc-logo img{ object-fit:contain; padding:5px; }
 .pmc-mono{ background:#f0f0f0; color:#2a2a2a; font:700 21px/1 'Source Serif 4',Georgia,serif; }
@@ -476,7 +489,6 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pmc-go{ flex:none; display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:#c9a050; color:#2a2a2a; }
 .pmc-go svg{ width:18px; height:18px; }
 .pf-addr{ display:flex; align-items:center; gap:10px; padding:13px 16px; border-top:1px solid #e8e8e8; font:500 14px/1.4 'Inter',system-ui,sans-serif; color:#5f5f5f; }
-.pf-addr{ display:flex; align-items:center; gap:10px; padding:13px 16px; border-top:1px solid #e8e8e8; font:500 14px/1.4 'Inter',system-ui,sans-serif; color:#5f5f5f; }
 .pf-map + .pf-addr{ border-top:1px solid #e8e8e8; }
 .pf-loc > .pf-addr:first-child{ border-top:0; }
 .pf-addr > .ic{ width:18px; height:18px; flex:none; color:#c9a050; }
@@ -490,7 +502,9 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pf-like h2 + .pf-like-row{ border-top:0; }
 .pf-like-av{ flex:none; width:48px; height:48px; border-radius:50%; overflow:hidden; border:1px solid #e8e8e8; background:#fff; display:block; }
 .pf-like-av img,.pf-like-av svg{ width:100%; height:100%; display:block; object-fit:contain; }
+.pf-like-av{ position:relative; }
 .pf-like-av img{ padding:4px; box-sizing:border-box; }
+.pf-like-av svg + img{ position:absolute; inset:0; background:#fff; } /* the initials are under the logo, so a logo that does not load is never a broken picture */
 .pf-like-t{ min-width:0; flex:1; }
 .pf-like-t a{ color:#2a2a2a; text-decoration:none; }
 .pf-like-t a b{ display:block; font:700 14.5px/1.3 'Inter',system-ui,sans-serif; }
@@ -498,27 +512,27 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 .pf-like-t span{ display:block; margin:2px 0 9px; font:500 12.5px/1.4 'Inter',system-ui,sans-serif; color:#8c8c8c; }
 
 @media (min-width:560px){
-  body.pg-msp .pf-card .li-cover{ aspect-ratio:3.6/1; }
-  body.pg-msp .pf-card .li-body{ padding:0 26px 22px; }
-  body.pg-msp .pf-card .li-logo{ width:112px; height:112px; margin-top:-56px; }
-  body.pg-msp .pf-card .li-name{ font-size:30px; }
+  body.pg-msp .pf-card .li-cover,body.pg-msp .pf-card .li-cover.gen{ height:176px; }
+  body.pg-msp .pf-card .li-body{ padding:0 26px 24px; }
   .pf-map .firm-map{ height:390px; }
 }
 @media (min-width:1000px){
   body.pg-msp .wrap.pf-wrap{ max-width:1180px; padding:28px 32px 36px; display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:28px; align-items:start; }
   body.pg-msp .pf-wrap > .pf-main{ grid-column:1; grid-row:1; }
   body.pg-msp .pf-wrap > .pf-aside{ display:block; grid-column:2; grid-row:1; position:sticky; top:96px; margin-top:32px; }
-  body.pg-msp .pf-card .li-cover{ aspect-ratio:4/1; }
-  body.pg-msp .pf-card .li-cover.gen{ aspect-ratio:5/1; }
+  body.pg-msp .pf-card .li-cover,body.pg-msp .pf-card .li-cover.gen{ height:230px; }
+  body.pg-msp .pf-card .li-body{ padding:0 32px 30px; }
 }
 @media (min-width:1100px){
   body.pg-msp .guide{ column-count:1; }
   body.pg-msp .services ul{ column-count:2; }
   body.pg-msp .pa-grid{ grid-template-columns:repeat(2,1fr); }
 }
+@media (max-width:719px){
+  body.pg-msp .pf-btn.pf-primary{ flex:1 1 100%; }
+}
 @media (max-width:420px){
-  body.pg-msp .pf-actions{ gap:7px; }
-  body.pg-msp .pf-btn{ padding:0 13px; font-size:13.5px; }
+  body.pg-msp .pf-btn{ padding:0 14px; font-size:14.5px; }
 }
 body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
 

@@ -67,7 +67,7 @@ ok(on.lawyer.pageOn === true && on.lawyer.pageUntil, 'turning the page on gives 
 const l = await getPaidLawyer(env, jane);
 ok(l && l.bio.length === 2 && l.bio[0].startsWith('Jane Roe is a partner') && l.title === 'Managing Partner' && l.areas.length === 2, 'the page reads exactly what was saved');
 const html = renderLawyerPage(l, { origin: 'https://lawdb.ai' });
-ok(html.includes('<p class="lp-p">Jane Roe is a partner at Acme Law in Miami.</p>') && html.includes('She represents people hurt in car accidents.'), 'the page shows the description, paragraph by paragraph');
+ok(html.includes('<p>Jane Roe is a partner at Acme Law in Miami.</p>') && html.includes('She represents people hurt in car accidents.'), 'the page shows the description, paragraph by paragraph');
 const until = raw.prepare('SELECT paid_until FROM lawyers WHERE slug = ?').get(jane).paid_until;
 raw.prepare("UPDATE lawyers SET paid_until = datetime('now', '+900 days') WHERE slug = ?").run(jane);
 await saveReq(adminCookie, jane, { page: true });

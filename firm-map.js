@@ -105,6 +105,7 @@
     var D;
     try { D = JSON.parse(dn.textContent); } catch (e) { return; }
     if (!D || !D.pins || !D.pins.length) return;
+    if (D.offices) { startOffices(win, D); return; }
     var me = D.pins[0];
 
     function arm(a) {
@@ -162,5 +163,52 @@
     });
   }
 
-  return { layout: layout, openLabel: openLabel, t12: t12, withFirm: withFirm, start: start };
+  function km(a, b) {
+    var r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lng - a.lng) * r / 2);
+    return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y));
+  }
+
+  // The office nearest to the visitor, from the position they already shared on LawDB this visit ({ lat, lng, t }, kept in the browser by locate.js). Nothing is asked here.
+  // null when there is none, or when even the nearest office is more than 300 km away (then "nearest to you" helps nobody).
+  function nearestOffice(pins, me) {
+    if (!me || typeof me.lat !== 'number' || typeof me.lng !== 'number' || pins.length < 2) return null;
+    var best = null, bd = Infinity;
+    pins.forEach(function (p) { var d = km(me, p); if (d < bd) { bd = d; best = p; } });
+    return bd <= 300 ? best : null;
+  }
+
+  // The offices of a firm: every office is a pin with its city under it and a link to that office's page (the rows under the map are ordinary links to the same pages). On an office's own page
+  // there is one pin, close up, with nowhere to go.
+  function startOffices(win, D) {
+    var doc = win.document, box = doc.getElementById('locations'), el = doc.getElementById('firmMap');
+    try {
+      var me = JSON.parse(win.sessionStorage.getItem('lawdb.near') || 'null'), near = nearestOffice(D.pins, me), nr = near && box && box.querySelector('li[data-office="' + near.i + '"] .office-name');
+      if (nr) { var tag = doc.createElement('span'); tag.className = 'of-near'; tag.textContent = 'Nearest to you'; nr.after(tag); }
+    } catch (e) { /* no shared position */ }
+
+    win.addEventListener('load', function () {
+      if (!win.maplibregl) return;
+      var styled = win.LawdbMapStyle ? win.LawdbMapStyle.load('bright') : Promise.resolve('https://tiles.openfreemap.org/styles/bright');
+      styled.then(function (style) {
+        var one = D.pins.length === 1, bounds = new win.maplibregl.LngLatBounds();
+        D.pins.forEach(function (p) { bounds.extend([p.lng, p.lat]); });
+        var map = new win.maplibregl.Map({ container: el, style: style, center: bounds.getCenter(), zoom: one ? (D.pins[0].a ? 11 : 14.5) : 3, interactive: false, attributionControl: false, dragRotate: false });
+        if (!one) map.fitBounds(bounds, { padding: { top: 40, left: 56, right: 56, bottom: 52 }, maxZoom: 13, duration: 0 });
+        var kept = [];
+        D.pins.forEach(function (p) {
+          var a = doc.createElement(p.h ? 'a' : 'span'), b = doc.createElement('b');
+          a.className = 'pf-pin of-pin' + (p.f ? ' is-feat' : ' is-dot') + (one ? ' is-sel' : '');
+          if (p.h) { a.setAttribute('href', p.h); a.setAttribute('aria-label', 'The ' + p.n + ' office'); }
+          a.appendChild(pinSvg(doc, !!p.f));
+          b.textContent = p.n; a.appendChild(b);
+          // two cities close together on the screen: only the first keeps its name (the row below has it)
+          var q = map.project([p.lng, p.lat]), w = p.n.length * 7 + 20;
+          if (kept.some(function (k) { return Math.abs(k.x - q.x) < (k.w + w) / 2 && Math.abs(k.y - q.y) < 27; })) a.classList.add('no-label'); else kept.push({ x: q.x, y: q.y, w: w });
+          new win.maplibregl.Marker({ element: a, anchor: p.f ? 'bottom' : 'center' }).setLngLat([p.lng, p.lat]).addTo(map);
+        });
+      });
+    });
+  }
+
+  return { layout: layout, nearestOffice: nearestOffice, openLabel: openLabel, t12: t12, withFirm: withFirm, start: start };
 });
