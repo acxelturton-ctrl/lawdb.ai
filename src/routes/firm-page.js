@@ -16,7 +16,7 @@ import { bookingRow } from '../render/booking.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { withoutRatings } from '../lib/ratings-switch.js';
 
-const CACHE_GENERATION = 12; // 12: covers that are a flat graphic are shown whole; 11: the look of lawdb.ca's profile pages, and logos that fill their badge; 10: 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 13; // 13: the navy and gold logo; 12: covers that are a flat graphic are shown whole; 11: the look of lawdb.ca's profile pages, and logos that fill their badge; 10: 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);

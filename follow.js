@@ -130,8 +130,7 @@
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'lw-gate-h');
     var x = mkEl('button', 'lw-gate-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
     var logo = mkEl('a', 'lw-gate-logo'); logo.href = '/';
-    var im = document.createElement('img'); im.src = '/images/logo-icon.png'; im.alt = ''; logo.appendChild(im);
-    var wm = mkEl('span'); wm.appendChild(document.createTextNode('Law')); wm.appendChild(mkEl('i', '', 'DB')); logo.appendChild(wm);
+    var im = document.createElement('img'); im.src = '/images/logo.svg'; im.alt = 'LawDB.ai'; logo.appendChild(im);
     var h = mkEl('h2', '', claim ? 'Claim ' + (name || 'this firm') + ' on LawDB.' : follow ? 'Follow ' + (name || 'this firm') + ' to see what they share.' : 'Sign in to save this story.'); h.id = 'lw-gate-h';
     var sub = mkEl('p', '', claim ? 'Sign in to manage this listing: edit your description, practice areas, hours and photos. We check every request so listings stay trustworthy.' : follow ? 'Stay up to date with news and updates from the law firms you care about. Free.' : 'Keep the stories you want to read again in your own list. Free.');
     var li = mkEl('a', 'lw-gate-btn go', 'Log in'); li.href = '/account/'; li.setAttribute('role', 'button');

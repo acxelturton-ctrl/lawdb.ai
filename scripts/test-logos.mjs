@@ -57,7 +57,10 @@ ok(/li-logo-full img\{ padding:0; object-fit:contain; \}/.test(css), 'and never 
 const files = execSync("git ls-files -co --exclude-standard '*.html' 'account/*' 'src/render/*.js'", { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(new URL('../' + f, import.meta.url)));
 ok(!files.some((f) => /class=\\?"wordmark/.test(read(f))), 'no page still spells the old wordmark');
 ok(files.filter((f) => /images\/logo\.svg/.test(read(f))).length >= 25 && files.filter((f) => /images\/logo-dark\.svg/.test(read(f))).length >= 25, 'the header and the dark footer use the new logo');
-ok(['images/logo.svg', 'images/logo-dark.svg', 'images/logo-icon.svg', 'images/badges/lawdb-badge-light.svg', 'images/badges/lawdb-badge-dark.svg', 'images/badges/lawdb-badge-seal.svg'].every((f) => /M48 13\.5L53 20\.7/.test(read(f))), 'with the star');
+ok(['images/logo.svg', 'images/logo-dark.svg', 'images/logo-icon.svg', 'images/badges/lawdb-badge-light.svg', 'images/badges/lawdb-badge-dark.svg', 'images/badges/lawdb-badge-seal.svg', 'images/logo-icon-dark.svg'].every((f) => /fill="#17294d" d="M48 13\.5L53 20\.7/.test(read(f))), 'with the navy star');
+const band = (f) => (read(f).match(/fill="(#[0-9a-f]{6})" d="M12 31A/) || [])[1];
+ok(['images/logo.svg', 'images/logo-icon.svg', 'images/badges/lawdb-badge-light.svg'].every((f) => band(f) === '#17294d') && ['images/logo-dark.svg', 'images/logo-icon-dark.svg', 'images/badges/lawdb-badge-dark.svg', 'images/badges/lawdb-badge-seal.svg'].every((f) => band(f) === '#ffffff'), 'a navy band on light backgrounds, a white one on dark');
+ok(/dx-brand[^\n]*logo-icon-dark\.svg/.test(read('account/account.js')) && /logo-icon-dark\.svg/.test(read('admin/admin.js')), 'the dark dashboard and admin bars use the one for dark backgrounds');
 
 // ---- a picture that came with the site
 {
