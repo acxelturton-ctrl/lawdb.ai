@@ -1,10 +1,11 @@
 // The site's own calendar on /book-a-call (book-call.js in the browser, src/lib/calendly.js behind it).
-//   GET  /api/book-call/times?w=0|1   ->  { ready, minutes, asks, times: [UTC moments] }, or { ready: false } when the page should show Calendly's own calendar instead
+//   GET  /api/book-call/times?w=0|1   ->  { ready, minutes, asks, times: [UTC moments] }, or { ready: false, why } when the page should show Calendly's own calendar instead
+//        (why: no-key, key-refused, key-lacks-permission, event-not-found, busy, calendly-error; for whoever is setting it up, never the key)
 //   POST /api/book-call               Body: { start, name, email, about, zone, utm, botcheck }  ->  { ok, start, minutes }, or { error, code }
 import { json, readJson, HttpError, isEmail, clampInt, NO_STORE } from '../lib/http.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { bump } from '../lib/counter.js';
-import { openTimes, book, CalendlyError, WINDOWS } from '../lib/calendly.js';
+import { openTimes, book, keyOf, CalendlyError, WINDOWS } from '../lib/calendly.js';
 
 const TTL = 120, TTL_OFF = 30;      // seconds the open times are kept; a failure is kept for less, so the calendar comes back quickly
 const PER_VISITOR_DAY = 4;          // bookings one visitor can try in a day (Calendly's free plan takes five a day for the whole site)
@@ -13,9 +14,9 @@ export async function times({ request, env, exec }) {
   const w = clampInt(new URL(request.url).searchParams.get('w'), 0, 0, WINDOWS - 1), keep = Number(env.PUBLIC_CACHE_TTL ?? 60) !== 0;
   const key = new Request(new URL(`/api/book-call/times?w=${w}`, request.url).toString());
   if (keep) { const hit = await caches.default.match(key); if (hit) return hit; }
-  let body = { ready: false };
-  if (env.CALENDLY_TOKEN) {
-    try { body = { ready: true, more: w < WINDOWS - 1, ...(await openTimes(env, w)) }; } catch (err) { console.error('open times failed:', err.message); }
+  let body = { ready: false, why: 'no-key' };
+  if (keyOf(env)) {
+    try { body = { ready: true, more: w < WINDOWS - 1, ...(await openTimes(env, w)) }; } catch (err) { console.error('open times failed:', err.message); body.why = err.why || 'calendly-error'; }
   }
   const ttl = body.ready ? TTL : TTL_OFF, res = json(body, 200, { 'cache-control': keep ? `public, max-age=${ttl}, s-maxage=${ttl}` : 'no-cache' });
   if (keep) exec(caches.default.put(key, res.clone()));
@@ -40,7 +41,7 @@ export async function make({ request, env, exec }) {
   if (!isEmail(email)) throw new HttpError(422, 'Please check your email address.');
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(start) || !(at > Date.now()) || at > Date.now() + (WINDOWS * 31 + 1) * 86400000) throw new HttpError(422, 'Please pick a time.');
   const say = (code) => json({ error: SAY[code][1], code }, SAY[code][0], NO_STORE);
-  if (!env.CALENDLY_TOKEN) return say('off');
+  if (!keyOf(env)) return say('off');
   const who = (await sha256Hex('book:' + (request.headers.get('cf-connecting-ip') || 'local'))).slice(0, 20);
   if ((await bump(env, 'book-visitor', who, '')) > PER_VISITOR_DAY) return say('off');
   const u = b.utm && typeof b.utm === 'object' ? b.utm : {};

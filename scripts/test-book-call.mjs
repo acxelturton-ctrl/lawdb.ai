@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../src/worker.js';
-import { readEvent, forget } from '../src/lib/calendly.js';
+import { readEvent, forget, keyOf } from '../src/lib/calendly.js';
 
 let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
@@ -113,7 +113,10 @@ ok(seen.every((s) => s.auth === 'Bearer secret-token') && !JSON.stringify(r).inc
 ok(seen.filter((s) => s.path === '/users/me').length === 1, 'the event is looked up once and remembered');
 { const before = seen.length, live = { ...ENV, PUBLIC_CACHE_TTL: undefined }; const a = await get('', live), b = await get('?w=0&junk=1', live); ok(a.d.ready && b.d.ready && seen.length === before + 1 && /max-age=120/.test(a.cache), 'with the live site\'s caching on, a second look costs Calendly nothing, whatever is added to the address'); shelf.clear(); }
 ok((await get('', { ...ENV, CALENDLY_TOKEN: '' })).d.ready === false, 'without a key the page is told to use Calendly\'s own calendar');
-forget(); reply = () => [401, { title: 'Unauthenticated' }]; r = await get(); ok(r.status === 200 && r.d.ready === false, 'a key that stopped working does the same'); reply = null; forget();
+forget(); reply = () => [401, { title: 'Unauthenticated' }]; r = await get(); ok(r.status === 200 && r.d.ready === false && r.d.why === 'key-refused', 'a key that stopped working does the same, and the answer says why'); reply = null; forget();
+reply = (u) => (u.pathname === '/event_types' ? [403, { title: 'Permission Denied' }] : null); ok((await get()).d.why === 'key-lacks-permission', 'a key without a permission says so'); reply = null; forget();
+reply = (u) => (u.pathname === '/event_types' ? [200, { collection: [] }] : null); ok((await get()).d.why === 'event-not-found' && (await get('', { ...ENV, CALENDLY_TOKEN: ' ' })).d.why === 'no-key', 'a key from a Calendly account without the event, or a blank one, says so'); reply = null; forget();
+ok([' secret-token\n', '"secret-token"', 'Bearer secret-token', 'secret-\ntoken'].every((t) => keyOf({ CALENDLY_TOKEN: t }) === 'secret-token') && keyOf({}) === '', 'a key pasted with spaces, quotes, a line break or the word Bearer still works');
 
 // booking
 r = await send(good()); let p = posted[0];
