@@ -25,7 +25,11 @@ export async function serveImage({ request, env, ctx }) {
     if (!lw || !lw.photo_type) return text404();
     contentType = lw.photo_type;
   }
-  const obj = await env.IMAGES.get(`img/${id}`);
+  let obj = await env.IMAGES.get(`img/${id}`);
+  if (!obj && env.ASSETS) { // a picture that came with the site itself (images/uploads/<id>.jpg) instead of through the uploader; the row above still decides whether it may be shown
+    const file = await env.ASSETS.fetch(new Request(new URL(`/images/uploads/${id}.jpg`, request.url)));
+    if (file.ok) obj = file;
+  }
   if (!obj) return text404();
 
   const res = new Response(obj.body, {

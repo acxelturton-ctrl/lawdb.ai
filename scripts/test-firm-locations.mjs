@@ -59,20 +59,23 @@ raw.exec("INSERT INTO firm_locations (location_slug, main_slug) VALUES ('morganm
 const linked = await siblingsOf(env, 'morganmorganlaw');
 ok(linked[0].slug === 'morganmorgan-al' && linked[0].main === true, 'a page linked by hand has its main listing first');
 
-// ---- the card
+// ---- the offices card, as on lawdb.ca: one map with a pin per office, this page's address, and a row per office
 const page = (firm, locations = []) => renderFirmPage({ firm, hours: null, locations });
-const card = (html) => (html.match(/<section class="locs[\s\S]*?<\/section>/) || [''])[0];
+const card = (html) => (html.match(/<section class="pf-loc offs[\s\S]*?<\/section>/) || [''])[0];
 const c = card(page(al, sib));
-ok((c.match(/<details/g) || []).length === 3 && (c.match(/<details open/g) || []).length === 1 && c.indexOf('Alabama (2)') > 0 && c.indexOf('Alabama (2)') < c.indexOf('Maine (1)') && c.indexOf('Maine (1)') < c.indexOf('New Hampshire (1)'), 'one row per state, this page\'s state first and open');
-ok(c.includes('3 states') && c.includes('Morgan &amp; Morgan locations') && c.includes('Find a Morgan &amp; Morgan office near you.') && c.includes('>This page</span>') && !c.includes('Main office'), 'the title, the number of states and the page you are on');
-ok(c.includes('href="/morganmorgan-me"') && !c.includes('href="/morganmorgan-al"') && c.includes('href="tel:+12055176900"') && c.includes('destination=254+Commercial+Street') && c.includes('<p class="locs-a">254 Commercial Street</p>'), 'each office has its page, phone and directions');
+ok(c.includes(`${sib.length + 1} offices in 3 states`), 'the title says how many offices, in how many states');
+ok((c.match(/<li data-office=/g) || []).length === sib.length && c.includes('href="/morganmorgan-me"') && !c.includes('href="/morganmorgan-al"') && c.includes('254 Commercial Street'), 'a row for every other office, linked to its own page');
+ok(/destination=[^"]*/.test(c) && c.includes('Get directions') || c.includes('Directions'), 'directions to this page\'s own address');
 ok(!/class="[^"]*\boffices\b/.test(c), 'the owner\'s editor still offers to add offices when none are saved on the record');
-ok(card(page(al)) === '' && card(page({ ...al, offices: [{ address: al.address }] })) === '', 'a firm with one address has no card');
+ok(card(page(al)) === '' && card(page({ ...al, offices: [{ address: al.address }] })) === '', 'a firm with one address has no offices card');
+const pinned = card(page({ ...al, lat: 33.52, lng: -86.8 }, sib.map((o, k) => ({ ...o, lat: 40 + k, lng: -80 - k, approxCoords: k === 0 }))));
+ok(pinned.includes('"offices":1') && (pinned.match(/"lat":/g) || []).length === sib.length, 'a pin for each office with an exact position (never an approximate one)');
 
 const own = card(page({ ...al, name: 'Acme', appointmentOnly: true, offices: [{ name: 'Downtown', address: '12 Main St, Suite 2, Kansas City MO 64101', phone: '(816) 555-0100', website: 'https://kc.acme.com' }, { address: '9 High St, Charleston, West Virginia 25301' }, { address: 'By the old mill' }, { name: 'X', address: '1 <b>Rd</b>', website: 'javascript:alert(1)', phone: '"><script>' }] }));
-ok(own.includes('Missouri (1)') && own.includes('<b>Downtown</b>') && own.includes('tel:+18165550100') && own.includes('https://kc.acme.com') && own.includes('West Virginia (1)') && own.includes('<b>Charleston</b>') && own.includes('>Main office</span>'), 'offices saved on the record are sorted by state, with their own phone and website');
-ok(own.includes('Other locations (2)') && own.lastIndexOf('<details') === own.indexOf('<details><summary>Other locations'), 'an address with no state comes last');
-ok(!/javascript:|<script|<b>Rd/.test(own) && own.includes('by appointment only') && own.includes('class="locs offices"') && own.includes('Find an Acme office'), 'what a firm typed is escaped');
+ok(own.includes('>Downtown</span>') && own.includes('tel:+18165550100') && own.includes('destination=12+Main+St') && own.includes('>Charleston</span>'), 'an office saved on the record has directions and its phone number');
+ok(!/javascript:|<b>Rd|"><script>/.test(own) && own.includes('by appointment only') && own.includes('class="pf-loc offs offices"'), 'what a firm typed is escaped');
+const many = card(page({ ...al, offices: Array.from({ length: 12 }, (_, k) => ({ address: `${k + 1} Oak St, Tampa, FL 33602` })) }));
+ok(many.includes('Show 7 more offices'), 'a long list is folded');
 
 const saved = FIRM_FIELDS.offices([{ name: '', address: '1 A St', phone: '816-555-0100', website: 'https://a.com' }, { address: '' }, { name: 'B', address: '2 B St' }]);
 assert.deepEqual(saved, [{ address: '1 A St', phone: '816-555-0100', website: 'https://a.com' }, { name: 'B', address: '2 B St' }]); n++;

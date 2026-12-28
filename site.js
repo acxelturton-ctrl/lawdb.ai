@@ -153,3 +153,45 @@
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/ai-search.css?v=8'; document.head.appendChild(l);
   var s = document.createElement('script'); s.src = '/ai-search.js?v=7'; s.defer = true; document.head.appendChild(s);
 })();
+
+/* Firm logos, wherever they are drawn: shown whole, on the logo's own colour (edge to edge, no white frame around a coloured square), or on charcoal when it is a white drawing that cannot be
+   seen on white. The colour comes from /logo-bg.json (by picture address, the same list the Worker uses: src/lib/logo-look.js); a picture on LawDB itself is read here. */
+(function(){
+  var BOX='.li-logo,.pf-like-av,.pmc-mono,.pmc-logo,.lc-cover.brand,.lc-logo,.aic-logo,.hv-logo,.ls-logo,.hs-logo,.hj-logo,.hb-logo,.nf-logo,.lw-feed .lw-av,.news-people .lw-av,.ns-firm .lw-av,.nh-av,.jb-av,.st-av,.d-av,.pn-logo,.gm-i-thumb';
+  var list=null, wait=[];
+  function key(u){ var s=u.origin===location.origin?u.pathname.slice(1):u.href, h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+  function paint(img,box,v){
+    if(!v) return;
+    var c=v===1?'#2a2a2a':'#'+v;
+    box.style.background=c; img.style.background=c;
+    if(box.classList.contains('brand')) box.style.borderBottomColor=c;
+    else if(v!==1) img.style.padding='0';
+  }
+  function read(img){ // 0: stays on white, 1: charcoal, 'rrggbb': its own colour
+    var w=img.naturalWidth, h=img.naturalHeight, k=Math.min(1,120/Math.max(w,h)), c=document.createElement('canvas');
+    w=c.width=Math.max(2,Math.round(w*k)); h=c.height=Math.max(2,Math.round(h*k));
+    var x=c.getContext('2d'); x.drawImage(img,0,0,w,h);
+    var d=x.getImageData(0,0,w,h).data, edge=[], n=0, onWhite=0, onDark=0, all=0;
+    for(var p=0;p<w*h;p++){
+      var i=p*4, r=d[i], g=d[i+1], b=d[i+2], a=d[i+3], cx=p%w, cy=(p/w)|0;
+      if(cx===0||cy===0||cx===w-1||cy===h-1){ n++; if(a>200) edge.push([r,g,b]); }
+      if(a>128){ all++; var l=.299*r+.587*g+.114*b, s=Math.max(r,g,b)-Math.min(r,g,b); if((l>205&&s<60)||l>235) onWhite++; if(l<85&&s<90) onDark++; }
+    }
+    if(!all) return 0;
+    if(edge.length/n<.6) return onWhite/all>.25&&onWhite>1.3*onDark?1:0;
+    var m=[0,1,2].map(function(q){ return edge.map(function(e){ return e[q]; }).sort(function(a,b){ return a-b; })[edge.length>>1]; });
+    return Math.min(m[0],m[1],m[2])>=238?0:m.map(function(v){ return ('0'+v.toString(16)).slice(-2); }).join('');
+  }
+  function fit(img){
+    var box=img.closest&&img.closest(BOX); if(!box||!img.naturalWidth||img.getAttribute('data-fit')===img.src) return;
+    if(/lw-person|lp-head/.test((box.parentNode||{}).className||'')) return; // a lawyer's photo
+    img.setAttribute('data-fit',img.src);
+    var u; try{ u=new URL(img.src); }catch(e){ return; }
+    if(u.origin===location.origin){ try{ paint(img,box,read(img)); }catch(e){} return; }
+    if(list) return paint(img,box,list[key(u)]);
+    wait.push(function(){ paint(img,box,list[key(u)]); });
+    if(wait.length===1) fetch('/logo-bg.json').then(function(r){ return r.json(); }).then(function(j){ list=j; wait.forEach(function(f){ f(); }); }).catch(function(){ /* the logos stay on white */ });
+  }
+  document.addEventListener('load',function(e){ if(e.target&&e.target.tagName==='IMG') fit(e.target); },true);
+  Array.prototype.forEach.call(document.images,function(i){ if(i.complete) fit(i); });
+})();

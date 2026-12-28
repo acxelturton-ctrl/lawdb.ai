@@ -211,9 +211,9 @@ ok(audits().filter((a) => a === 'job.create').length === JOBS_OPEN_BASIC + 11, '
   ok(tabsFor(f, 0, 0, jobs.length).includes('jobs') && !tabsFor(f, 0, 0, 0).includes('jobs'), 'a firm has a Jobs tab only while it has a live job');
   const tabs = tabsFor(f, 0, 0, jobs.length);
   const overview = renderFirmPage({ firm: f, jobs, tabs });
-  ok(/<a href="\/gold-law\/jobs">Jobs<\/a>/.test(overview) && /<a href="\/gold-law" aria-current="page" class="on">Overview<\/a>/.test(overview), 'with live jobs the firm\'s page has a Jobs tab');
+  ok(/<a href="\/gold-law\/jobs">Jobs <span class="n">11<\/span><\/a>/.test(overview) && /<a href="\/gold-law" aria-current="page">Overview<\/a>/.test(overview), 'with live jobs the firm\'s page has a Jobs tab');
   const tab = renderFirmPage({ firm: f, jobs, tab: 'jobs', tabs });
-  ok(tab && /Jobs at Gold Law<\/h2>/.test(tab) && /<title>Jobs at Gold Law \| New York, NY \| LawDB<\/title>/.test(tab) && /rel="canonical" href="https:\/\/lawdb\.ai\/gold-law\/jobs"/.test(tab) && tab.includes('Gold opening 1'), 'the Jobs page is its own page: heading, title, canonical, and the jobs');
+  ok(tab && /<h1 class="pf-h1">Jobs at Gold Law<\/h1>/.test(tab) && /<title>Jobs at Gold Law \| New York, NY \| LawDB<\/title>/.test(tab) && /rel="canonical" href="https:\/\/lawdb\.ai\/gold-law\/jobs"/.test(tab) && tab.includes('Gold opening 1'), 'the Jobs page is its own page: heading, title, canonical, and the jobs');
   ok(/<meta name="description" content="11 open jobs at Gold Law \(New York, NY\)/.test(tab), 'with a description made for it');
 }
 

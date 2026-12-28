@@ -26,44 +26,14 @@ export const lawyerPath = (slug) => `/lawyers/${slug}`; // a lawyer's own page i
 
 const LABEL = { overview: 'Overview', lawyers: 'Lawyers', articles: 'Articles', jobs: 'Jobs' };
 
-// The tab bar: real links to separate pages (not a script that hides and shows parts of one page). Nothing is drawn for a firm with only an Overview.
-export function tabNavHtml(f, tabs, current) {
+// The tab bar, as on lawdb.ca: real links to separate pages (not a script that hides and shows parts of one page), each with how many it holds. Nothing is drawn for a firm with only an Overview.
+export function tabNavHtml(f, tabs, current, counts = {}) {
   if (!tabs || tabs.length < 2) return '';
-  const items = tabs.map((t) => {
-    const on = t === current;
-    return `<li><a href="${esc(tabPath(f.slug, t))}"${on ? ' aria-current="page" class="on"' : ''}>${esc(LABEL[t])}</a></li>`;
-  }).join('');
-  return `<nav class="pf-ptabs" aria-label="${esc(f.name)} sections"><ul>${items}</ul></nav>`;
+  return `<nav class="pf-tabs" aria-label="${esc(f.name)} sections">${tabs.map((t) => `<a href="${esc(tabPath(f.slug, t))}"${t === current ? ' aria-current="page"' : ''}>${esc(LABEL[t])}${counts[t] ? ` <span class="n">${Number(counts[t])}</span>` : ''}</a>`).join('')}</nav>`;
 }
 
-export const TABNAV_CSS = `<style>
-.pf-ptabs{margin:0 0 18px;border-bottom:1px solid #e8e8e8;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.pf-ptabs ul{display:flex;gap:4px;margin:0;padding:0;list-style:none;white-space:nowrap}
-.pf-ptabs a{display:block;padding:12px 16px;font-weight:600;font-size:15px;color:#5f5f5f;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
-.pf-ptabs a:hover{color:#1a1a1a}
-.pf-ptabs a.on{color:#1a1a1a;border-bottom-color:#b8892b}
-.pf-ptabs a:focus-visible{outline:2px solid #b8892b;outline-offset:-2px}
-.pf-tabpage h2{margin:0 0 6px;font-size:22px}
-.pf-tabpage .pf-lead{margin:0 0 18px;color:#5f5f5f}
-.tl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.tl-card{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #e8e8e8;border-radius:12px;background:#fff}
-.tl-av{flex:none;width:44px;height:44px;border-radius:50%;background:#f5f5f5;color:#7a5a14;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
-.tl-card b{display:block;font-size:16px;line-height:1.25}
-.tl-card span{display:block;color:#5f5f5f;font-size:14px}
-.tl-note{margin:16px 0 0;color:#5f5f5f;font-size:14px}
-.tl-areas{margin:22px 0 0}.tl-areas h3{margin:0 0 8px;font-size:17px}
-.tl-areas ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.tl-areas li{padding:6px 12px;border:1px solid #e8e8e8;border-radius:999px;font-size:14px;background:#fff}
-.tl-cta{margin:22px 0 0}
-.tl-pro{padding:12px}.tl-ph{flex:none;line-height:0}.tl-ph img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff}
-.tl-more{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#7a5a14}.tl-nm{color:#1a1a1a;text-decoration:none}.tl-nm:hover b{text-decoration:underline}
-.tl-head{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
-.tl-big img{width:140px;height:140px;border-radius:16px;object-fit:cover;background:#fff;display:block}
-.tl-role{margin:2px 0 12px;color:#5f5f5f}.tl-role a{color:inherit}
-.tl-links{display:flex;flex-wrap:wrap;gap:8px}
-.tl-soc{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
-.tl-p{margin:0 0 12px;line-height:1.65}
-</style>`;
+// Styles of the tab bar, the Lawyers page and a lawyer's own page.
+export const TABNAV_CSS = `<style>.pf-tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid #e8e8e8;overflow-x:auto;scrollbar-width:none}.pf-tabs::-webkit-scrollbar{display:none}.pf-tabs a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:12px 16px;font:600 15px Inter,sans-serif;color:#5f5f5f;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}.pf-tabs a:hover{color:#2a2a2a}.pf-tabs a[aria-current="page"]{color:#2a2a2a;border-bottom-color:#c9a050}.pf-tabs .n{font:700 12px Inter,sans-serif;background:#f5f5f5;color:#8a6a1f;border-radius:999px;padding:2px 8px}.pf-h1{margin:0 0 8px;font:700 clamp(24px,3vw,32px)/1.15 "Source Serif 4",Georgia,serif;color:#2a2a2a}.pf-lede{margin:0 0 18px;color:#5f5f5f;font-size:15.5px;line-height:1.55}.pf-note{margin:6px 0 24px;font-size:13.5px;line-height:1.5;color:#5f5f5f}.pf-note a{color:#c9a050;font-weight:600}.lw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0 0 18px}.lw-person{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:14px}.lw-av{flex:none;width:64px;height:64px;border-radius:50%;background:#2a2a2a;color:#e2bd6a;display:grid;place-items:center;font:700 20px "Source Serif 4",Georgia,serif;overflow:hidden}.lw-av img{width:100%;height:100%;object-fit:cover;display:block}.lw-av-lg{width:96px;height:96px;font-size:30px}.lw-person b{display:block;font:700 16px/1.25 Inter,sans-serif;color:#2a2a2a}.lw-person b a{color:inherit;text-decoration:none}.lw-person b a:hover{text-decoration:underline;text-decoration-color:#c9a050;text-underline-offset:3px}.lw-person span.t{display:block;margin-top:3px;font:500 13.5px/1.4 Inter,sans-serif;color:#5f5f5f}.lw-person span.f{display:block;margin-top:5px;font:500 12.5px/1.4 Inter,sans-serif;color:#5f5f5f}.lw-person .lw-feat{display:inline-block;margin:0 0 5px;font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#c9a050;color:#2a2a2a;border-radius:999px;padding:2px 9px}.lw-person .call{display:block;margin-top:6px;font:700 13.5px Inter,sans-serif;color:#2a2a2a;text-decoration:none}.lw-person a.call:hover{color:#c9a050}.lw-person .go{display:inline-block;margin-top:8px;font:700 13px Inter,sans-serif;color:#c9a050;text-decoration:none}.pf-lawyers{margin:22px 0}.pf-lawyers h2{font-size:18px;margin:0 0 10px}.pf-lawyers ul{margin:0 0 10px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}.pf-lawyers li a,.pf-lawyers li span{display:inline-block;padding:7px 12px;border:1px solid #e8e8e8;border-radius:999px;background:#fff;font:600 14px Inter,sans-serif;color:#2a2a2a;text-decoration:none}.pf-lawyers li a:hover{border-color:#c9a050}.pf-lawyers .all{font:700 14px Inter,sans-serif;color:#c9a050;text-decoration:none}.lp-head{display:flex;gap:18px;align-items:center;margin:0 0 16px}.lp-head .pf-h1{margin:0}.lp-head .t{margin:4px 0 0;color:#5f5f5f;font:500 15.5px/1.4 Inter,sans-serif}.lp-facts{margin:18px 0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.lp-facts dt{font-weight:700;color:#5f5f5f}.lp-facts dd{margin:0}.lp-links{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}.lp-back{margin:0 0 18px}.lp-back a{font:700 14px Inter,sans-serif;color:#c9a050;text-decoration:none}@media(max-width:520px){.lp-facts{grid-template-columns:1fr;gap:2px}.lp-facts dd{margin-bottom:8px}.lp-head{flex-direction:column;align-items:flex-start}}.lw-ver{display:flex;align-items:center;gap:6px;margin:3px 0 0;font:600 12.5px/1.3 Inter,sans-serif;color:#2a2a2a}.lw-ver svg{flex:none;width:16px;height:16px;padding:2px;box-sizing:border-box;border-radius:50%;background:#e2bd6a;color:#2a2a2a}.lp-bio{margin:0 0 18px}.lp-bio h2{margin:0 0 8px;font:700 20px/1.25 "Source Serif 4",Georgia,serif}.lp-bio p{margin:0 0 12px;font:400 16px/1.7 Inter,sans-serif;color:#3a3a3a}.lp-bio p:last-child{margin-bottom:0}.lp-ver{display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:16px 18px;border:1px solid #e6d4a4;border-left:4px solid #c9a050;border-radius:14px;background:#fff}.lp-ver-ic{flex:none;width:34px;height:34px;border-radius:50%;background:#e2bd6a;color:#2a2a2a;display:grid;place-items:center}.lp-ver-ic svg{width:20px;height:20px}.lp-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.lp-tags li{background:#f5f5f5;border:1px solid #e6d4a4;border-radius:999px;padding:6px 14px;font:600 13.5px Inter,system-ui,sans-serif;color:#2a2a2a}.pf-tabpage{margin:0 0 20px}.pf-tabs a:focus-visible{outline:2px solid #c9a050;outline-offset:-2px}</style>`;
 
 export const initials = (name) => String(name).replace(/^(?:Me|Mr\.?|Ms\.?|Mrs\.?|Dr\.?)\s+/i, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -101,23 +71,18 @@ export function tabMeta(f, tab, { lawyers = [], postCount = 0, jobs = [] } = {})
   return null;
 }
 
-export const PHOTO = (l, f, size) => !l.photo ? `<span class="tl-av" style="width:${size}px;height:${size}px" aria-hidden="true">${esc(initials(l.name))}</span>` : `<img src="${esc(l.photo)}" alt="${esc(`${l.name}${l.title ? `, ${l.title}` : ''}${(f ? f.name : l.firmName) ? ` at ${f ? f.name : l.firmName}` : ''}`)}" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer">`;
+// The round picture of a lawyer: their approved photo, else their initials.
+export const lawyerAvatar = (l, firmName, big) => `<span class="lw-av${big ? ' lw-av-lg' : ''}">${l.photo ? `<img src="${esc(l.photo)}" alt="${esc(`${l.name}${l.title ? `, ${l.title}` : ''}${firmName ? ` at ${firmName}` : ''}`)}" width="96" height="96"${big ? '' : ' loading="lazy"'} referrerpolicy="no-referrer">` : esc(initials(l.name))}</span>`;
+export const LAWYER_NOTE = 'Taken from the firm\'s own website and not checked with the state bar. Something to correct or remove? <a href="/contact">Tell us</a>.';
 
 // The Lawyers page: a card for each lawyer who has a profile (photo, name, title, a link), or, for a firm with only names, the plain list.
 // A lawyer on the Lawyer plan (`paid`) has a card that links to their own page; any other lawyer is a photo, a name and a title. At most MAX_LAWYERS are shown.
 export function lawyersBodyHtml(f, details, lawyers = []) {
-  const areas = (details && details.areas) || [];
-  const card = (l) => l.paid
-    ? `<li class="tl-card tl-pro"><a class="tl-ph" href="${esc(lawyerPath(l.slug))}" tabindex="-1" aria-hidden="true">${PHOTO(l, f, 64)}</a><div><a class="tl-nm" href="${esc(lawyerPath(l.slug))}"><b>${esc(l.name)}</b></a>${l.title ? `<span>${esc(l.title)}</span>` : ''}<a class="tl-more" href="${esc(lawyerPath(l.slug))}">View profile</a></div></li>`
-    : `<li class="tl-card tl-pro"><span class="tl-ph">${PHOTO(l, f, 64)}</span><div><b>${esc(l.name)}</b>${l.title ? `<span>${esc(l.title)}</span>` : ''}</div></li>`;
-  const cards = lawyers.length
-    ? lawyers.slice(0, MAX_LAWYERS).map(card).join('')
-    : ((details && details.lawyers) || []).slice(0, MAX_LAWYERS).map((l) =>
-      `<li class="tl-card"><span class="tl-av" aria-hidden="true">${esc(initials(l.name))}</span><div><b>${esc(l.name)}</b>${l.title ? `<span>${esc(l.title)}</span>` : ''}</div></li>`).join('');
-  return `<section class="pf-tabpage" aria-label="Lawyers at ${esc(f.name)}"><h2>Lawyers at ${esc(f.name)}</h2>` +
-    `<p class="pf-lead">${esc(f.name)} is a law firm in ${esc(f.city)}, ${esc(f.state)}. These are the lawyers it shows on its own website.</p>` +
-    `<ul class="tl-list">${cards}</ul>` +
-    `<p class="tl-note">Names, titles and photos are taken from the firm's website. LawDB does not rank lawyers or vouch for any of them; check a lawyer's license with the state bar before you hire.</p>` +
-    (areas.length ? `<div class="tl-areas"><h3>Practice areas the firm lists</h3><ul>${areas.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '') +
-    `<p class="tl-cta"><a class="pf-btn pf-primary" href="#contact" data-open-contact><span>Request a consultation</span></a></p></section>`;
+  const list = (lawyers.length ? lawyers : (details && details.lawyers) || []).slice(0, MAX_LAWYERS);
+  const card = (l) => {
+    const href = l.paid && l.slug ? esc(lawyerPath(l.slug)) : '';
+    return `<li class="lw-person">${lawyerAvatar(l, f.name)}<div><b>${href ? `<a href="${href}">${esc(l.name)}</a>` : esc(l.name)}</b>${l.title ? `<span class="t">${esc(l.title)}</span>` : ''}${href ? `<a class="go" href="${href}">View profile &rarr;</a>` : ''}</div></li>`;
+  };
+  return `<section class="pf-tabpage" aria-label="Lawyers at ${esc(f.name)}"><h1 class="pf-h1">Lawyers at ${esc(f.name)}</h1>` +
+    `<ul class="lw-grid" style="list-style:none;padding:0">${list.map(card).join('')}</ul><p class="pf-note">${LAWYER_NOTE}</p></section>`;
 }

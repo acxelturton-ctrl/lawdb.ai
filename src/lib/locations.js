@@ -96,7 +96,7 @@ export async function searchOffices(env) {
   return officesForSearch(rows.results.map((r) => ({ ...readOffice(r), offices: r.offices ? JSON.parse(r.offices) : null })), links.results);
 }
 
-const OFFICE_COLS = "slug, name, city, state, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, json_extract(data, '$.social') AS social";
+const OFFICE_COLS = "slug, name, city, state, json_extract(data, '$.address') AS address, json_extract(data, '$.phone') AS phone, json_extract(data, '$.website') AS website, json_extract(data, '$.social') AS social, json_extract(data, '$.lat') AS lat, json_extract(data, '$.lng') AS lng, json_extract(data, '$.approxCoords') AS approxCoords";
 const readOffice = (r) => { let social = null; try { social = JSON.parse(r.social || 'null'); } catch { /* none */ } return { ...r, social }; };
 
 // The other LIVE pages of the same firm, for the Locations card on each page: the ones linked by hand (firm_locations) and the ones found by sameFirm.

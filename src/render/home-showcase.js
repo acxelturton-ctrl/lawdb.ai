@@ -2,11 +2,11 @@
 // (src/routes/home-showcase.js) when it puts today's firms and stories into the page.
 import { STATES } from '../lib/us.js';
 import { safeUrl } from './firm-page.js';
+import { logoLook, bgStyle } from '../lib/logo-look.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const img = (u) => { const s = safeUrl(u); return s && !/^https?:/.test(s) && !s.startsWith('/') ? '/' + s : s; };
 const initials = (name) => String(name || '?').replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
-const bg = (f) => (/^#[0-9a-fA-F]{6}$/.test(f.logoBg || '') ? f.logoBg : '');
 
 // The first sentence-ish chunk of a firm's own description, cut at a word, for the spotlight.
 export function excerpt(about, words = 34) {
@@ -17,9 +17,8 @@ export function excerpt(about, words = 34) {
 }
 
 function logo(f, big) {
-  const b = bg(f);
-  const style = b ? ` style="background:${b}"` : '';
-  return `<span class="hv-logo${big ? ' hv-logo-lg' : ''}${b ? ' hv-logo-fill' : ''}"${style}><b aria-hidden="true">${esc(initials(f.name))}</b><img src="${esc(img(f.src))}" alt="${esc(f.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nologo');this.remove()"></span>`;
+  const l = logoLook(f), style = bgStyle(l);
+  return `<span class="hv-logo${big ? ' hv-logo-lg' : ''}${l.full ? ' hv-logo-fill' : ''}"${style}><b aria-hidden="true">${esc(initials(f.name))}</b><img src="${esc(img(f.src))}" alt="${esc(f.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nologo');this.remove()"></span>`;
 }
 const cover = (f, eager) => `<img src="${esc(img(f.heroImage))}" alt="" loading="${eager ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" onerror="this.remove()">`;
 

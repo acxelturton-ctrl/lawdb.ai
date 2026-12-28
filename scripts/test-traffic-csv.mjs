@@ -19,7 +19,7 @@ const env = { DB: { prepare: (sql) => stmt(sql), batch: async (list) => Promise.
 
 // 100 days of numbers (the report takes the last 90): 10 visits and 25 page views a day, a search and 2 clicks every other day
 const put = db.prepare('INSERT INTO stats_daily VALUES (?,?,?,?,?)');
-const dayAgo = (i) => easternDay(new Date(Date.now() - i * 86400000));
+const dayAgo = (i) => easternDay(new Date(new Date(`${easternDay()}T17:00:00Z`).getTime() - i * 86400000)); // from midday, so a clock change never gives the same day twice
 for (let i = 0; i < 100; i++) {
   const d = dayAgo(i);
   put.run(d, 'visit', '', '', 10); put.run(d, 'pv', '/', '', 15); put.run(d, 'pv', '/1818legal', '', 10);

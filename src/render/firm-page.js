@@ -4,13 +4,14 @@ import { cleanDetails } from '../lib/details.js';
 import { splitAddress } from '../lib/locations.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
 import * as C from './firm-chunks.generated.js';
-import { renderFirmArticles, renderFirmArticlesPage } from './blog-cards.js';
-import { tabNavHtml, tabMeta, tabPath, lawyersBodyHtml, PHOTO, TABNAV_CSS } from './firm-tabs.js';
+import { renderFirmArticlesPage } from './blog-cards.js';
+import { tabNavHtml, tabMeta, tabPath, lawyerPath, lawyersBodyHtml, TABNAV_CSS } from './firm-tabs.js';
 import { jobsTabHtml, JOBS_CSS } from './jobs-page.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
 import { citySlug } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
 
+import { logoLook, bgStyle } from '../lib/logo-look.js';
 import { STATES, STATE_SLUG, STATE_TZ as TZ } from '../lib/us.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 export { STATES };
@@ -77,6 +78,77 @@ export function reviewsHtml(f, now = Date.now()) {
   return `\n    <section class="pf-reviews" aria-label="Google reviews of ${esc(f.name)}"><p class="pf-eyebrow">What clients say</p><h2>Google reviews</h2>${head}<div class="pf-rv-list">${cards}</div>` +
     `<p class="pf-rv-src">Reviews from Google${maps ? ` · <a href="${esc(maps)}" target="_blank" rel="noopener nofollow">See all on Google Maps</a>` : ''}</p></section>`;
 }
+const REVIEWS_CSS = `<style>
+.pf-reviews{margin:28px 0}
+.pf-rv-sum{display:inline-block;margin:0 0 12px;color:#5f5f5f;font-size:15px}
+.pf-rv-list{display:grid;gap:14px}
+@media(min-width:900px){.pf-rv-list{grid-template-columns:repeat(3,1fr)}}
+.pf-rv{margin:0;padding:16px 18px;border:1px solid #e8e8e8;border-radius:10px;background:#fff}
+.pf-rv-stars{color:#b8892b;letter-spacing:2px;font-size:16px;margin-bottom:8px}
+.pf-rv blockquote{margin:0 0 10px;font-size:15px;line-height:1.55;color:#1a1a1a;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.pf-rv figcaption{font-size:13px;color:#5f5f5f}
+.pf-rv figcaption a{color:inherit}
+.pf-rv-src{margin:10px 0 0;font-size:13px;color:#5f5f5f}
+</style>`;
+const COMMENTS_CSS = `<style>
+.cm{position:relative;margin:26px 0;padding:28px 26px 22px;border-radius:22px;overflow:hidden;color:#2a2a2a;background:#fff;border:1px solid #e8e8e8;box-shadow:0 18px 40px -30px rgba(42,42,42,.35)}
+.cm::before{content:"\\201C";position:absolute;right:18px;top:-30px;font:700 230px/1 Georgia,serif;color:#efefef;pointer-events:none}
+.cm-head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.cm-eyebrow{margin:0 0 6px;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9a050}
+.cm h2{margin:0;font-size:26px;line-height:1.15;color:#2a2a2a}
+.cm-ctl{display:none;gap:10px;flex:none}
+.cm-ar{width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid #c9a050;background:#fff;color:#2a2a2a;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.cm-ar:hover:not([disabled]){background:#c9a050;color:#2a2a2a}
+.cm-ar[disabled]{opacity:.35;cursor:default}
+.cm-track{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cm-track.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cm-track.n1{grid-template-columns:minmax(0,1fr)}
+.cm-track.n1 blockquote{max-width:46em}
+.cm-card{position:relative;margin:0;padding:26px 20px 18px;border-radius:16px;background:#fff;border:1px solid #e8e8e8;display:flex;flex-direction:column;gap:14px;transition:transform .25s,border-color .25s}
+.cm-card:hover{transform:translateY(-3px);border-color:#c9a050}
+.cm-card::before{content:"";position:absolute;left:20px;top:-1px;width:44px;height:3px;border-radius:0 0 3px 3px;background:#c9a050}
+.cm-card blockquote{margin:0;font:400 16px/1.6 "Source Serif 4",Georgia,serif;color:#2a2a2a}
+.cm-card blockquote::before{content:"\\201C";color:#c9a050;font-size:1.35em;line-height:0;margin-right:3px;vertical-align:-.25em}
+.cm-js .cm-card:not(.open) blockquote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
+.cm-foot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.cm-more{display:none;padding:0 0 1px;border:0;border-bottom:1px solid #c9a050;background:none;color:#2a2a2a;font:600 13.5px Inter,sans-serif;cursor:pointer}
+.cm-js .cm-card.cut .cm-more{display:inline-block}
+.cm-more:hover{color:#5f5f5f}
+.cm-by{font:600 13px Inter,sans-serif;color:#5f5f5f}
+.cm-by::before{content:"\\2014\\00a0"}
+.cm-dots{display:none;justify-content:center;gap:8px;margin-top:16px}
+.cm-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:#e8e8e8;cursor:pointer;transition:width .3s,background .3s}
+.cm-dots button[aria-current="true"]{width:26px;background:#c9a050}
+.cm-note{position:relative;margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#5f5f5f}
+.cm-note a{color:#2a2a2a;font-weight:600}
+.cm-track:focus-visible,.cm-ar:focus-visible,.cm-more:focus-visible,.cm-dots button:focus-visible{outline:2px solid #c9a050;outline-offset:3px}
+@media(max-width:760px){
+.cm{padding:24px 16px 20px}
+.cm h2{font-size:22px}
+.cm-ctl{display:flex}
+.cm-dots{display:flex}
+.cm-track,.cm-track.n2,.cm-track.n1{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:4px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.cm-track::-webkit-scrollbar{display:none}
+.cm-card{flex:0 0 88%;scroll-snap-align:center}
+.cm-js .cm-card:not(.open) blockquote{-webkit-line-clamp:7;line-clamp:7}
+.cm-track.n1 .cm-card{flex-basis:100%}
+.cm-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){.cm-card,.cm-ar,.cm-dots button{transition:none}}
+</style>`;
+// The behaviour of the section: "See more" on a comment that is cut short, and on phones the strip (swipe, arrows, dots and arrow keys move the same strip).
+// Without JavaScript nothing is cut short and the cards simply show the whole comment.
+const COMMENTS_JS = "<script>(function(){var s=document.currentScript.parentNode,t=s.querySelector('.cm-track'),c=t.children,p=s.querySelector('[data-cm=prev]'),n=s.querySelector('[data-cm=next]'),d=s.querySelectorAll('.cm-dots button'),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,q=0;s.classList.add('cm-js');" +
+  "function fit(){var k,e,b;for(k=0;k<c.length;k++){e=c[k];if(e.classList.contains('open'))continue;b=e.querySelector('blockquote');e.classList.toggle('cut',b.scrollHeight>b.clientHeight+1)}}" +
+  "function at(){var m=t.scrollLeft+t.clientWidth/2,b=0,x=1e9,k,y;for(k=0;k<c.length;k++){y=Math.abs(c[k].offsetLeft+c[k].offsetWidth/2-m);if(y<x){x=y;b=k}}return b}" +
+  "function go(i){i=Math.max(0,Math.min(c.length-1,i));t.scrollTo({left:c[i].offsetLeft+c[i].offsetWidth/2-t.clientWidth/2,behavior:rm?'auto':'smooth'})}" +
+  "function sync(){q=0;var i=at(),k;for(k=0;k<d.length;k++)d[k].setAttribute('aria-current',k===i?'true':'false');if(p)p.disabled=i===0;if(n)n.disabled=i===c.length-1}" +
+  "s.addEventListener('click',function(e){var m=e.target.closest&&e.target.closest('.cm-more');if(!m)return;var card=m.closest('.cm-card'),o=card.classList.toggle('open');m.textContent=o?'See less':'See more';m.setAttribute('aria-expanded',o?'true':'false');if(!o)fit()});" +
+  "t.addEventListener('scroll',function(){if(!q)q=requestAnimationFrame(sync)},{passive:true});" +
+  "if(p)p.addEventListener('click',function(){go(at()-1)});if(n)n.addEventListener('click',function(){go(at()+1)});" +
+  "d.forEach(function(b,k){b.addEventListener('click',function(){go(k)})});" +
+  "t.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();go(at()-1)}else if(e.key==='ArrowRight'){e.preventDefault();go(at()+1)}});" +
+  "window.addEventListener('resize',function(){fit();sync()});window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);fit();sync()})()</script>";
 // Testimonials the firm posts on its own website (tools/us-data/testimonials.py read them while crawling the site), quoted as written, with the firm named as the source and a link to
 // the page they are on. They are the firm's own words about itself, so the page says LawDB has not verified them, and they are never marked up as review structured data.
 export function testimonialsHtml(f) {
@@ -136,23 +208,22 @@ export function testimonialsHtml(f) {
   }
   if (!t.length) return '';
   const shown = t.slice(0, 3);
-  const cards = shown.map((x) => `<figure class="pf-rv pf-tm"><blockquote>${esc(x.text)}</blockquote><figcaption>${x.author ? esc(x.author) : 'A client of the firm'}</figcaption></figure>`).join('');
+  const many = shown.length > 1;
+  const cards = shown.map((x, i) => `<figure class="cm-card" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${shown.length}"><blockquote>${esc(x.text)}</blockquote><div class="cm-foot"><button type="button" class="cm-more" aria-expanded="false">See more</button><figcaption class="cm-by">${x.author ? esc(x.author) : 'A client of the firm'}</figcaption></div></figure>`).join('');
+  const arrow = (dir, label, d) => `<button type="button" class="cm-ar" data-cm="${dir}" aria-label="${label}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  const ctl = many ? `<div class="cm-ctl">${arrow('prev', 'Previous comment', 'M15 5l-7 7 7 7')}${arrow('next', 'Next comment', 'M9 5l7 7-7 7')}</div>` : '';
+  const dots = many ? `<div class="cm-dots">${shown.map((_, i) => `<button type="button" aria-label="Show comment ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>` : '';
   const link = safeUrl((shown.find((x) => safeUrl(x.url)) || {}).url);
-  return `\n    <section class="pf-reviews pf-testimonials" aria-label="Testimonials on the website of ${esc(f.name)}"><p class="pf-eyebrow">In the firm&rsquo;s own words</p><h2>Testimonials from the firm&rsquo;s website</h2><div class="pf-rv-list">${cards}</div>` +
-    `<p class="pf-rv-src">Posted by the firm on its own website${link ? ` &middot; <a href="${esc(link)}" target="_blank" rel="noopener nofollow">Read them there</a>` : ''}. LawDB has not verified these testimonials. They describe one client&rsquo;s experience and do not guarantee a similar result.</p></section>`;
+  return `\n    <section class="cm" aria-labelledby="cmH" aria-roledescription="carousel"><div class="cm-head"><div><p class="cm-eyebrow">Client comments</p><h2 id="cmH">What clients say</h2></div>${ctl}</div><div class="cm-track n${shown.length}" tabindex="0" role="group" aria-label="Client comments">${cards}</div>${dots}` +
+    `<p class="cm-note">Posted by the firm on its own website. LawDB has not verified these testimonials. They describe one client&rsquo;s experience and do not guarantee a similar result.${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener nofollow">Read more on the firm&rsquo;s website &#8599;</a>` : ''} &middot; Firm owner? <a href="/contact">Ask us to change or remove this</a>.</p>${COMMENTS_JS}</section>`;
 }
 const localImg = (u) => (/^https:/.test(u) || u.startsWith('/') ? u : `../${u}`);
 
-// A logo that is drawn on its own color (a white wordmark on black, say) says so with `logoBg` (#rrggbb): it then fills the whole badge, with no white padding around it.
-const logoBgOf = (f) => (/^#[0-9a-fA-F]{6}$/.test(f?.logoBg || '') ? f.logoBg : '');
-
 function logoSpan(f) {
-  const src = safeUrl(f.src);
-  const remote = safeUrl(f.logoUrl);
-  const bg = logoBgOf(f);
-  if (src) return `<span class="li-logo${bg ? ' li-logo-full' : ''}"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(f.name)} logo" width="96" height="96"></span>`;
-  if (remote) return `<span class="li-logo">${monogram(f)}<img src="${esc(remote)}" alt="${esc(f.name)} logo" width="96" height="96" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
-  return `<span class="li-logo">${monogram(f)}</span>`;
+  const src = safeUrl(f.src) || safeUrl(f.logoUrl);
+  if (!src) return `<span class="li-logo">${monogram(f)}</span>`;
+  const l = logoLook(f);
+  return `<span class="li-logo${l.full ? ' li-logo-full' : ''}"${bgStyle(l)}>${monogram(f)}<img src="${esc(localImg(src))}" alt="${esc(f.name)} logo" width="96" height="96" referrerpolicy="no-referrer"${bgStyle(l)} onerror="this.remove()"></span>`;
 }
 
 // Which part of a picture the banner shows, e.g. "center 25%" (default: the middle).
@@ -175,17 +246,16 @@ function statusBadge(b) {
 const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
 function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};">${statusBadge(badge)}</div>`;
+  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};" onerror="this.remove()">${statusBadge(badge)}</div>`;
   return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.state)}</span>${statusBadge(badge)}</div>`;
 }
 
 function carouselCard(n) {
   const feat = n.featured ? '<span class="lc-feat">Featured</span>' : '';
-  const hero = safeUrl(n.heroImage), src = safeUrl(n.src), remote = safeUrl(n.logoUrl);
+  const hero = safeUrl(n.heroImage), src = safeUrl(n.src) || safeUrl(n.logoUrl), l = logoLook(n);
   let cover, logo = '';
-  if (hero) cover = `<div class="lc-cover"><img src="${esc(localImg(hero))}" alt="" loading="lazy"></div>`;
-  else if (src) { const bg = logoBgOf(n); cover = `<div class="lc-cover brand${n.dark ? ' dark' : ''}"${bg ? ` style="background:${bg};border-bottom-color:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(n.name)} logo" loading="lazy"></div>`; }
-  else if (remote) cover = `<div class="lc-cover brand${n.dark ? ' dark' : ''}"><img src="${esc(remote)}" alt="${esc(n.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
+  if (hero) cover = `<div class="lc-cover"><img src="${esc(localImg(hero))}" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  else if (src) cover = `<div class="lc-cover brand"${l.bg ? ` style="background:${l.bg};border-bottom-color:${l.bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(n.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
   else {
     cover = `<div class="lc-cover gen"><span>${esc(n.city)}</span></div>`;
     logo = `<span class="lc-logo mono">${esc((n.initials || n.name || '?').slice(0, 3).toUpperCase())}</span>`;
@@ -196,7 +266,7 @@ function carouselCard(n) {
   return `<article class="lc">${feat}${cover}${logo}<div class="lc-body"><h3><a href="${esc(n.slug)}">${esc(n.name)}</a></h3>${rate}<div class="lc-addr">${esc(n.address || '')}</div><div class="lc-tags">${tags}</div><div class="lc-btns">${call}<a class="lc-view" href="${esc(n.slug)}">View profile</a></div></div></article>`;
 }
 
-function carousel(f, nearby) {
+export function carousel(f, nearby) {
   if (!nearby || !nearby.length) return '';
   return (
     `<section class="lw-car" aria-label="Lawyers in ${esc(f.city)}"><div class="lw-car-head"><h2>Browse other lawyers in ${esc(f.city)}</h2><div class="lw-car-nav"><button type="button" class="lw-prev" aria-label="Previous">&#8249;</button><button type="button" class="lw-next" aria-label="Next">&#8250;</button></div></div><div class="lw-track" tabindex="0">` +
@@ -254,30 +324,23 @@ function practiceHtml(f, cards) {
   if (!areas.length && !cards.length) return '';
   const prov = STATES[f.state] || f.state;
   const list = areas.length ? `<ul class="pa-tags">${areas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-  const grid = cards.length ? `<div class="pa-grid">${cards.map((c) => `<a class="pa-card" href="${esc(c.href)}"><b>${esc(c.label)}</b><span>${c.count} ${c.count === 1 ? 'firm' : 'firms'} listed across ${esc(prov)}, compared by real Google ratings.</span><em>Compare all &rarr;</em></a>`).join('')}</div>` : '';
+  const grid = cards.length ? `<div class="pa-grid">${cards.map((c) => `<a class="pa-card" href="${esc(c.href)}"><b>${esc(c.label)}</b><span>${c.count} ${c.count === 1 ? 'firm' : 'firms'} listed across ${esc(prov)}.</span><em>Compare all &rarr;</em></a>`).join('')}</div>` : '';
   return `\n    <div class="pa-wrap"><h2>Practice areas</h2>${list}${grid}</div>`;
 }
 
-// Two things a visitor wants to know before calling: is the firm taking new clients, and does it do consultations online. Both are set by the firm's owner.
-const CHIPS_CSS = '<style>.pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.pf-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid #e6d4a4;border-radius:999px;background:#f5f5f5;color:#2a2a2a;font-size:13px;font-weight:600;line-height:1.4}.pf-chip i{width:8px;height:8px;border-radius:50%;background:#2a2a2a;flex:none}.pf-chip.is-limited i{background:#e2bd6a}.pf-chip.is-closed i{background:#8c8c8c}</style>';
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function chipsHtml(f, v) {
-  const chips = [];
-  if (v) chips.push(`<li class="pf-chip is-verified">${TICK_SVG}<a href="#verified">Verified by LawDB</a></li>`);
-  if (Object.hasOwn(AVAILABILITY, f.availability)) chips.push(`<li class="pf-chip is-${f.availability}"><i aria-hidden="true"></i>${esc(AVAILABILITY[f.availability])}</li>`);
-  if (f.virtual === true) chips.push('<li class="pf-chip">Virtual consultations available</li>');
-  // from the firm's own website (the bio says so too): shown plainly, with the source in the tooltip
-  const pk = f.perks || {}, src = ' title="Stated on the firm\'s own website"';
-  if (pk.free) chips.push(`<li class="pf-chip"${src}>Free consultation</li>`);
-  if (pk.h24) chips.push(`<li class="pf-chip"${src}>Available 24/7</li>`);
-  if (pk.virtual && f.virtual !== true) chips.push(`<li class="pf-chip"${src}>Virtual consultations</li>`);
-  if (pk.contingency) chips.push(`<li class="pf-chip"${src}>Contingency fee cases</li>`);
-  return chips.length ? `        <ul class="pf-chips" aria-label="Good to know">${chips.join('')}</ul>\n` : '';
-}
 
 // "Verified by LawDB": what the admin checked, when, and a link to the state bar's own directory. It never shows the name or number the firm gave us,
 // and says plainly that it is a check made on a date, not an endorsement (see src/lib/verification.js).
-const VERIFIED_CSS = '<style>.pf-chip.is-verified{background:#2a2a2a;border-color:#2a2a2a;color:#fffdf8}.pf-chip.is-verified svg{width:14px;height:14px;flex:none;color:#e2bd6a}.pf-chip a{color:inherit;text-decoration:none}.verified{margin:22px 0;padding:16px 18px;border:1px solid #e6d4a4;border-radius:12px;background:#fff;color:#2a2a2a}.verified h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}.verified h2 svg{width:20px;height:20px;flex:none}.verified p{margin:6px 0 0;font-size:14.5px;line-height:1.55}.verified ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14.5px;line-height:1.5}.verified li:before{content:"\\2713";margin-right:8px;font-weight:700}.verified .vf-note{font-size:13px;color:#5f5f5f}.verified a{color:#2a2a2a;font-weight:600}</style>';
+const VERIFIED_CSS = '<style>' +
+  '.verified{position:relative;margin:24px 0;padding:24px 24px 20px;border:1px solid #e6d4a4;border-top:4px solid #c9a050;border-radius:20px;background:#fff;color:#2a2a2a;box-shadow:0 18px 40px -30px rgba(42,42,42,.4)}' +
+  '.vf-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.vf-badge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f5f5f5;border:1.5px solid #c9a050;color:#2a2a2a}.vf-badge svg{width:26px;height:26px}' +
+  '.verified h2{margin:0;font-size:22px;line-height:1.2}.verified p.vf-when{display:inline-block;margin:6px 0 0;padding:3px 11px;border-radius:999px;background:#f5f5f5;border:1px solid #e8e8e8;color:#5f5f5f;font-size:12.5px;font-weight:600;line-height:1.5}' +
+  '.vf-list{margin:0;padding:0;list-style:none;display:grid;gap:12px}.vf-list li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5}.vf-tick{flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:50%;background:#c9a050;color:#2a2a2a}.vf-tick svg{width:13px;height:13px}' +
+  '.verified p.vf-look{margin:20px 0 0;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #e8e8e8}.vf-lead{display:block;margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f5f5f}' +
+  '.verified .vf-look a{display:inline-block;max-width:100%;box-sizing:border-box;min-height:44px;padding:10px 16px;border:1.5px solid #c9a050;border-radius:12px;background:#fff;color:#2a2a2a;font-size:14.5px;font-weight:700;line-height:1.35;text-decoration:none}.verified .vf-look a:hover{background:#f5f5f5}.verified .vf-look a::first-letter{text-transform:uppercase}.verified .vf-look a::after{content:"\\2197";margin-left:8px;font-size:16px}' +
+  '.verified .vf-look+p:not(.vf-note){margin:14px 0 0;font-size:14.5px;line-height:1.5;color:#3a3a3a}.verified .vf-look+p:not(.vf-note) b{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:8px;background:#f5f5f5;border:1px solid #e6d4a4;color:#2a2a2a;letter-spacing:.04em}' +
+  '.verified p.vf-note{margin:16px 0 0;padding-top:14px;border-top:1px solid #e8e8e8;font-size:13px;line-height:1.55;color:#5f5f5f}@media(max-width:520px){.verified{padding:20px 18px 18px}.verified h2{font-size:20px}}</style>';
 function verifiedHtml(v) {
   if (!v) return '';
   let when = v.at;
@@ -287,87 +350,87 @@ function verifiedHtml(v) {
     v.checked.registration && `The lawyer is listed in the ${v.society.name}\u2019s public directory`,
     v.checked.office && 'The office address and phone number match',
   ].filter(Boolean);
-  return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><h2>${TICK_SVG}Verified by LawDB</h2><p>Checked in ${esc(when)}:</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` +
-    `<p>Look for yourself: <a href="${esc(v.society.directory)}" target="_blank" rel="noopener nofollow">${esc(v.society.name)} directory</a>.</p>` +
+  const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>';
+  return `\n    <section class="verified" id="verified" aria-label="Verified by LawDB"><div class="vf-head"><span class="vf-badge" aria-hidden="true">${SHIELD}</span><div><h2>Verified by LawDB</h2><p class="vf-when">Checked in ${esc(when)}</p></div></div>` +
+    `<ul class="vf-list">${items.map((i) => `<li><span class="vf-tick" aria-hidden="true">${TICK_SVG}</span><span>${esc(i)}</span></li>`).join('')}</ul>` +
+    `<p class="vf-look"><span class="vf-lead">Look for yourself</span><a href="${esc(v.society.directory)}" target="_blank" rel="noopener nofollow">${esc(v.society.name)} directory</a></p>` +
     '<p class="vf-note">This is a check that was made on that date. It is not an endorsement of the firm or its lawyers, and a lawyer\u2019s status can change, so check the directory before you hire anyone.</p></section>';
 }
 const GLANCE_CSS = '<style>.glance{margin:22px 0}.glance h2{font-size:18px;margin:0 0 10px}.glance dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;font-size:15px;line-height:1.5}.glance dt{font-weight:700;color:#5f5f5f}.glance dd{margin:0}.glance ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}@media(max-width:520px){.glance dl{grid-template-columns:1fr;gap:2px}.glance dd{margin-bottom:8px}}</style>';
-// The Locations card: one row per state that opens and closes (<details>, so it needs no script), an office in each with its buttons.
-const OFFICES_CSS = '<style>.locs{background:#fff;border:1px solid #e8e8e8;border-radius:22px;padding:24px 24px 22px;margin:0 0 18px;box-shadow:0 18px 40px -34px rgba(42,42,42,.5)}'
-  + ".locs-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.locs h2{font:700 22px/1.2 'Source Serif 4',Georgia,serif;color:#2a2a2a;margin:0;display:flex;align-items:center;gap:12px}"
-  + ".locs h2::before{content:'';flex:none;width:4px;height:22px;border-radius:3px;background:linear-gradient(180deg,#e2bd6a,#c9a050)}"
-  + '.locs-n{flex:none;font-size:13.5px;color:#6b6b6b}.locs-sub{margin:8px 0 14px;font-size:15px;color:#5f5f5f}'
-  + '.locs details{border:1px solid #e8e8e8;border-radius:12px;overflow:hidden;margin:0 0 8px}.locs details:last-of-type{margin-bottom:0}'
-  + '.locs summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#f6f6f6;font-weight:600;font-size:15.5px;color:#2a2a2a;cursor:pointer;list-style:none}'
-  + '.locs summary::-webkit-details-marker{display:none}.locs summary:hover{background:#f0f0f0}.locs summary:focus-visible{outline:2px solid #c9a050;outline-offset:-2px}'
-  + ".locs summary::after{content:'+';font-size:21px;line-height:1;font-weight:400}.locs details[open] summary::after{content:'\\2212'}"
-  + '.locs-o{padding:14px 16px 16px;border-top:1px solid #e8e8e8}.locs-c{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15.5px;color:#2a2a2a}.locs-c a{color:inherit}'
-  + '.locs-b{font-size:12px;font-weight:600;color:#7a5a16;border:1px solid #dcc48c;border-radius:6px;padding:2px 7px}.locs-a{margin:4px 0 0;font-size:15px;line-height:1.45;color:#5f5f5f}'
-  + '.locs-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}.locs-r a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:1px solid #e0e0e0;border-radius:10px;font-size:14px;font-weight:600;color:#2a2a2a;text-decoration:none;background:#fff}'
-  + '.locs-r a:hover{border-color:#c9a050}.locs-r .locs-v{background:#2a2a2a;border-color:#2a2a2a;color:#fff}.locs-r svg{width:16px;height:16px;color:#b8892f}.locs-note{margin:12px 0 0;font-size:14px;color:#5f5f5f}@media(max-width:719px){.locs{padding:20px 18px;border-radius:20px}}</style>';
+// The offices of a firm with more than one (locationsHtml): lawdb.ca's card, a map with a pin for every office and a row for each under it.
+const OFFICES_CSS = "<style>.offs h1,.offs h2{font:700 18px/1.3 'Inter',system-ui,sans-serif;margin:0;padding:15px 16px 13px;color:#2a2a2a}.offs h1{font-size:20px}.offs .pf-map .firm-map{height:250px;cursor:default}.offs ul{margin:0;padding:0;list-style:none}.offs li,.offs .of-full{border-top:1px solid #e8e8e8}.offs .of-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 14px 12px 16px;color:#2a2a2a;text-decoration:none;-webkit-tap-highlight-color:transparent}.offs .of-row:active{background:#f5f5f5}@media(hover:hover){.offs .of-row:hover{background:#fff}.offs .of-row:hover svg{transform:translateX(3px)}}.offs .of-row:focus-visible{outline:2px solid #c9a050;outline-offset:-3px;border-radius:12px}.offs .of-row svg{flex:none;width:20px;height:20px;color:#c9a050;transition:transform .15s}.offs .of-t{flex:1 1 auto;min-width:0}.offs .of-full{min-height:50px;font:600 14.5px/1.35 'Inter',system-ui,sans-serif}.offs .office-name{font:700 15.5px/1.35 'Inter',system-ui,sans-serif;color:#2a2a2a}.offs .of-a{display:block;margin-top:2px;font:400 14px/1.45 'Inter',system-ui,sans-serif;color:#5f5f5f}.offs .of-a span,.offs .pf-addr b span{white-space:nowrap}.offs .of-near{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #c9a050;border-radius:999px;font:600 12px/1.5 'Inter',system-ui,sans-serif;color:#2a2a2a;white-space:nowrap;vertical-align:1px}.offs .of-more{border-top:1px solid #e8e8e8}.offs .of-more>summary{display:flex;align-items:center;justify-content:center;min-height:48px;font:600 14.5px/1 'Inter',system-ui,sans-serif;color:#2a2a2a;cursor:pointer;list-style:none}.offs .of-more>summary::-webkit-details-marker{display:none}.offs .of-more[open]>summary{display:none}.offs .of-more li:first-child{border-top:0}.offs .pf-pin{width:28px;height:38px}.offs .pf-pin.is-dot{height:28px}.offs .pf-pin b{font-size:12px;padding:3px 8px}.offs .pf-pin.no-label b{display:none}.offs .pf-pin.is-sel b{display:flex}.offs-note{margin:0;padding:12px 16px 14px;border-top:1px solid #e8e8e8;font-size:14px;color:#5f5f5f}.offs .of-tel{flex:none;font:600 14px/1 Inter,system-ui,sans-serif;color:#2a2a2a;padding:14px 0;text-decoration:underline;text-underline-offset:3px}.offs li{display:flex;align-items:center}.offs li .of-row{flex:1 1 auto;min-width:0}.offs li .of-tel{padding-right:16px}@media(min-width:700px){.offs h1,.offs h2{padding:16px 20px 14px}.offs .of-row{padding:13px 18px 13px 20px}.offs .pf-map .firm-map{height:290px}.offs-note{padding:12px 20px 14px}}</style>";
+const CHEV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 const IMG_ID = /^[0-9a-f]{24}$/;
 
 // Facts the firm's own website states (see src/lib/details.js): shown as a plain list, never as claims of our own.
-function glanceHtml(f) {
-  const d = cleanDetails(f.details);
-  if (!d) return '';
+function glanceHtml(f, { lawyersShown = false } = {}) {
+  const d = cleanDetails(f.details) || {};
   const row = (label, html) => `<dt>${label}</dt><dd>${html}</dd>`;
+  const pk = f.perks || {};
+  const know = [pk.free && 'Free consultation', pk.h24 && 'Available 24/7', pk.virtual && f.virtual !== true && 'Virtual consultations', pk.contingency && 'Contingency fee cases'].filter(Boolean);
   const rows = [
+    num(f.rating) > 0 && num(f.count) > 0 ? row('Google rating', `<span><b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>`) : '',
+    Object.hasOwn(AVAILABILITY, f.availability) ? row('Availability', esc(AVAILABILITY[f.availability])) : '',
+    f.virtual === true ? row('Virtual consultations', 'Available') : '',
+    know.length ? row('Good to know', `<span title="Stated on the firm's own website">${know.join(', ')}</span>`) : '',
     d.founded ? row('Founded', String(d.founded)) : '',
-    d.lawyers ? row('Lawyers named by the firm', `<ul>${d.lawyers.slice(0, 10).map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',
+    d.lawyers && !lawyersShown ? row('Lawyers named by the firm', `<ul>${d.lawyers.slice(0, 10).map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',
     d.languages ? row('Languages', esc(d.languages.join(', '))) : '',
     d.serving ? row('Places served', esc(d.serving.join(', '))) : '',
     d.areas ? row('Areas of law listed', `<ul>${d.areas.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>`) : '',
   ].filter(Boolean);
-  // one row alone (usually just the year founded) makes a box too thin to be worth showing
-  return rows.length >= 2 ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
+  return rows.length ? `\n    <section class="glance" aria-label="${esc(f.name)} at a glance"><h2>At a glance</h2><dl>${rows.join('')}</dl></section>` : '';
 }
 
-// Every location of the firm in one card, by state: this page's own address, the other offices saved on its record (firm.offices) and the firm's other pages
-// (siblingsOf in src/lib/locations.js). Shown only when there is more than one.
-function locationsHtml(f, siblings) {
+// Every office of the firm in ONE card, in place of the location card, as on lawdb.ca: a map with a pin and the city's name for every office, this page's own address with Directions, and
+// under it a row per office. A row is a link to that office's own LawDB page; an office that is only saved on this firm's record (firm.offices) has no page, so its row opens directions and
+// shows its phone number. The offices are this page's address, the ones on the record and the firm's other pages (siblingsOf in src/lib/locations.js). More than six: the rest are behind "Show N more".
+function officesOf(f, siblings) {
   const own = (Array.isArray(f.offices) ? f.offices : []).filter((o) => o && typeof o.address === 'string' && o.address.trim()).slice(0, 25);
   const pages = (Array.isArray(siblings) ? siblings : []).filter((l) => l && l.slug && l.slug !== f.slug).slice(0, 60);
-  if (!own.length && !pages.length) return '';
-  const mainElsewhere = pages.some((l) => l.main);
   const same = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const seen = new Set([same(f.address)].filter(Boolean));
-  const list = [{ here: true, city: f.city, state: f.state, address: f.address, phone: f.phone, website: f.website, badge: own.length && !mainElsewhere ? 'Main office' : 'This page' }];
-  for (const l of pages) { if (l.address) seen.add(same(l.address)); list.push({ slug: l.slug, city: l.city, state: l.state, address: l.address, phone: l.phone, website: l.website, badge: l.main ? 'Main office' : '' }); }
+  const at = (o) => (num(o.lat) && num(o.lng) && !o.approxCoords ? { lat: o.lat, lng: o.lng } : {});
+  const list = [{ here: true, city: f.city, state: f.state, address: f.address, ...at(f) }];
+  for (const l of pages) { if (l.address) seen.add(same(l.address)); list.push({ slug: l.slug, city: l.city, state: l.state, address: l.address, ...at(l) }); }
   for (const o of own) {
     if (seen.has(same(o.address))) continue;
     seen.add(same(o.address));
-    const at = splitAddress(o.address);
-    list.push({ city: o.name || at.city || 'Office', state: at.state, address: o.address, phone: o.phone, website: o.website, badge: '' });
+    const a = splitAddress(o.address);
+    list.push({ city: o.name || a.city || 'Office', state: a.state, address: o.address, phone: o.phone, ...at(o) });
   }
-  if (list.length < 2) return '';
-  const office = (o) => {
-    const a = String(o.address || '').trim(), at = splitAddress(a);
+  return list.length > 1 ? { list: list.map((o, i) => ({ ...o, i })), editable: own.length > 0 } : null;
+}
+export function officesTitle(list) {
+  const st = new Set(list.map((o) => o.state || '')), n = `${list.length} offices`;
+  if ([...st].some((k) => !STATES[k])) return n;
+  return st.size === 1 ? `${n} in ${STATES[[...st][0]]}` : `${n} in ${st.size} states`;
+}
+// no "USA" at the end, and the ZIP code is never split over two lines
+const shortAddress = (a) => esc(String(a).trim().replace(/,?\s*(USA|United States)\.?$/i, '')).replace(/\b([A-Z]{2} \d{5}(?:-\d{4})?)$/, '<span>$1</span>');
+const dirTo = (a) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a).replace(/%20/g, '+')}`;
+function officeRows(list) {
+  const rows = list.map((o) => {
     const digits = /^\+?[0-9 ()\-.]{7,30}$/.test(String(o.phone || '')) ? String(o.phone).replace(/\D/g, '') : '';
-    // the firm's website is at the top of the page already: a button only for an office that has one of its own
-    const site = /^https?:\/\/[^\s"'<>]+$/i.test(String(o.website || '')) && same(o.website) !== same(f.website) ? o.website : '';
-    const btn = (href, icon, label, more, ext) => `<a href="${esc(href)}"${ext || ''} aria-label="${esc(more)}">${icon}${label}</a>`;
+    const text = `<span class="of-t"><span class="office-name">${esc(o.city)}</span>${o.address ? `<span class="of-a">${shortAddress(o.address)}</span>` : ''}</span>`;
     const where = [o.city, o.state].filter(Boolean).join(', ');
-    // the street alone when the city is already the title
-    const line = at.city && String(at.city).toLowerCase() === String(o.city || '').toLowerCase() ? at.street : a;
-    return `<div class="locs-o"><div class="locs-c">${o.slug ? `<b><a href="/${esc(o.slug)}">${esc(o.city)}</a></b>` : `<b>${esc(o.city)}</b>`}${o.badge ? `<span class="locs-b">${o.badge}</span>` : ''}</div>`
-      + (line ? `<p class="locs-a">${esc(line)}</p>` : '') + '<div class="locs-r">'
-      + (o.slug ? btn(`/${o.slug}`, '', 'View', `View the ${where} office`, ' class="locs-v"') : '')
-      + (digits ? btn(`tel:+${digits.length === 10 ? '1' + digits : digits}`, C.ICONS.phone, 'Call', `Call the ${where} office`) : '')
-      + (a ? btn(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a).replace(/%20/g, '+')}`, C.ICONS.pin, 'Directions', `Directions to the ${where} office`, ' target="_blank" rel="noopener"') : '')
-      + (site ? btn(site, C.ICONS.globe, 'Website', `Website of the ${where} office`, ` target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}"`) : '')
-      + '</div></div>';
-  };
-  const by = new Map();
-  for (const o of list) { const k = STATES[o.state] ? o.state : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
-  // this page's state first and open, the rest by name; an address with no state we can read comes last
-  const states = [...by.keys()].sort((x, y) => (y === f.state) - (x === f.state) || (x === '') - (y === '') || String(STATES[x]).localeCompare(String(STATES[y])));
-  const rows = states.map((k, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(k ? STATES[k] : 'Other locations')} (${by.get(k).length})</summary>${by.get(k).map(office).join('')}</details>`).join('');
-  const count = states.filter(Boolean).length > 1 ? `${states.filter(Boolean).length} states` : `${list.length} offices`;
-  const note = f.appointmentOnly ? '<p class="locs-note">All offices are by appointment only.</p>' : '';
+    return `<li data-office="${o.i}">` + (o.slug ? `<a class="of-row" href="/${esc(o.slug)}">${text}${CHEV_SVG}</a>`
+      : `<a class="of-row" href="${esc(dirTo(o.address))}" target="_blank" rel="noopener" aria-label="${esc(`Directions to the ${where} office`)}">${text}${digits ? '' : CHEV_SVG}</a>` + (digits ? `<a class="of-tel" href="tel:+${digits.length === 10 ? '1' + digits : digits}" aria-label="${esc(`Call the ${where} office`)}">${esc(showPhone(digits))}</a>` : '')) + '</li>';
+  });
+  const keep = rows.length > 6 ? 5 : rows.length;
+  return `<ul>${rows.slice(0, keep).join('')}</ul>` + (rows.length > keep ? `<details class="of-more"><summary>Show ${rows.length - keep} more offices</summary><ul>${rows.slice(keep).join('')}</ul></details>` : '');
+}
+// The map of the offices: the same still map as the one for a single firm, one pin per office with its city under it, each a link to that office's page (firm-map.js, `offices` in the data block).
+function officesMapHtml(f, list) {
+  const pins = list.filter((o) => o.lat).map((o) => ({ i: o.i, n: String(o.city || ''), h: o.slug ? `/${o.slug}` : '', lat: o.lat, lng: o.lng, ...(f.featured ? { f: 1 } : {}) }));
+  const data = JSON.stringify({ offices: 1, pins }).replace(/</g, '\\u003c');
+  return mapShell(`Map of the offices of ${f.name}`, data, '', ' no-link');
+}
+function officesHtml(f, o, { dir, withMap, hours, nearby }) {
+  const map = o.list.filter((x) => x.lat).length > 1 ? officesMapHtml(f, o.list) : withMap ? firmMapHtml(f, { hours, nearby }) : '';
+  const note = f.appointmentOnly ? '<p class="offs-note">All offices are by appointment only.</p>' : '';
   // "offices" is what the owner's page editor looks for: there only when the record has offices the owner can edit
-  return `\n    <section class="locs${own.length ? ' offices' : ''}" id="locations" aria-label="${esc(f.name)} locations"><div class="locs-top"><h2>${String(f.name).length <= 24 ? `${esc(f.name)} locations` : 'Locations'}</h2><span class="locs-n">${count}</span></div>`
-    + `<p class="locs-sub">Find ${/^[aeiou]/i.test(f.name) ? 'an' : 'a'} ${esc(f.name)} office near you.</p>${rows}${note}</section>`;
+  return `<section class="pf-loc offs${o.editable ? ' offices' : ''}" id="locations" aria-label="Offices of ${esc(f.name)}">\n      <h2>${officesTitle(o.list)}</h2>${map}${addressRow(f, dir)}${officeRows(o.list.filter((x) => !x.here))}${note}\n    </section>`;
 }
 
 // "123 Main St, Miami, FL 33131" -> street and ZIP code, the way schema.org wants them.
@@ -408,12 +471,12 @@ function hoursMinutes(hours) {
 }
 // The picture in the card: the cover photo, else the logo, else the initials.
 function mapCardImg(f) {
-  const hero = safeUrl(f.heroImage), src = safeUrl(f.src), remote = safeUrl(f.logoUrl);
-  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56"></span>`;
-  if (src) { const bg = logoBgOf(f); return `<span class="pmc-img pmc-logo"${bg ? ` style="background:${bg}"` : ''}><img src="${esc(localImg(src))}" alt="" width="56" height="56"></span>`; }
+  const hero = safeUrl(f.heroImage), src = safeUrl(f.src) || safeUrl(f.logoUrl);
+  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56" onerror="this.remove()"></span>`;
   const ini = esc((f.initials || f.name || '?').slice(0, 2).toUpperCase());
-  // a logo from the firm's own website sits over the initials, so if it does not load the tile is not blank
-  if (remote) return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}<img src="${esc(remote)}" alt="" width="56" height="56" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  // the logo sits over the initials, so if it does not load the tile is not blank
+  const l = logoLook(f);
+  if (src) return `<span class="pmc-img pmc-mono${l.full ? ' pmc-full' : ''}" aria-hidden="true">${ini}<img src="${esc(localImg(src))}" alt="" width="56" height="56" referrerpolicy="no-referrer"${bgStyle(l)} onerror="this.remove()"></span>`;
   return `<span class="pmc-img pmc-mono" aria-hidden="true">${ini}</span>`;
 }
 const SVG_ATTR = 'viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -436,18 +499,20 @@ function firmMapHtml(f, { hours = null, nearby = [] } = {}) {
   // a labelled button in the corner, so it is clear that the map leads somewhere: the city page with this firm selected
   const cityPage = hub !== FIND_MAP;
   const expand = link('pmc-expand', `${EXPAND_SVG}<span>${cityPage ? `View on ${esc(f.city)} map` : 'View on the map'}</span>`, ` title="${cityPage ? `Open the ${esc(f.city)} page with ${esc(f.name)} selected` : `Open the LawDB map with ${esc(f.name)} selected`}"`);
-  return '<div class="pf-map" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n' +
-    '      <script src="/map-style.js?v=2" defer></script>\n' +
-    `      <div id="firmMap" class="firm-map" role="img" aria-label="Map of ${esc(f.name)} and the firms near it"></div>\n` +
-    `      ${expand}${card}\n` +
-    `      <script type="application/json" id="pfMapData">${data}</script>\n` +
-    '      <p class="pf-attr">&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &middot; <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>\n' +
-    '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
-    '      <script src="/firm-map.js?v=4" defer></script>\n    </div>';
+  return mapShell(`Map of ${f.name} and the firms near it`, data, `      ${expand}${card}\n`);
 }
+const mapShell = (label, data, over, cls = '') => `<div class="pf-map${cls}" id="pfMap">\n      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.css">\n` +
+  '      <script src="/map-style.js?v=2" defer></script>\n' +
+  `      <div id="firmMap" class="firm-map" role="img" aria-label="${esc(label)}"></div>\n${over}` +
+  `      <script type="application/json" id="pfMapData">${data}</script>\n` +
+  '      <p class="pf-attr">&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &middot; <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>\n' +
+  '      <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.12.0/maplibre-gl.min.js" defer></script>\n' +
+  '      <script src="/firm-map.js?v=5" defer></script>\n    </div>';
+const addressRow = (f, dir) => (f.address ? `<div class="pf-addr">${C.ICONS.pin}<span><b>${esc(f.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` : '');
 
-function locationHtml(f, { dir, withMap, hours, nearby }) {
-  const addr = f.address ? `<div class="pf-addr">${C.ICONS.pin}<span><b>${esc(f.address)}</b></span><a class="pf-btn pf-sm pf-dir" href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div>` : '';
+function locationHtml(f, { dir, withMap, hours, nearby, offices = null }) {
+  if (offices) return officesHtml(f, offices, { dir, withMap, hours, nearby });
+  const addr = addressRow(f, dir);
   const map = withMap ? firmMapHtml(f, { hours, nearby }) : '';
   if (!map && !addr) return '';
   return `<section class="pf-loc" aria-label="Location of ${esc(f.name)}">\n      ${map}${addr}\n    </section>`;
@@ -465,7 +530,7 @@ const IC = {
   out: SVG('<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>'),
 };
 
-function breadcrumb(f, prov) {
+export function breadcrumb(f, prov, last = '') {
   const ps = STATE_SLUG[f.state];
   const cs = citySlug(f.city);
   const sep = '<span class="sep" aria-hidden="true">&rsaquo;</span>';
@@ -473,30 +538,20 @@ function breadcrumb(f, prov) {
     `<a class="pf-crumb-home" href="/" aria-label="LawDB home"><img src="/images/logo-icon.png" alt="" width="20" height="20"></a>${sep}` +
     `<a href="/find-lawyers">United States</a>${sep}` +
     (ps ? `<a href="/${ps}">${esc(prov)}</a>` : `<span>${esc(prov)}</span>`) + sep +
-    (ps && cs ? `<a href="/${ps}/${cs}">${esc(f.city)}</a>` : `<span>${esc(f.city)}</span>`) +
+    (ps && cs ? `<a href="/${ps}/${cs}">${esc(f.city)}</a>` : `<span>${esc(f.city)}</span>`) + (last ? `${sep}<span>${esc(last)}</span>` : '') +
     '</nav>';
 }
 
-// "Firms you may like": three nearby firms with a Follow button. Beside the page on a wide screen; on a phone the "other lawyers" row at the bottom does this job.
-function likeAside(nearby, articlesHtml = '') {
+// "Firms you may like": three nearby firms with a Follow button, beside the page on a wide screen; on a phone the "other lawyers" row at the bottom does this job.
+export function likeAside(nearby) {
   const rows = (nearby || []).slice(0, 3).map((n) => {
-    const src = safeUrl(n.src), remote = safeUrl(n.logoUrl);
-    const av = src ? `<img src="${esc(rootImg(src))}" alt="" loading="lazy">` : remote ? `<img src="${esc(remote)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : monogram(n);
+    const src = safeUrl(n.src) || safeUrl(n.logoUrl);
+    const av = monogram(n) + (src ? `<img src="${esc(rootImg(src))}" alt="" loading="lazy" referrerpolicy="no-referrer"${bgStyle(logoLook(n))} onerror="this.remove()">` : '');
     const sub = (n.tags || []).filter(Boolean)[0] || 'Law practice';
     return `<div class="pf-like-row"><a class="pf-like-av" href="/${esc(n.slug)}" tabindex="-1" aria-hidden="true">${av}</a><div class="pf-like-t"><a href="/${esc(n.slug)}"><b>${esc(n.name)}</b></a><span>${esc(sub)} &middot; ${esc(n.city)}</span><button class="lw-fbtn pf-btn pf-sm" type="button" data-follow="${esc(n.slug)}">+ Follow</button></div></div>`;
   }).join('');
-  if (!rows && !articlesHtml) return '';
-  // Two tabs when the firm has articles: the firms nearby, and the firm's own recent articles. One panel alone gets a plain heading.
-  if (rows && articlesHtml) {
-    return `\n   <aside class="pf-aside" aria-label="Firms you may like and recent articles"><section class="pf-like pf-tabcard">` +
-      `<div class="pf-tabs" role="tablist"><button type="button" role="tab" id="pfTab1" aria-selected="true" aria-controls="pfPan1">Firms you may like</button><button type="button" role="tab" id="pfTab2" aria-selected="false" aria-controls="pfPan2" tabindex="-1">Recent articles</button></div>` +
-      `<div class="pf-pan" role="tabpanel" id="pfPan1" aria-labelledby="pfTab1">${rows}</div><div class="pf-pan" role="tabpanel" id="pfPan2" aria-labelledby="pfTab2" hidden>${articlesHtml}</div></section>${TABS_JS}</aside>`;
-  }
-  return rows ? `\n   <aside class="pf-aside" aria-label="Firms you may like"><section class="pf-like"><h2>Firms you may like</h2>${rows}</section></aside>`
-    : `\n   <aside class="pf-aside" aria-label="Recent articles"><section class="pf-like pf-tabcard"><div class="pf-pan">${articlesHtml}</div></section></aside>`;
+  return rows ? `\n   <aside class="pf-aside" aria-label="Firms you may like"><section class="pf-like"><h2>Firms you may like</h2>${rows}</section></aside>` : '';
 }
-
-const TABS_JS = "<script>(function(){var t=document.querySelectorAll('.pf-tabs [role=tab]');function sel(b){for(var i=0;i<t.length;i++){var on=t[i]===b;t[i].setAttribute('aria-selected',on);t[i].tabIndex=on?0:-1;document.getElementById(t[i].getAttribute('aria-controls')).hidden=!on;}}for(var i=0;i<t.length;i++){t[i].addEventListener('click',function(){sel(this);});t[i].addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var o=t[0]===this?t[1]:t[0];o.focus();sel(o);}});}})();</script>";
 
 // Every button that leads to the contact form also opens it, so nobody has to press Send message as well: the header card's Request a consultation, and a visitor who arrives at
 // /<firm>#contact from anywhere else (the map's Request consultation, another tab, a case page, LawDB AI). The button then says Close, as when it is pressed (setOpen in site.js).
@@ -510,18 +565,40 @@ export const CONTACT_JS = "<script>(function(){var d=document,s=d.querySelector(
 const MEMBER_RATINGS = false;
 const RATINGS_SLOT = MEMBER_RATINGS ? '\n    <span class="pf-rate-slot" data-slot="rate"></span>' : '';
 
-// The lawyers with an approved photo, as a row of cards on the main profile page (the whole list is on the Lawyers tab).
-const STRIP_CSS = '<style>.lp-strip{margin:22px 0}.lp-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.lp-head h2{font-size:18px;margin:0}.lp-all{font:600 14px Inter,sans-serif;color:#8a6a1f;text-decoration:none}.lp-all:hover{text-decoration:underline}.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;list-style:none;margin:0;padding:0}.lp-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.3}.lp-card img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#fff;display:block;margin-bottom:6px}.lp-card b{font-weight:700}.lp-card span.lp-t{color:#5f5f5f;font-size:13px}</style>';
-const LAWYER_STRIP_MAX = 6;
-function lawyersStripHtml(f, lawyers, tabs) {
-  const withPhoto = lawyers.filter((l) => l.photo);
-  if (!withPhoto.length) return '';
-  const all = tabs.includes('lawyers') ? `<a class="lp-all" href="${esc(tabPath(f.slug, 'lawyers'))}">See all ${lawyers.length} lawyer${lawyers.length === 1 ? '' : 's'} &rarr;</a>` : '';
-  const cards = withPhoto.slice(0, LAWYER_STRIP_MAX).map((l) => `<li class="lp-card">${PHOTO(l, f, 88)}<b>${esc(l.name)}</b>${l.title ? `<span class="lp-t">${esc(l.title)}</span>` : ''}</li>`).join('');
-  return `\n    <section class="lp-strip" aria-label="Lawyers at ${esc(f.name)}"><div class="lp-head"><h2>Lawyers at ${esc(f.name)}</h2>${all}</div><ul class="lp-grid">${cards}</ul></section>${STRIP_CSS}`;
+// On the Overview: the firm's lawyers by name, each linking to their own page when they have one, and a link to the Lawyers page (photos and titles are there).
+function lawyersTeaser(f, list) {
+  if (!list.length) return '';
+  const shown = list.slice(0, 8).map((l) => `<li>${l.paid && l.slug ? `<a href="${esc(lawyerPath(l.slug))}">${esc(l.name)}</a>` : `<span>${esc(l.name)}</span>`}</li>`).join('');
+  return `\n    <section class="pf-lawyers" aria-label="Lawyers at ${esc(f.name)}"><h2>Lawyers at ${esc(f.name)}</h2><ul>${shown}</ul><a class="all" href="${esc(tabPath(f.slug, 'lawyers'))}">${list.length > 8 ? `See all ${list.length} lawyers` : 'See the lawyers page'} &rarr;</a></section>`;
 }
 
-export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, managed = false, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [], jobs = [] }) {
+// The header card: cover, logo, name, @handle, tagline, where the firm is and its website, and the buttons. The same card tops every page of the profile (each tab, and a lawyer's own page);
+// only the Overview's name is the page's h1. `contact` is where Request a consultation goes.
+export function profileCard(f, { overview = true, managed = false, verified = null, contact = '#contact' } = {}) {
+  const prov = STATES[f.state] || f.state;
+  const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
+  // Request a consultation (the main one), the phone number, Book a call (the Worker puts it in the slot) and Follow. Directions is on the location card.
+  const actions =
+    '<div class="li-actions pf-actions">' +
+    `<a class="pf-btn pf-primary" href="${esc(contact)}"${contact === '#contact' ? ' data-open-contact' : ''}>${IC.msg}<span>Request a consultation</span></a>` +
+    (f.phone ? `<a class="pf-btn" href="tel:${esc(f.phone)}">${C.ICONS.phone}<span>${esc(showPhone(f.phone))}</span></a>` : '') +
+    '<span class="pf-slot" data-slot="book"></span>' +
+    `<button class="lw-fbtn pf-btn pf-follow" type="button" data-follow="${esc(f.slug)}">+ Follow</button>` +
+    '</div>';
+  const planLine = f.featured ? '' : '<p class="li-meta pf-plan">Basic listing &middot; <a href="/list-your-firm">Own this firm? Get featured</a></p>';
+  // Only where the firm is and its website: availability, virtual consultations and the rest are in "At a glance".
+  const meta =
+    `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${esc(f.city)}, ${esc(prov)}</span>` +
+    (website ? `<a class="pf-mi" href="${esc(website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">${IC.link}${esc(hostOf(website))}</a>` : '') +
+    (MEMBER_RATINGS ? `<a class="pf-mi pf-lrate" href="#rate" data-lawdb-rating="${esc(f.slug)}">${C.ICONS.star}<span>Rate this firm on LawDB</span></a>` : '') +
+    '</div>';
+  const h = overview ? 'h1' : 'p';
+  return `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, { featured: !!f.featured, managed: !!managed, verified: !!verified })}\n      <div class="li-body">\n        ${logoSpan(f)}\n` +
+    `        <${h} class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</${h}>\n        <p class="pf-handle">@${esc(f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n` +
+    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>${f.featured || managed || verified ? BADGE_JS : ''}`;
+}
+
+export function renderFirmPage({ firm: f, hours, images = [], nearby = [], locations = [], origin = 'https://lawdb.ai', stats = null, verified = null, managed = false, tab = 'overview', tabs = ['overview'], allPosts = [], lawyers = [], jobs = [] }) {
   const prov = STATES[f.state] || f.state;
   const customCover = /^img\/[0-9a-f]{24}$/.test(f.heroImage || '');
   const ogImage = customCover ? `${origin}/${f.heroImage}` : `${origin}/images/og-default.jpg`;
@@ -530,15 +607,12 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const isTab = tab !== 'overview';
   const about = typeof f.about === 'string' ? f.about.trim() : '';
   const desc0 = metaFromAbout(about) || description(f);
-  const rated = num(f.rating) > 0 && num(f.count) > 0;
   const glance = cleanDetails(f.details);
   const tm = isTab ? tabMeta(f, tab, { lawyers: lawyers.length ? lawyers : (glance && glance.lawyers) || [], postCount: allPosts.length, jobs }) : null;
   const desc = tm ? tm.description : desc0;
   const title = tm ? esc(tm.title) : `${esc(f.name)} | ${esc(f.city)}, ${esc(f.state)} Lawyers | LawDB`;
   const ogTitle = tm ? esc(tm.title.replace(/ \| LawDB$/, '')) : `${esc(f.name)}, ${esc(f.city)}, ${esc(f.state)}`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
-  const q = encodeURIComponent(`${f.name} ${f.city} ${prov}`).replace(/%20/g, '+');
-  const mapsSearch = `https://www.google.com/maps/search/${q}`;
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;
 
   // The same trail as the visible breadcrumb (United States, state, city when it has a page, the firm), so search engines can show it under the result.
@@ -561,35 +635,11 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
     ...(glance ? { ...(glance.founded ? { foundingDate: String(glance.founded) } : {}), ...(glance.languages ? { knowsLanguage: glance.languages } : {}), ...(glance.serving ? { areaServed: glance.serving } : {}) } : {}),
   };
 
-  // Buttons, as on MSPdatabase: Follow (filled), Message, Book a call (the Worker puts it in the slot), and the phone number. The website is in the icon row and
-  // Directions is on the location card.
-  const actions =
-    '<div class="li-actions pf-actions">' +
-    `<a class="pf-btn pf-primary" href="#contact" data-open-contact>${IC.msg}<span>Request a consultation</span></a>` +
-    (f.phone ? `<a class="pf-btn" href="tel:${esc(f.phone)}">${C.ICONS.phone}<span>${esc(showPhone(f.phone))}</span></a>` : '') +
-    '<span class="pf-slot" data-slot="book"></span>' +
-    `<button class="lw-fbtn pf-btn pf-follow" type="button" data-follow="${esc(f.slug)}">+ Follow</button>` +
-    '</div>';
+  const card = profileCard(f, { overview: !isTab, managed, verified });
+  const lawyerNames = lawyers.length ? lawyers : (glance && glance.lawyers) || [];
+  const teaser = tabs.includes('lawyers') ? lawyersTeaser(f, lawyerNames) : '';
 
-  const planLine = f.featured
-    ? ''
-    : '<p class="li-meta pf-plan">Basic listing &middot; <a href="/list-your-firm">Own this firm? Get featured</a></p>';
-
-  // The icon row: where the firm is, its website, its Google rating, and how many members follow it.
-  const meta =
-    `<div class="pf-meta"><span class="pf-mi">${C.ICONS.pin}${esc(f.city)}, ${esc(prov)}</span>` +
-    (website ? `<a class="pf-mi" href="${esc(website)}" target="_blank" rel="${f.featured ? 'noopener sponsored' : 'noopener nofollow'}">${IC.link}${esc(hostOf(website))}</a>` : '') +
-    (rated ? `<a class="pf-mi" href="${esc(mapsSearch)}" target="_blank" rel="noopener">${C.ICONS.star}<b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</a>` : '') +
-    (MEMBER_RATINGS ? `<a class="pf-mi pf-lrate" href="#rate" data-lawdb-rating="${esc(f.slug)}">${C.ICONS.star}<span>Rate this firm on LawDB</span></a>` : '') +
-    `<span class="pf-mi lw-fcount" data-fcount="${esc(f.slug)}"></span></div>`;
-
-  const card =
-    `<section class="li-card pf-card" aria-label="${esc(f.name)} profile">\n      ${coverDiv(f, { featured: !!f.featured, managed: !!managed, verified: !!verified })}\n      <div class="li-body">\n        ${logoSpan(f)}\n` +
-    `        <h1 class="li-name">${esc(f.name)}${f.featured ? ' ' + C.TICK : ''}</h1>\n        <p class="pf-handle">@${esc(f.slug)}</p>\n        <p class="li-tag">${tagline(f)}</p>\n${chipsHtml(f, verified)}` +
-    `        ${meta}\n        ${actions}${planLine ? '\n        ' + planLine : ''}\n      </div>\n    </section>${f.featured || managed || verified ? BADGE_JS : ''}`;
-
-  const aboutParas = about ? about.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('') : '';
-  const aboutHtml = about ? `\n    <section class="pf-about" aria-label="About ${esc(f.name)}"><p class="pf-eyebrow">About the firm</p><h2>About ${esc(f.name)}</h2><div class="article">${aboutParas}</div></section>` : '';
+  const aboutHtml = about ? `\n    <div class="article">${esc(about).replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div>` : '';
   // The Profiles box (the firm's social icons) sits right under the description; a firm without one still has it where the description would be.
   const profilesHtml = profilesBox(f.social, f.name);
   // A picture that does not suit the cover goes under the description, like a bio or blog picture.
@@ -599,20 +649,18 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
   const photosHtml = photoTags.length ? `\n    <div class="photos"><h2>Photos</h2><div class="photo-grid">${photoTags.join('')}</div></div>` : '';
   const cards = stats?.practice || [];
   const hoursHtml = hoursCard(hours, f.state);
-  // Same text on every firm of a case type, so only Featured firms show it (see also the Worker, which does the same for hand-built pages).
-  const guide = f.featured ? (C.GUIDES[(f.caseTypes || [])[0]] || '') : '';
 
   const toks = { NAME: esc(f.name), SLUG: esc(f.slug), LAT: esc(f.lat), LNG: esc(f.lng) };
-  const locHtml = locationHtml(f, { dir, hours, nearby, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords) });
-  // The firm's own articles come after the profile, as on MSPdatabase.
-  const articlesHtml = renderFirmArticles({ firmName: f.name, posts });
+  const offices = officesOf(f, locations);
+  const locHtml = locationHtml(f, { dir, hours, nearby, offices, withMap: !!(num(f.lat) && num(f.lng) && !f.approxCoords) });
   // The lead script is JavaScript, so the name goes in as a JS-safe string, not HTML.
   const jsName = String(f.name).replace(/[\\'"<>&\n\r]/g, ' ');
   const leadScript = fill(C.LEAD_SCRIPT, { SLUG: String(f.slug).replace(/[^a-z0-9-]/g, ''), NAME: jsName });
 
   // The Overview is the whole profile; a tab page is its own content, then the contact form.
-  const overviewBody = aboutHtml + lawyersStripHtml(f, lawyers, tabs) + reviewsHtml(f) + testimonialsHtml(f) + practiceHtml(f, cards) + bioHtml + verifiedHtml(verified) + glanceHtml(f) + blockHtml(f.block) + photosHtml + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + locationsHtml(f, locations) + (locHtml ? '\n    ' + locHtml : '') + (hoursHtml ? '\n    ' + hoursHtml : '') + '' + RATINGS_SLOT + '' + profilesHtml + (guide ? '\n    ' + guide : '');
-  const jobsBody = () => `<section class="pf-tabpage" aria-label="Jobs at ${esc(f.name)}"><h2>Jobs at ${esc(f.name)}</h2><p class="pf-lead">${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${esc(f.name)}, a firm in ${esc(f.city)}, ${esc(f.state)}. Each opens on its own page, with how to apply. Applications go straight to the firm: LawDB does not collect them.</p>${jobsTabHtml(jobs)}</section>`;
+  const testimonials = testimonialsHtml(f), reviews = reviewsHtml(f);
+  const overviewBody = aboutHtml + practiceHtml(f, cards) + teaser + reviews + testimonials + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + (locHtml ? '\n    ' + locHtml : '') + RATINGS_SLOT + profilesHtml + bioHtml + verifiedHtml(verified) + glanceHtml(f, { lawyersShown: !!teaser }) + blockHtml(f.block) + photosHtml + (hoursHtml ? '\n    ' + hoursHtml : '');
+  const jobsBody = () => `<section class="pf-tabpage" aria-label="Jobs at ${esc(f.name)}"><h1 class="pf-h1">Jobs at ${esc(f.name)}</h1><p class="pf-lede">${jobs.length === 1 ? 'An open job' : `${jobs.length} open jobs`} at ${esc(f.name)}, a firm in ${esc(f.city)}, ${esc(f.state)}. Each opens on its own page, with how to apply. Applications go straight to the firm: LawDB does not collect them.</p>${jobsTabHtml(jobs)}</section>`;
   const tabBody = tab === 'jobs' ? jobsBody() : tab === 'lawyers' ? lawyersBodyHtml(f, glance, lawyers) : tab === 'articles' ? renderFirmArticlesPage({ firmName: f.name, posts: allPosts }) : '';
 
   const page = [
@@ -631,13 +679,13 @@ export function renderFirmPage({ firm: f, hours, images = [], posts = [], nearby
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     `<script type="application/ld+json">\n${jsonForHtml(ld)}\n</script>`,
     `<script type="application/ld+json">\n${jsonForHtml(crumbLd)}\n</script>`,
-    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tabs.length > 1 ? TABNAV_CSS : '') + PHOTO_CSS + GLANCE_CSS + OFFICES_CSS + (chipsHtml(f, verified) ? CHIPS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '') + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css">\n<link rel="stylesheet" href="/profile-v2.css?v=1">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tabs.length > 1 ? TABNAV_CSS : '') + (isTab ? '' : PHOTO_CSS + GLANCE_CSS + (offices ? OFFICES_CSS : '') + (testimonials ? COMMENTS_CSS : '') + (reviews ? REVIEWS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '')) + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css?v=2">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
-    '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov) + card + tabNavHtml(f, tabs, tab) + (isTab ? tabBody + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + '' + RATINGS_SLOT + '' : overviewBody),
+    '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, isTab ? tm.crumb : '') + card + tabNavHtml(f, tabs, tab, { lawyers: lawyerNames.length, articles: allPosts.length, jobs: jobs.length }) + (isTab ? tabBody + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + RATINGS_SLOT : overviewBody),
     carousel(f, nearby),
     '\n\n    ' + leadScript,
     '\n    ' + CONTACT_JS,
-    '\n   </div>' + likeAside(nearby, articlesHtml) + '\n  </div>\n  ' + C.FOOTER,
+    '\n   </div>' + likeAside(nearby) + '\n  </div>\n  ' + C.FOOTER,
   ].join('\n');
   // The Overview sits one folder below the site root, so the shared chunks link to ../site.css; a tab is one folder deeper, so make those links absolute.
   return isTab ? page.replace(/\b(href|src)="\.\.\//g, '$1="/') : page;

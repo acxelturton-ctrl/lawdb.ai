@@ -17,6 +17,8 @@ export const RETENTION_DAYS = { counts: 400, searchText: 90, throttle: 2 };
 
 // "Today" for the owner is a Eastern day, so a day's numbers match the day they lived through.
 export const easternDay = (date = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+// The Eastern day n days before today, counted from midday: 24-hour steps from a late-night "now" give the same day twice when the clocks change.
+export const easternDaysAgo = (n) => easternDay(new Date(new Date(`${easternDay()}T17:00:00Z`).getTime() - n * 86400000));
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pagespeed|gtmetrix|monitor|uptime|pingdom|curl\/|wget|python|java\/|go-http|node-fetch|axios|okhttp|scrapy|phantom|httpclient|libwww/i;
 export const isBot = (ua) => !ua || BOT.test(ua);
@@ -151,7 +153,7 @@ const TOP_WIDE = { pv: 100, entry: 50, ref: 50, dev: 10, geo: 60, utm: 50, searc
 export async function trafficReport(env, days, { wide = false } = {}) {
   const L = wide ? TOP_WIDE : TOP;
   const to = easternDay();
-  const from = easternDay(new Date(Date.now() - (days - 1) * 86400000));
+  const from = easternDaysAgo(days - 1);
   const sum = (kind, limit, extra = '') => env.DB.prepare(`SELECT k1, k2, SUM(n) AS n FROM stats_daily WHERE kind = ? AND day >= ? ${extra} GROUP BY k1, k2 ORDER BY n DESC, k1 LIMIT ${limit}`).bind(kind, from);
   const [series, totals, pages, entries, refs, devices, geo, utm, events, eventFirms, searches, towns, noparse, firmPages, first, visits60, coverage] = await env.DB.batch([
     env.DB.prepare("SELECT day, kind, SUM(n) AS n FROM stats_daily WHERE kind IN ('pv', 'visit', 'search', 'ev') AND day >= ? GROUP BY day, kind ORDER BY day").bind(from),
@@ -162,7 +164,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
     sum('search', L.search), sum('town', L.town), sum('noparse', L.noparse),
     env.DB.prepare("SELECT k1, SUM(n) AS n FROM stats_daily WHERE kind = 'pv' AND k1 IN (SELECT '/' || slug FROM firms UNION SELECT '/firms/' || slug FROM firms) AND day >= ? GROUP BY k1 ORDER BY n DESC LIMIT " + L.firms).bind(from),
     env.DB.prepare('SELECT MIN(day) AS d FROM stats_daily'),
-    env.DB.prepare("SELECT day, SUM(n) AS n FROM stats_daily WHERE kind = 'visit' AND day >= ? GROUP BY day ORDER BY day").bind(easternDay(new Date(Date.now() - 59 * 86400000))),
+    env.DB.prepare("SELECT day, SUM(n) AS n FROM stats_daily WHERE kind = 'visit' AND day >= ? GROUP BY day ORDER BY day").bind(easternDaysAgo(59)),
     env.DB.prepare("SELECT state, COUNT(*) AS firms FROM firms WHERE status = 'live' GROUP BY state ORDER BY firms DESC"),
   ]);
 
@@ -170,7 +172,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
   for (const r of series.results) byDay.set(r.day, { ...(byDay.get(r.day) || {}), [r.kind]: r.n });
   const days_ = [];
   for (let i = days - 1; i >= 0; i--) {
-    const d = easternDay(new Date(Date.now() - i * 86400000));
+    const d = easternDaysAgo(i);
     days_.push({ day: d, visits: byDay.get(d)?.visit || 0, pageViews: byDay.get(d)?.pv || 0, searches: byDay.get(d)?.search || 0, clicks: byDay.get(d)?.ev || 0 });
   }
   const total = Object.fromEntries(totals.results.map((r) => [r.kind, r.n]));
@@ -200,7 +202,7 @@ export async function trafficReport(env, days, { wide = false } = {}) {
   // The projection is fitted on up to 60 days whatever range is on screen (a 7-day view would be too short to say anything).
   const by60 = new Map(visits60.results.map((r) => [r.day, r.n]));
   const series60 = [];
-  for (let i = 59; i >= 0; i--) { const d = easternDay(new Date(Date.now() - i * 86400000)); series60.push({ day: d, visits: by60.get(d) || 0 }); }
+  for (let i = 59; i >= 0; i--) { const d = easternDaysAgo(i); series60.push({ day: d, visits: by60.get(d) || 0 }); }
   report.forecast = forecast(series60);
   report.tips = growthTips(report, report.coverage);
   return report;

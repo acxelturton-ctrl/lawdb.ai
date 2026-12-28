@@ -31,10 +31,10 @@ assert.match(lw, /<title>Lawyers at Test Law \| Miami, FL \| LawDB<\/title>/);
 assert.match(lw, /rel="canonical" href="https:\/\/lawdb\.ai\/test-law\/lawyers"/);
 assert.match(lw, /Jane Roe/); assert.match(lw, /John Doe/);
 assert.match(lw, /"name": "Lawyers",\s+"item": "https:\/\/lawdb\.ai\/test-law\/lawyers"/, 'breadcrumb ends at the tab');
-assert.match(lw, /<a href="\/test-law\/lawyers" aria-current="page" class="on">Lawyers<\/a>/);
+assert.match(lw, /<a href="\/test-law\/lawyers" aria-current="page">Lawyers <span class="n">2<\/span><\/a>/);
 assert.match(lw, /<a href="\/test-law">Overview<\/a>/);
 assert.doesNotMatch(lw, /(?:href|src)="\.\.\//, 'no relative links on a page one folder deeper');
-assert.doesNotMatch(lw, /class="pf-about"/, 'the Overview text is not repeated on a tab');
+assert.doesNotMatch(lw, /class="article"/, 'the Overview text is not repeated on a tab');
 assert.match(lw, /id="contact"/, 'the consultation buttons still have a form to open');
 
 // --- the Articles page
@@ -47,18 +47,16 @@ assert.match(ar, /Post 3/);
 const ov = renderFirmPage({ firm, tabs, posts: [post(1)] });
 assert.match(ov, /rel="canonical" href="https:\/\/lawdb\.ai\/test-law"/);
 { const withPhotos = renderFirmPage({ firm, tab: 'overview', tabs: ['overview', 'lawyers'], lawyers: [{ name: 'Jane Roe', title: 'Partner', photo: '/img/' + 'a'.repeat(24) }, { name: 'John Doe', title: '', photo: '/img/' + 'b'.repeat(24) }] });
-  assert.match(withPhotos, /<section class="lp-strip"/, 'lawyers with approved photos show on the main profile page');
-  assert.equal((withPhotos.match(/<li class="lp-card">/g) || []).length, 2); assert.match(withPhotos, /href="\/test-law\/lawyers">See all 2 lawyers/);
-  assert.ok(!ov.includes('lp-strip'), 'no photos, no strip');
-  const noPhoto = renderFirmPage({ firm, tab: 'overview', tabs: ['overview', 'lawyers'], lawyers: [{ name: 'Jane Roe', title: 'Partner', photo: '' }] });
-  assert.ok(!noPhoto.includes('lp-strip'), 'a lawyer without an approved photo is not shown on the main page'); }
+  assert.match(withPhotos, /<section class="pf-lawyers" aria-label="Lawyers at Test Law">/, 'the lawyers are named on the main profile page');
+  assert.equal((withPhotos.match(/<li><span>(Jane Roe|John Doe)<\/span><\/li>/g) || []).length, 2); assert.match(withPhotos, /href="\/test-law\/lawyers">See the lawyers page/);
+  assert.ok(!renderFirmPage({ firm, tab: 'overview', tabs: ['overview'], lawyers: [] }).includes('class="pf-lawyers"'), 'no lawyers page, no list of lawyers'); }
 assert.ok(!ov.includes('data-slot="rate"') && !ov.includes('Rate this firm on LawDB') && !ov.includes('data-lawdb-rating'), 'LawDB member ratings are switched off on every profile page');
 assert.match(ov, /<meta name="lawdb-firm" content="test-law">/, 'the page tells the page-view script which firm it is');
 assert.match(ov, /<title>Test Law \| Miami, FL Lawyers \| LawDB<\/title>/);
-assert.match(ov, /class="pf-ptabs"/);
-assert.match(ov, /class="pf-about"/);
+assert.match(ov, /<nav class="pf-tabs" aria-label="Test Law sections">/);
+assert.match(ov, /class="article"/);
 const alone = renderFirmPage({ firm, tabs: ['overview'] });
-assert.doesNotMatch(alone, /pf-ptabs/, 'a firm with only an Overview shows no tab bar');
+assert.doesNotMatch(alone, /<nav class="pf-tabs"/, 'a firm with only an Overview shows no tab bar');
 
 // --- the sitemap lists a tab only for a firm that has it
 const rows = [
@@ -102,9 +100,9 @@ assert.match(lp, new RegExp('<img src="/img/' + 'a'.repeat(24) + '"')); assert.m
 assert.doesNotMatch(lp, /(?:href|src)="\.\.\//);
 // a lawyer with no firm at all has the same page: no firm line, no worksFor, and no photo is fine
 const solo = renderLawyerPage({ ...linked, slug: 'sam-lee-austin-tx', name: 'Sam Lee', title: '', city: 'Austin', state: 'TX', firmSlug: '', firmName: '', photo: '', phone: '', email: '', socials: {}, sourceUrl: '' });
-assert.match(solo, /<title>Sam Lee \| Austin, TX \| LawDB<\/title>/); assert.doesNotMatch(solo, /worksFor/); assert.doesNotMatch(solo, /is listed with/); assert.match(solo, /class="tl-av"/);
+assert.match(solo, /<title>Sam Lee \| Austin, TX \| LawDB<\/title>/); assert.doesNotMatch(solo, /worksFor/); assert.doesNotMatch(solo, /is listed with/); assert.match(solo, /<span class="lw-av lw-av-lg">SL<\/span>/); assert.doesNotMatch(solo, /class="pf-tabs"|<article class="pf-card/);
 // the lawyer's own biography replaces the generated text
-assert.match(renderLawyerPage({ ...linked, bio: ['I handle injury claims.', 'Second paragraph.'] }), /<p class="lp-p">I handle injury claims\.<\/p>/);
+assert.match(renderLawyerPage({ ...linked, bio: ['I handle injury claims.', 'Second paragraph.'] }), /<p>I handle injury claims\.<\/p>/);
 assert.equal(cleanLawyer({ ...raw, bio: 'A\n\n<b>B</b>' }).bio.length, 2);
 
 // Who gets a page: only a live lawyer on the Lawyer plan, whatever their firm is
@@ -124,13 +122,18 @@ assert.doesNotMatch(lst, /href="\/lawyers\/sam-lee"/); assert.match(lst, /Sam Le
 assert.equal(cleanLawyer({ ...raw, paid: 1 }).paid, true); assert.equal(cleanLawyer(raw).paid, false);
 // at most MAX_LAWYERS cards
 const many = Array.from({ length: 14 }, (_, i) => ({ slug: 'l' + i, name: 'Lawyer Number' + String.fromCharCode(65 + i), title: 'Associate', photo: '/img/' + 'c'.repeat(24) }));
-assert.equal((renderFirmPage({ firm, tab: 'lawyers', tabs: ['overview', 'lawyers'], lawyers: many }).match(/class="tl-card/g) || []).length, MAX_LAWYERS);
+assert.equal((renderFirmPage({ firm, tab: 'lawyers', tabs: ['overview', 'lawyers'], lawyers: many }).match(/class="lw-person"/g) || []).length, MAX_LAWYERS);
 
 // --- descriptions differ from lawyer to lawyer
 const names = ['Ana Ruiz', 'Ben Cole', 'Cara Diaz', 'Dan Eng', 'Eva Fox', 'Gus Hill', 'Hal Ito', 'Ivy Jay'];
 const texts = new Set(names.map((n) => { const l = { slug: lawyerSlug(n), name: n, title: 'Partner', areas: ['Personal injury'] }; return lawyerAbout({ lawyer: l, firmName: 'Test Law', city: 'Miami', state: 'FL' }).paragraphs.join(' ').replace(n, 'X').replace(n.split(' ')[0], 'X'); }));
 assert.ok(texts.size >= 4, 'wording varies across lawyers');
 assert.doesNotMatch([...texts].join(' '), /\b(best|top-rated|guarantee|leading)\b/i, 'no rankings or promises');
+
+// under their firm's card and tabs, as on lawdb.ca; every link leads somewhere from this page (the contact form is on the firm's)
+const under = renderLawyerPage(linked, { profile: { firm, managed: false, verified: null, lawyers: [linked, sam], nearby: [], tabs: ['overview', 'lawyers'], counts: { lawyers: 2 } } });
+assert.match(under, /<a href="\/test-law\/lawyers" aria-current="page">Lawyers <span class="n">2<\/span><\/a>/); assert.match(under, /All lawyers at Test Law/); assert.match(under, /href="\/test-law#contact"/);
+assert.equal((under.match(/<h1/g) || []).length, 1, 'one heading: the lawyer, not the firm'); assert.match(under, /<h1 class="pf-h1">Maria Lopez<\/h1>/); assert.doesNotMatch(under, /href="#contact"/); assert.match(under, /More lawyers at Test Law/);
 
 console.log('firm tabs: ok');
 
