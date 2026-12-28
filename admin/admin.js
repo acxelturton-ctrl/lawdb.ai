@@ -81,7 +81,7 @@ function shell(user, active, content) {
   const initial = (user.name || user.email || '?').trim()[0].toUpperCase();
   return h('div', null,
     h('header', { class: 'appbar' }, h('div', { class: 'appbar-in' },
-      h('a', { class: 'brand', href: '#overview' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ai'),
+      h('a', { class: 'brand', href: '#overview' }, h('img', { src: '/images/logo-icon-dark.svg', alt: '' }), 'LawDB.ai'),
       h('a', { href: '/', target: '_blank', rel: 'noopener', title: 'Open the public site', 'aria-label': 'Open the public site' }, '↗'),
       stats,
       h('div', { class: 'right' }, clock,

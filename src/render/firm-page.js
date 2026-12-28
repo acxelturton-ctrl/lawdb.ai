@@ -232,7 +232,8 @@ const coverPos = (p) => (/^(?:center|\d{1,3}%)(?: (?:center|top|bottom|\d{1,3}%)
 // The LawDB mark at the top right of the cover (it replaces the "Featured on LawDB" text on a Featured firm's profile, as on lawdb.ca). Tap or click it and a small box says what it stands for:
 // "Featured on LawDB" for a Featured firm, "Verified by LawDB" (a lawyer of the firm was checked; links to the box) and "Managed by the firm" (someone from the firm has an approved LawDB account for it).
 // It is a <details>, so it opens and closes with no script (BADGE_JS only closes it on an outside tap or Escape). b: null (no badge) or { featured, managed, verified }.
-function statusBadge(b) {
+// onLight: the cover behind it is a light colour, so the mark with the navy band is used; on a photo or a dark cover the one with the white band.
+function statusBadge(b, onLight = false) {
   if (!b || !(b.featured || b.managed || b.verified)) return '';
   const label = b.featured ? 'Featured on LawDB' : b.verified ? 'Verified by LawDB' : 'Managed by the firm';
   const lines = [
@@ -240,14 +241,14 @@ function statusBadge(b) {
     b.verified ? '<p class="bp-line"><a href="#verified" title="Checked by LawDB">Verified by LawDB</a></p>' : '',
     b.managed ? '<p class="bp-line" title="This profile is run by the firm itself through its LawDB account">Managed by the firm</p>' : '',
   ].join('');
-  const logo = '<img src="/images/logo-icon.svg" alt="" width="28" height="28" decoding="async">';
+  const logo = `<img src="/images/logo-icon${onLight ? '' : '-dark'}.svg" alt="" width="28" height="28" decoding="async">`;
   return `<details class="li-badge"><summary title="${label}" aria-label="${label}: tap for details">${logo}</summary><div class="li-badge-pop" role="status">${lines}</div></details>`;
 }
 const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
 function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
   const flat = coverLook(hero);
-  if (hero) return `<div class="li-cover${flat ? ' whole' : ''}"${bgStyle({ bg: flat })}><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};" onerror="this.remove()">${statusBadge(badge)}</div>`;
+  if (hero) return `<div class="li-cover${flat ? ' whole' : ''}"${bgStyle({ bg: flat })}><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};" onerror="this.remove()">${statusBadge(badge, flat && parseInt(flat.slice(3, 5), 16) > 150)}</div>`;
   return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.state)}</span>${statusBadge(badge)}</div>`;
 }
 

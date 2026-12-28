@@ -184,7 +184,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
   const link = (id, label, ic, { lock, count, href } = {}) => h('a', { class: 'dx-nav', href: href || `#${id}`, 'aria-current': id === active ? 'page' : false, title: lock ? 'A Featured feature: open to see what it shows' : false, onclick: closeNav },
     ico(ic), h('span', null, label), lock ? h('span', { class: 'dx-lk', role: 'img', 'aria-label': 'Featured feature' }, lockIcon(13)) : null, count > 0 ? h('span', { class: 'dx-ct', 'aria-label': `${count} new` }, String(count)) : null);
   const initial = (user.name || user.email || '?').trim()[0].toUpperCase();
-  const brand = () => h('a', { class: 'dx-brand', href: '/' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB.ai');
+  const brand = () => h('a', { class: 'dx-brand', href: '/' }, h('img', { src: '/images/logo-icon-dark.svg', alt: '' }), 'LawDB.ai');
 
   const side = h('aside', { class: 'dx-side', id: 'dxSide', 'aria-label': 'Account' },
     brand(),
@@ -847,7 +847,7 @@ function renderWizard() {
     go = h('button', { class: 'primary wiz-go', type: 'button' }, step === steps - 1 ? 'Finish' : 'Continue');
     go.addEventListener('click', () => { if (!valid[step]()) return; if (step === steps - 1) finish(false); else { step++; draw(); const f = app.querySelector('input'); if (f) f.focus(); } });
     mount(h('div', { class: 'wiz' },
-      h('div', { class: 'wiz-top' }, h('a', { class: 'brand', href: '/' }, h('img', { src: '/images/logo-icon.png', alt: '' }), 'LawDB'), h('a', { href: '#', class: 'wiz-skip', onclick: (e) => { e.preventDefault(); finish(true); } }, 'Skip for now')),
+      h('div', { class: 'wiz-top' }, h('a', { class: 'brand', href: '/' }, h('img', { src: '/images/logo.svg', alt: 'LawDB.ai', style: 'width:auto;height:30px' })), h('a', { href: '#', class: 'wiz-skip', onclick: (e) => { e.preventDefault(); finish(true); } }, 'Skip for now')),
       h('div', { class: 'card wiz-card' }, step > 0 && h('button', { type: 'button', class: 'wiz-back', 'aria-label': 'Back', onclick: () => { step--; draw(); } }, '←'), ...body(), go, msgBox),
       h('div', { class: 'wiz-bar', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': steps, 'aria-valuenow': step + 1 }, Array.from({ length: steps }, (_, i) => h('i', { class: i <= step ? 'on' : '' })))));
     refresh();
