@@ -1,5 +1,6 @@
 // New listed firms: the most recently added firms on LawDB that have a logo and a cover, newest first. Each card shows the cover,
 // the firm's logo on it, the name, the place and its practice areas, and opens the firm's profile. Text is always escaped.
+import { coverStyle } from '../lib/logo-look.js';
 import * as C from './firm-chunks.generated.js';
 import { esc, STATES } from './firm-page.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
@@ -38,7 +39,7 @@ const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 const card = (f) => {
   const tags = f.tags.slice(0, 2).map((t) => `<i>${esc(t)}</i>`).join('');
   return `<a class="nf-card" href="/${esc(f.slug)}">` +
-    `<span class="nf-cover"><img src="${esc(picUrl(f.cover))}" alt="" loading="lazy" decoding="async" style="object-position:${POS.test(f.coverPos || '') ? f.coverPos : 'center'}"></span>` +
+    `<span class="nf-cover"><img src="${esc(picUrl(f.cover))}" alt="" loading="lazy" decoding="async" style="${coverStyle(f.cover)}object-position:${POS.test(f.coverPos || '') ? f.coverPos : 'center'}"></span>` +
     (f.featured ? '<span class="nf-feat">Featured</span>' : '') +
     '<span class="nf-body">' +
     `<span class="nf-logo"><img src="${esc(picUrl(f.logo))}" alt="${esc(f.name)} logo" loading="lazy" decoding="async"${/^https:/.test(f.logo) ? ' referrerpolicy="no-referrer" onerror="this.remove()"' : ''}></span>` +

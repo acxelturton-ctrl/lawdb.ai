@@ -11,7 +11,7 @@ import { profilesBox, hasLinkedIn } from './profiles.js';
 import { citySlug } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
 
-import { logoLook, bgStyle } from '../lib/logo-look.js';
+import { logoLook, coverLook, bgStyle } from '../lib/logo-look.js';
 import { STATES, STATE_SLUG, STATE_TZ as TZ } from '../lib/us.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 export { STATES };
@@ -246,7 +246,8 @@ function statusBadge(b) {
 const BADGE_JS = "<script>(function(){var d=document.querySelector('details.li-badge');if(!d)return;document.addEventListener('click',function(e){if(d.open&&!d.contains(e.target))d.open=false});document.addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false})})();</script>";
 function coverDiv(f, badge = null) {
   const hero = safeUrl(f.heroImage);
-  if (hero) return `<div class="li-cover"><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};" onerror="this.remove()">${statusBadge(badge)}</div>`;
+  const flat = coverLook(hero);
+  if (hero) return `<div class="li-cover${flat ? ' whole' : ''}"${bgStyle({ bg: flat })}><img src="${esc(localImg(hero))}" alt="${esc(f.name)}" style="object-position:${coverPos(f.heroPos)};" onerror="this.remove()">${statusBadge(badge)}</div>`;
   return `<div class="li-cover gen"><span class="li-cover-city">${esc(f.city)}, ${esc(f.state)}</span>${statusBadge(badge)}</div>`;
 }
 
@@ -254,7 +255,8 @@ function carouselCard(n) {
   const feat = n.featured ? '<span class="lc-feat">Featured</span>' : '';
   const hero = safeUrl(n.heroImage), src = safeUrl(n.src) || safeUrl(n.logoUrl), l = logoLook(n);
   let cover, logo = '';
-  if (hero) cover = `<div class="lc-cover"><img src="${esc(localImg(hero))}" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  const flat = coverLook(hero);
+  if (hero) cover = `<div class="lc-cover${flat ? ' whole' : ''}"${bgStyle({ bg: flat })}><img src="${esc(localImg(hero))}" alt="" loading="lazy" onerror="this.remove()"></div>`;
   else if (src) cover = `<div class="lc-cover brand"${l.bg ? ` style="background:${l.bg};border-bottom-color:${l.bg}"` : ''}><img src="${esc(localImg(src))}" alt="${esc(n.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
   else {
     cover = `<div class="lc-cover gen"><span>${esc(n.city)}</span></div>`;
@@ -472,7 +474,8 @@ function hoursMinutes(hours) {
 // The picture in the card: the cover photo, else the logo, else the initials.
 function mapCardImg(f) {
   const hero = safeUrl(f.heroImage), src = safeUrl(f.src) || safeUrl(f.logoUrl);
-  if (hero) return `<span class="pmc-img"><img src="${esc(localImg(hero))}" alt="" width="56" height="56" onerror="this.remove()"></span>`;
+  const flat = coverLook(hero);
+  if (hero) return `<span class="pmc-img${flat ? ' whole' : ''}"${bgStyle({ bg: flat })}><img src="${esc(localImg(hero))}" alt="" width="56" height="56" onerror="this.remove()"></span>`;
   const ini = esc((f.initials || f.name || '?').slice(0, 2).toUpperCase());
   // the logo sits over the initials, so if it does not load the tile is not blank
   const l = logoLook(f);
@@ -679,7 +682,7 @@ export function renderFirmPage({ firm: f, hours, images = [], nearby = [], locat
     `<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ogImage}">`,
     `<script type="application/ld+json">\n${jsonForHtml(ld)}\n</script>`,
     `<script type="application/ld+json">\n${jsonForHtml(crumbLd)}\n</script>`,
-    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tabs.length > 1 ? TABNAV_CSS : '') + (isTab ? '' : PHOTO_CSS + GLANCE_CSS + (offices ? OFFICES_CSS : '') + (testimonials ? COMMENTS_CSS : '') + (reviews ? REVIEWS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '')) + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css?v=2">\n</head>',
+    C.STYLE + (tab === 'jobs' ? JOBS_CSS : '') + (tabs.length > 1 ? TABNAV_CSS : '') + (isTab ? '' : PHOTO_CSS + GLANCE_CSS + (offices ? OFFICES_CSS : '') + (testimonials ? COMMENTS_CSS : '') + (reviews ? REVIEWS_CSS : '') + (verified ? VERIFIED_CSS : '') + (f.block && f.block.image ? BLOCK_CSS : '') + (practiceHtml(f, cards) ? PRACTICE_CSS : '')) + '\n<link rel="stylesheet" href="../desktop.css">\n<link rel="stylesheet" href="../site.css?v=3">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
     '  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ' + breadcrumb(f, prov, isTab ? tm.crumb : '') + card + tabNavHtml(f, tabs, tab, { lawyers: lawyerNames.length, articles: allPosts.length, jobs: jobs.length }) + (isTab ? tabBody + '\n    <span id="contact" class="pf-anchor"></span>' + fill(C.LEAD_SLIM, toks) + RATINGS_SLOT : overviewBody),
     carousel(f, nearby),

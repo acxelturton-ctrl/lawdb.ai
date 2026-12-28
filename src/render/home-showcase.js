@@ -2,7 +2,7 @@
 // (src/routes/home-showcase.js) when it puts today's firms and stories into the page.
 import { STATES } from '../lib/us.js';
 import { safeUrl } from './firm-page.js';
-import { logoLook, bgStyle } from '../lib/logo-look.js';
+import { logoLook, coverStyle, bgStyle } from '../lib/logo-look.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const img = (u) => { const s = safeUrl(u); return s && !/^https?:/.test(s) && !s.startsWith('/') ? '/' + s : s; };
@@ -20,7 +20,7 @@ function logo(f, big) {
   const l = logoLook(f), style = bgStyle(l);
   return `<span class="hv-logo${big ? ' hv-logo-lg' : ''}${l.full ? ' hv-logo-fill' : ''}"${style}><b aria-hidden="true">${esc(initials(f.name))}</b><img src="${esc(img(f.src))}" alt="${esc(f.name)} logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nologo');this.remove()"></span>`;
 }
-const cover = (f, eager) => `<img src="${esc(img(f.heroImage))}" alt="" loading="${eager ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" onerror="this.remove()">`;
+const cover = (f, eager) => `<img src="${esc(img(f.heroImage))}" alt="" style="${coverStyle(f.heroImage)}" loading="${eager ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" onerror="this.remove()">`;
 
 // Chips that are true to the firm's data: Verified, plus the perks crawled from its own site.
 export function badges(f) {
