@@ -6,7 +6,7 @@
 .fa-top button[aria-pressed], .fa .row button { padding: 7px 12px; font-size: 13.5px; }
 .fa-csv { text-decoration: none; }
 
-.fa-banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #f4ecd8; color: #2a2a2a; border: 1px solid #c9a050; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
+.fa-banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #f5f5f5; color: #2a2a2a; border: 1px solid #c9a050; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
 .fa-banner.admin { background: var(--card); color: var(--ink); border-color: var(--line); }
 .fa-banner.ended { background: var(--bg); color: var(--ink); border-color: var(--line); margin: 0 0 12px; }
 .fa-banner a { text-decoration: none; }

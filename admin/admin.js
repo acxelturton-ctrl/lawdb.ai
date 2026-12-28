@@ -574,6 +574,10 @@ const matchNote = (m) => ({
   nosite: note('muted', 'The firm has no website on file, so the email cannot be checked.'),
 })[m.emailMatch];
 
+// Did they book a setup call (it is offered right after a firm signs up)? If not, the number to call them on.
+const setupCall = (m) => (m.callAt ? h('p', null, h('b', null, 'Setup call: '), new Date(m.callAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }))
+  : h('p', null, h('b', null, 'No setup call booked. '), m.firm.phone ? ['Call them: ', h('a', { href: 'tel:' + m.firm.phone.replace(/[^\d+]/g, '') }, m.firm.phone.replace(/^\+?1?[^\d]*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4})$/, '($1) $2-$3'))] : 'No phone number on file.'));
+
 async function viewApprovals() {
   const [{ members: pending }, { members: decided }] = await Promise.all([
     api('GET', '/api/admin/members'), api('GET', '/api/admin/members?decided=1'),
@@ -608,6 +612,7 @@ async function viewApprovals() {
       h('p', { class: 'muted' }, `${m.city}, ${m.state}${m.firm.address ? ' · ' + m.firm.address : ''}`),
       h('p', null, h('b', null, m.contactName), m.jobTitle ? ` (${m.jobTitle})` : '', ' · ', m.email, h('br'), h('span', { class: 'muted' }, 'Asked ' + when(m.requestedAt))),
       matchNote(m),
+      setupCall(m),
       m.message && h('p', { class: 'quote' }, m.message),
       m.otherOwners && h('p', { class: 'msg-err' }, 'This firm already has an approved owner: ' + m.otherOwners),
       m.isNewListing && h('p', { class: 'muted' }, 'Not public yet. It goes live when you approve.'),
@@ -625,7 +630,7 @@ async function viewApprovals() {
     btn.addEventListener('click', () => decide(m, m.status === 'approved' ? 'rejected' : 'approved', {}, out, [btn]));
     return h('div', { class: 'audit' },
       h('div', null, h('b', null, m.firmName), ` · ${m.email} · `, h('span', { class: m.status === 'approved' ? 'msg-ok' : 'muted' }, m.status === 'approved' ? 'Owner' : 'Rejected')),
-      h('div', { class: 'muted' }, m.decidedAt ? when(m.decidedAt) : ''), h('div', { class: 'row' }, btn), out);
+      h('div', { class: 'muted' }, m.decidedAt ? when(m.decidedAt) : ''), m.status === 'approved' && setupCall(m), h('div', { class: 'row' }, btn), out);
   }
 
   return h('div', null, h('h1', null, 'Approvals'),

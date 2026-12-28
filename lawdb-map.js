@@ -699,7 +699,7 @@
   }
   // A name label sits ABOVE its pin, centred (the way Google Maps does it). The label layers are added BELOW the pin layers: the map places the top layer first, so the pins are placed first and a
   // name that would land on a pin or on another name is simply left off (better-rated and Featured firms win). A Basic firm's name drops to the side of its circle when there is no room above it.
-  // A Featured firm's name is ALWAYS shown (it ignores collisions), and so is the selected firm's (o.sel), whatever the zoom.
+  // A Featured firm's name is ALWAYS shown (it ignores collisions, but other names make room for it) and is drawn over the circles and pins, and so is the selected firm's (o.sel), whatever the zoom.
   // o.two: name and rating on two lines (o.sub: which property the second line reads, 'sub' by default); o.min / o.max: the zoom range the layer is shown in; o.up: how far above the point the name's bottom edge sits, in ems (a number, or a zoom expression).
   var LABELS = {}; // layer id -> its own filter, so the selected firm can be taken out of the plain labels (its own label is drawn by firm-sel-label)
   function labelLayer(id, source, feat, filter, o){
@@ -707,14 +707,14 @@
     var always = feat || o.sel, up = o.up != null ? o.up : -0.9;
     var F2 = pickFonts(), lay = {
       'text-field': textField(feat, o.two !== false, o.sub), 'text-size': 12, 'text-anchor': 'bottom', 'text-offset': ['literal', [0, 0]], 'text-justify': 'center',
-      'text-max-width': 9, 'text-optional': !always, 'text-allow-overlap': !!always, 'text-ignore-placement': !!always, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
+      'text-max-width': 9, 'text-optional': !always, 'text-allow-overlap': !!always, 'text-ignore-placement': !!o.sel, 'text-padding': 3, 'symbol-sort-key': ['get', 'prio']
     };
     lay['text-offset'] = typeof up === 'number' ? [0, up] : up;
     // a Basic firm: above its circle, or to the right / left of it when there is no room above (the edge of the screen, another pin)
     var flip = { 'text-variable-anchor-offset': ['bottom', [0, up], 'right', [1, 0], 'left', [-1, 0]], 'text-justify': 'auto' };
     var font = F2.reg || F2.any; if(font) lay['text-font'] = font;
     var def = { id: id, type: 'symbol', source: source, layout: lay,
-      paint: { 'text-color': '#2a2a2a', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8,
+      paint: { 'text-color': '#2a2a2a', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': always ? 2.6 : 1.8,
         'text-opacity': (always || o.two) ? 1 : ['interpolate', ['linear'], ['zoom'], 11, 0, 12, 1] } };
     if(filter) def.filter = filter;
     if(o.min != null) def.minzoom = o.min;
@@ -767,8 +767,6 @@
     // names first (they are under the pins; see labelLayer), then the pins. Zoomed out a Basic firm shows only its name (one line, so more of them fit), from street level its name and rating.
     labelLayer('firm-label', 'firms', false, notCluster, { two: false, min: 11, max: 15 });
     labelLayer('firm-label-2', 'firms', false, notCluster, { two: true, min: 15 });
-    // a Featured firm's name sits above its teardrop (about 30px tall zoomed out, 40px close up) and is never dropped
-    labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9, up: ['interpolate', ['linear'], ['zoom'], 8, ['literal', [0, -2.75]], 13, ['literal', [0, -3.6]]] });
 
     map.addLayer({ id: 'firm-pin', type: 'symbol', source: 'firms', filter: notCluster,
       layout: { 'icon-image': 'gm-pin', 'icon-size': size, 'icon-anchor': 'center', 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'prio'] } });
@@ -787,6 +785,8 @@
     // Featured firms: the gold LawDB pin, a little larger than the others. There is no glow around it any more (it made the map busy); the pin and its name stand out on their own.
     map.addLayer({ id: 'firm-feat-pin', type: 'symbol', source: 'firms-feat',
       layout: { 'icon-image': 'gm-pin-gold', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.58, 13, 0.76], 'icon-anchor': 'bottom', 'icon-allow-overlap': true } });
+    // a Featured firm's name sits above its teardrop (about 30px tall zoomed out, 40px close up) is never dropped, and is drawn over every circle and pin: words are on top of the bubbles
+    labelLayer('firm-feat-label', 'firms-feat', true, null, { two: true, min: 9, up: ['interpolate', ['linear'], ['zoom'], 8, ['literal', [0, -2.75]], 13, ['literal', [0, -3.6]]] });
 
     // the selected firm: a Featured firm keeps the gold teardrop (bigger); any other firm's circle just grows
     map.addLayer({ id: 'firm-pin-sel', type: 'symbol', source: 'firm-sel', filter: ['!=', ['get', 'featured'], 1],

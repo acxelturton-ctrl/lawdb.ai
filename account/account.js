@@ -8,6 +8,7 @@ import { viewMarketplace } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
+import { viewSetupCall, callAhead, callTime } from '/account/setup-call.js';
 import { liveEditor } from '/account/live-editor.js';
 
 const app = document.getElementById('app');
@@ -277,7 +278,7 @@ function viewFirms() {
   flash = null;
   return h('div', null, h('h1', null, 'My firms'), msgNow, memberships.map((m) => {
     const state = m.status === 'approved' ? null
-      : m.status === 'pending' ? note('msg-ok', 'Waiting for approval. We will email you as soon as it is done.')
+      : m.status === 'pending' ? [note('msg-ok', 'Waiting for approval. We will email you as soon as it is done.'), h('p', null, callAhead(user) ? `Your setup call: ${callTime(user.callAt)}` : h('a', { href: `#setup/${m.slug}` }, 'Book your free setup call'))]
       : note('msg-err', 'This request was declined. If that is a mistake, write to info@lawdb.ai.');
     return h('div', { class: 'card' },
       h('div', { class: 'row spread' }, h('b', null, m.name), h('span', { class: 'badge' + (m.status === 'approved' ? (m.featured ? ' featured' : '') : ' new') }, m.status === 'approved' ? (m.trialEnds ? 'Featured, free month' : m.featured ? 'Featured' : 'Basic') : m.status === 'pending' ? 'Pending' : 'Declined')),
@@ -339,7 +340,7 @@ function viewFind(slug) {
         const r = await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get() });
         await loadMe();
         flash = r.status === 'approved' ? `You now manage ${firm.name}. Welcome to LawDB!` : null;
-        location.hash = '#firms';
+        location.hash = '#setup/' + firm.slug;
       } catch (err) { out.replaceChildren(note('msg-err', err.message)); go.disabled = false; }
     } },
       h('h2', null, firm.name), h('p', { class: 'muted' }, `${firm.city}, ${firm.state}. Signed in with your firm email (the same domain as the firm's website)? You are approved at once. With any other email we check the request and email you when it is approved.`),
@@ -372,9 +373,9 @@ function viewFind(slug) {
           website: f.website.value, tags: splitTags(f.tags.value), caseTypes: cats.get(), about: f.about.value,
         };
         if (hrs.anyOpen()) payload.hours = hrs.get();
-        await api('POST', '/api/account/firms', payload);
+        const made = await api('POST', '/api/account/firms', payload);
         await loadMe();
-        location.hash = '#firms';
+        location.hash = '#setup/' + made.slug;
       } catch (err) {
         out.replaceChildren(note('msg-err', err.message));
         if (err.message.includes('already listed')) out.append(h('p', { class: 'muted' }, 'Search for it above and ask to manage it.'));
@@ -871,7 +872,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg, sub] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : name === 'firms' || name === 'edit' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -886,6 +887,13 @@ async function render() {
     else if (name === 'jobs') view = await viewJobsTab(arg);
     else if (name === 'marketplace') view = await viewMarketplace({ mine: approved(), slug: arg });
     else if (name === 'pro') view = await viewPro({ mine: approved(), slug: arg, tab: sub, onPlanChange: () => loadMe().catch(() => {}) });
+    else if (name === 'setup') { // the last step after asking to manage or add a firm, and where the approval email's button leads
+      await loadMe();
+      const firm = memberships.find((m) => m.slug === arg && m.status !== 'rejected') || memberships.find((m) => m.status !== 'rejected');
+      if (!firm) { location.replace('#find'); return; }
+      flash = null; // the screen says it itself
+      view = viewSetupCall({ user, firm });
+    }
     else if (tab === 'firms') { await loadMe(); view = viewFirms(); }
     else { // the dashboard's home screen
       await loadMe();

@@ -8,6 +8,8 @@ import { storyPath } from '../lib/stories.js';
 import { safePostUrl } from '../render/blog-cards.js';
 import { STATES } from '../lib/us.js';
 import { PRACTICE_NOUN } from '../lib/hubs.js';
+import { homeJobs } from '../lib/home-jobs.js';
+import { homeJobsCard, intoFeed, HOME_JOBS_CSS, HOME_JOBS_JS } from '../render/home-jobs.js';
 
 export const FIRST = 15; // cards in the page itself
 export const STEP = 15;  // cards per request, the same 15 every time
@@ -73,11 +75,14 @@ export async function withHomeNews(html, env) {
   let first;
   try { first = await homeNewsSlice(env, { offset: 0, limit: FIRST }); } catch (err) { console.error('home news failed, page served without it', err); return html; }
   if (!first.html) return html;
+  // the jobs card sits after the second story; if the jobs cannot be read the feed is there without it
+  let jobs = '';
+  try { jobs = homeJobsCard(await homeJobs(env)); } catch (err) { console.error('home jobs failed, feed served without them', err); }
   return new HTMLRewriter()
-    .on('head', { element(el) { el.append(BLOG_CSS + DIALOG_CSS, { html: true }); } })
+    .on('head', { element(el) { el.append(BLOG_CSS + DIALOG_CSS + (jobs ? HOME_JOBS_CSS : ''), { html: true }); } })
     .on('section#homeNews', { element(el) { el.removeAttribute('hidden'); } })
-    .on('div#homeNewsGrid', { element(el) { el.setAttribute('data-next', first.next === null ? '' : String(first.next)); el.setInnerContent(first.html, { html: true }); } })
-    .on('div#homeNewsDlg', { element(el) { el.setInnerContent(dialogHtml + '<script>' + STORY_JS + '</script><script src="/follow.js" defer></script>', { html: true }); } })
+    .on('div#homeNewsGrid', { element(el) { el.setAttribute('data-next', first.next === null ? '' : String(first.next)); el.setInnerContent(intoFeed(first.html, jobs), { html: true }); } })
+    .on('div#homeNewsDlg', { element(el) { el.setInnerContent(dialogHtml + '<script>' + STORY_JS + (jobs ? HOME_JOBS_JS : '') + '</script><script src="/follow.js" defer></script>', { html: true }); } })
     .transform(new Response(html)).text();
 }
 

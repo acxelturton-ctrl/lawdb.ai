@@ -29,7 +29,7 @@ ok(/class="li-name"|class="li-name /.test(page) && /pa-wrap/.test(page) && /pf-m
 
 // ---- the screens
 ok(/\.\.\.\s*if \(location\.hash\.split\('\/'\)\[2\] !== 'classic'\)|location\.hash\.split\('\/'\)\[2\] !== 'classic'\) return liveEditor/.test(acc) && /Edit on the page/.test(acc), 'editing opens the page editor, and the old form is still at #edit/<firm>/classic');
-ok(/link\('dashboard', 'Dashboard', 'home'\)/.test(acc) && /class: 'dx-side'/.test(acc) && /name === 'firms' \|\| name === 'edit' \? 'firms' : 'dashboard'/.test(acc), 'the sidebar has a Dashboard, and it is where the account opens');
+ok(/link\('dashboard', 'Dashboard', 'home'\)/.test(acc) && /class: 'dx-side'/.test(acc) && /name === 'firms' \|\| name === 'edit' \|\| name === 'setup' \? 'firms' : 'dashboard'/.test(acc), 'the sidebar has a Dashboard, and it is where the account opens');
 ok(/Get started/.test(dash) && /Find or add your firm/.test(dash) && /Start your free month/.test(dash), 'someone who has just signed up sees a short Get started list');
 const strip = (s) => s.replace(/\/\/.*$/gm, '');
 ok(![dash, editor].some((s) => /innerHTML|insertAdjacentHTML|outerHTML/.test(strip(s))) && !/innerHTML/.test(strip(frame)), 'the screens never insert HTML');

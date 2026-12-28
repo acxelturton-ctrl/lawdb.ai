@@ -7,6 +7,7 @@ export function cleanPath(pathname) {
   if (p.endsWith('.html')) p = p.slice(0, -5);
   if (p.endsWith('/index')) p = p.slice(0, -5) || '/';
   if (p === '/index') p = '/';
+  if (/^\/add\/?$/.test(p)) p = '/list-your-firm'; // lawdb.ai/add: the short address to say on the phone or print on a card
   return p === pathname ? null : p;
 }
 

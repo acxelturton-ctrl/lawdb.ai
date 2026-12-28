@@ -16,6 +16,7 @@ import { renameFirmSlug } from '../lib/firm-slug.js';
 import { mergeFirms } from '../lib/firm-merge.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
 import { mailInBackground, decisionEmail, verifiedEmail } from '../lib/email.js';
+import { callsByEmail } from '../lib/setup-call.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
 import { placeFor } from '../lib/geocode.js';
 import { signinCheck } from '../lib/oauth.js';
@@ -284,10 +285,11 @@ export async function listMembers({ request, env, url }) {
      WHERE ${decided ? "m.status != 'pending'" : "m.status = 'pending'"}
      ORDER BY ${decided ? 'COALESCE(m.decided_at, m.created_at) DESC LIMIT 50' : 'm.id ASC LIMIT 100'}`
   ).all();
+  const calls = await callsByEmail(env);
   return reply({
     members: results.map(({ data, createdBy, lat, lng, featured, ...r }) => {
       const firm = JSON.parse(data);
-      return { ...r, emailMatch: emailMatch(r.email, firm.website), featured: !!featured, isNewListing: r.firmStatus === 'pending' && createdBy != null, hasCoordinates: lat != null && lng != null, firm: { address: firm.address, phone: firm.phone, website: firm.website, tags: firm.tags } };
+      return { ...r, callAt: calls.get(r.email) || '', emailMatch: emailMatch(r.email, firm.website), featured: !!featured, isNewListing: r.firmStatus === 'pending' && createdBy != null, hasCoordinates: lat != null && lng != null, firm: { address: firm.address, phone: firm.phone, website: firm.website, tags: firm.tags } };
     }),
   });
 }
@@ -327,7 +329,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   writes.push(env.DB.prepare("UPDATE firm_members SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?").bind(body.status, admin.id, m.id));
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
-  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved' }) });
+  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !(await callsByEmail(env)).get(m.email) }) });
   return reply({ ok: true });
 }
 

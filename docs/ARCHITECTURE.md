@@ -139,3 +139,12 @@ Tests: `scripts/test-passwords.mjs`. Migration: `migrations/0006_passwords.sql`.
 ## Photos on the jobs pages
 
 `src/lib/job-covers.js`: every "Hiring now" slide and every job page has a photo behind or above the words. A picture chosen for the job comes first, then the firm's own cover (when the firm uploaded it, or it is on the list of covers a person has looked at), then one of LawDB's own photos by the kind of law. Covers read from firms' websites are not used unlooked-at, because about a third of them are logos, billboards or cards full of words. To allow a firm's cover, look at it and add its slug to `PHOTOS`. The cards in the list keep the logo only.
+
+## Setup call, contact form, home jobs card and the menu (from lawdb.ca, 28 December 2026)
+
+- **Setup call** (`account/setup-call.js`, `#setup`, `src/lib/setup-call.js`, migration 0009): asking to manage a firm and adding one both end on "Book your free setup call", with the real open times from `/api/book-call/times`. It is never required and can be skipped. While the calendar is not ready the screen links to `/book-a-call`. Only the start of the call is kept (`users.call_at`); My firms, the dashboard, Approvals and the approval email read it, and all of them work without it.
+- **Contact form:** every link that ends in `#contact` opens the form (`CONTACT_JS` in `src/render/firm-page.js`).
+- **Profile map:** the firm is always in the middle (`layout` in `firm-map.js`); neighbours are shown only if they fit around it.
+- **Jobs on the home page** (`src/lib/home-jobs.js`, `src/render/home-jobs.js`): a sideways row after the second story, one job per firm, Featured first.
+- **Menu:** the order is checked on every page by `scripts/test-menu.mjs`. About Us and Contact Us stay last. LawDB AI is the round button only.
+- `/add` goes to List Your Firm.
