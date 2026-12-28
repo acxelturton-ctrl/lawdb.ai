@@ -442,7 +442,7 @@
 <header class="site-header">
   <a class="mark" href="/"><img src="images/logo-icon.png" alt="LawDB"><span class="wordmark"><span class="name"><span class="law">Law</span><span class="db">DB</span><span class="ai" style="font-size:.62em;font-weight:500;margin-left:1px;color:#c9a050">.ai</span></span><span class="tagline">The Legal Directory</span></span></a>
   <div class="header-right">
-    <nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/marketplace">Marketplace</a><button type="button" class="nav-ai" data-open-ai><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z"/></svg><span>LawDB AI</span></button><a href="/jobs">Apply for Jobs</a><a href="/add-your-firm">List Your Firm</a><a href="/news">LawDB News</a></nav>
+    <nav class="desktop-nav" aria-label="Primary"><a href="/find-lawyers">Find Your Lawyer</a><a href="/add-your-firm">List Your Firm</a><a href="/for-firms">Get Featured</a><a href="/marketplace">Marketplace</a><a href="/news">LawDB News</a><a class="nav-cta" href="/book-a-call">Book a Call</a></nav>
     <div class="hdr-auth"><a class="hdr-signin" href="/account/">Sign in</a></div>
     <button class="hamburger-btn" id="menuToggle" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div>
@@ -451,12 +451,13 @@
 <nav class="menu-drawer" id="menuDrawer">
   <button class="menu-close" id="menuClose" aria-label="Close menu">&times;</button>
   <a href="/find-lawyers">Find Your Lawyer</a>
-  <a href="/marketplace">Marketplace</a>
-  <a href="/jobs">Apply for Jobs</a>
-  <a href="/new-firms">New listed firms</a>
   <a href="/add-your-firm">List Your Firm</a>
   <a href="/for-firms">Get Featured</a>
+  <a href="/marketplace">Marketplace</a>
   <a href="/news">LawDB News</a>
+  <a href="/jobs">Apply for Jobs</a>
+  <a href="/new-firms">New listed firms</a>
+  <a href="/book-a-call">Book a Call</a>
   <a href="/about">About Us</a>
   <a href="/contact">Contact Us</a>
   <a class="menu-cta" href="/account/">Sign in</a>
@@ -671,12 +672,14 @@ section.hn{max-width:1440px;margin:0 auto;padding:44px 20px 12px}
 (function(){
   var sec=document.getElementById('homeNews'); if(!sec) return;
   var grid=document.getElementById('homeNewsGrid'), chips=sec.querySelectorAll('.hn-chips button'), more=document.getElementById('homeNewsMore'), endMsg=document.getElementById('homeNewsEndMsg'), seeAll=sec.querySelector('.hn-seeall'), sentinel=document.getElementById('homeNewsEnd');
+  var jobs=document.getElementById('homeJobs'); // the jobs card stays after the second story when a topic is picked
   var type='', next=parseInt(grid.getAttribute('data-next')||'',10), busy=false, auto=0, AUTO_MAX=3;
   if(isNaN(next)) next=null;
   function paint(){ if(more) more.hidden=next===null; if(endMsg) endMsg.hidden=next!==null||!grid.querySelector('.lw-bc'); if(seeAll) seeAll.hidden=next===null&&!!grid.querySelector('.lw-bc'); }
   function add(html,replace){
     if(replace) grid.innerHTML='';
     var t=document.createElement('div'); t.innerHTML=html; while(t.firstChild) grid.appendChild(t.firstChild);
+    if(replace&&jobs){ var c=grid.querySelectorAll('.lw-bc'), last=c[Math.min(1,c.length-1)]; grid.insertBefore(jobs,last?last.nextSibling:null); jobs.querySelector('.hj-track').dispatchEvent(new Event('scroll')); }
     if(window.lawdbSocial&&window.lawdbSocial.init) window.lawdbSocial.init(grid);
   }
   function load(replace){
@@ -803,7 +806,7 @@ section.hn{max-width:1440px;margin:0 auto;padding:44px 20px 12px}
         <li><a href="/news">LawDB News</a></li>
         <li><a href="/blog">Blog</a></li>
         <li><a href="/how-it-works">How LawDB Works</a></li>
-        <li><a href="/book-a-call">Request a Consultation</a></li>
+        <li><a href="/book-a-call">Book a Call</a></li>
       </ul>
     </div>
     <div>

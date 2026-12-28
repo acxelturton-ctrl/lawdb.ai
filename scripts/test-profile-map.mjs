@@ -31,6 +31,22 @@ ok(at(wed2pm, {}) === null && at(wed2pm, null) === null && at(wed2pm, { 3: [] })
 ok(M.withFirm('/florida/miami', 'acme-law-llp') === '/florida/miami?firm=acme-law-llp' && M.withFirm('/x/', 'a b&c') === '/x/?firm=a%20b%26c', 'the firm to select is added to the city page address, encoded');
 ok(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(src) && /interactive: false/.test(src) && /pointerdown/.test(src) && /maplibregl-ctrl/.test(src), 'firm-map.js puts nothing in as HTML, keeps the map still, adds ?firm= only just before a tap, and ignores taps on the map credit');
 
+// ---- where the map looks: this firm is always in the middle
+{
+  const size = { w: 356, h: 330, top: 52, bottom: 221, btn: 180 }, me = { lat: 43.65, lng: -79.38, n: 'Foo Law' };
+  const at = (dLat, dLng, o = {}) => ({ lat: me.lat + dLat, lng: me.lng + dLng, n: 'x', ...o });
+  const alone = M.layout(me, [], size), east = M.layout(me, [at(0, 0.008), at(0.001, 0.009), at(-0.001, 0.0085)], size);
+  ok(alone.y === 137 && east.y === alone.y && alone.zoom === 14, 'the firm sits halfway between the button and the card, whether or not it has neighbours');
+  ok(M.layout({ ...me, f: 1 }, [], size).y === 137 + 23, "a Featured firm's teardrop has its point lower, so the pin itself is in the middle");
+  ok(east.show.length >= 1 && east.zoom <= 15 && east.zoom >= 13, 'neighbours all on one side are shown by zooming, not by moving the firm');
+  ok(M.layout(me, [at(0, 0.00001)], size).show.length === 0, 'a neighbour in the same building is left out rather than drawn on top of the firm');
+  ok(M.layout(me, [at(0, 0.0195)], size).zoom < 13 && M.layout(me, [at(0, 0.0195)], size).show.length === 1, 'the map goes further out than 13 only when it would show no neighbour otherwise');
+  ok(M.layout(me, [at(0, 0.06)], size).show.length === 0 && M.layout(me, [at(0, 0.06)], size).zoom === 14, 'a neighbour too far away to fit never pulls the map: the firm is shown alone');
+  const many = M.layout(me, [at(0.002, 0.004), at(-0.0015, 0.005), at(0.001, -0.005), at(-0.001, -0.007), at(0, 0.009)], size);
+  ok(many.show.length <= 3, 'three neighbours at the most');
+  ok(!/fitBounds/.test(src), 'the profile map no longer fits a group of firms');
+}
+
 // ---- the page
 const base = { name: 'Acme Law LLP', slug: 'acme-law-llp', city: 'Miami', state: 'FL', address: '350 Bay St, Miami, ON', phone: '+14165551234', lat: 43.6486, lng: -79.3756, rating: 4.8, count: 2550, tags: ['Employment Law', 'Disability Claims'], caseTypes: ['employment'], about: 'We act for employees across Florida. '.repeat(10) };
 const mk = (o) => ({ name: o.slug, city: 'Miami', state: 'FL', rating: 4.5, count: 10, ...o });
@@ -42,9 +58,9 @@ const nearby = [
 const hours = { 1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']] };
 const html = renderFirmPage({ firm: base, hours, nearby });
 const data = JSON.parse((html.match(/<script type="application\/json" id="pfMapData">([^<]*)<\/script>/) || [])[1] || 'null');
-ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=3" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
-ok(data.pins.length === 4 && data.pins[0].s === 'acme-law-llp' && data.pins[0].sel === 1 && data.pins[0].r === 4.8 && data.pins[0].h === '/florida/miami', "the first pin is this firm, with its rating and its city page");
-ok(data.pins.slice(1).map((p) => p.s).join() === 'a-close,b-close,c-close', 'then the three nearest firms, nearest first (not the far one, the one with approximate coordinates, or the one with no position)');
+ok(html.includes('id="pfMap"') && html.includes('id="firmMap"') && html.includes('<script src="/firm-map.js?v=4" defer></script>') && data, 'a profile with a position has the map, its data block and /firm-map.js');
+ok(data.pins.length === 5 && data.pins[0].s === 'acme-law-llp' && data.pins[0].sel === 1 && data.pins[0].r === 4.8 && data.pins[0].h === '/florida/miami', "the first pin is this firm, with its rating and its city page");
+ok(data.pins.slice(1).map((p) => p.s).join() === 'a-close,b-close,c-close,d-close', 'then the nearest firms, nearest first (not the far one, the one with approximate coordinates, or the one with no position)');
 ok(data.pins[2].r === 0 && data.pins[1].r === 4.5 && data.pins[2].s === 'b-close', 'a firm with no rating has none on its pin');
 ok(data.tz === 'America/New_York' && eqJson(data.hours, { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]] }), 'the hours go in as minutes after midnight, with the firm\'s time zone');
 function eqJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }

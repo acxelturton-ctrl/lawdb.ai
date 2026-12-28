@@ -113,13 +113,14 @@ export function newClaimEmail(origin, { email, contactName, jobTitle, firmName, 
   };
 }
 
-export function decisionEmail(origin, { firmName, approved }) {
-  const link = `${origin}/account/`;
+// offerCall: they have not booked a setup call yet, so the approval offers it once more
+export function decisionEmail(origin, { firmName, approved, offerCall = false }) {
+  const link = `${origin}/account/`, call = `${origin}/account/#setup`;
   return approved
     ? {
         subject: `You can now manage ${firmName} on LawDB`,
-        text: `Your request was approved. You can now edit ${firmName} and see its inquiries here:\n\n${link}`,
-        html: `<p>Your request was approved. You can now edit <b>${esc(firmName)}</b> and see its inquiries.</p>${button(link, 'Open my dashboard')}`,
+        text: `Your request was approved. You can now edit ${firmName} and see its inquiries here:\n\n${link}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
+        html: `<p>Your request was approved. You can now edit <b>${esc(firmName)}</b> and see its inquiries.</p>${button(link, 'Open my dashboard')}${offerCall ? `<p style="margin-top:24px">Want a hand with your page? <a href="${call}">Book a free 30-minute setup call</a> and we will go through it with you.</p>` : ''}`,
       }
     : {
         subject: `About your request for ${firmName} on LawDB`,

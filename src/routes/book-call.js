@@ -1,10 +1,12 @@
 // The site's own calendar on /book-a-call (book-call.js in the browser, src/lib/calendly.js behind it).
 //   GET  /api/book-call/times?w=0|1   ->  { ready, minutes, asks, times: [UTC moments] }, or { ready: false, why } when the page should show Calendly's own calendar instead
 //        (why: no-key, key-refused, key-lacks-permission, event-not-found, busy, calendly-error; for whoever is setting it up, never the key)
-//   POST /api/book-call               Body: { start, name, email, about, zone, utm, botcheck }  ->  { ok, start, minutes }, or { error, code }
+//   POST /api/book-call               Body: { start, name, email, about, zone, page, utm, botcheck }  ->  { ok, start, minutes }, or { error, code }
+// When the email belongs to a LawDB account, the time of the call is kept on it (nothing else), so the account can show it and Approvals can say who has not booked.
 import { json, readJson, HttpError, isEmail, clampInt, NO_STORE } from '../lib/http.js';
 import { sha256Hex } from '../lib/crypto.js';
 import { bump } from '../lib/counter.js';
+import { keepCall } from '../lib/setup-call.js';
 import { openTimes, book, keyOf, CalendlyError, WINDOWS } from '../lib/calendly.js';
 
 const TTL = 120, TTL_OFF = 30;      // seconds the open times are kept; a failure is kept for less, so the calendar comes back quickly
@@ -47,7 +49,8 @@ export async function make({ request, env, exec }) {
   const u = b.utm && typeof b.utm === 'object' ? b.utm : {};
   try {
     const made = await book(env, { start, name, email, zone: zoneOf(b.zone), about: line(b.about, 500), utm: { source: line(u.source, 80) || 'lawdb.ai', medium: line(u.medium, 80) || 'book-a-call', campaign: line(u.campaign, 80) } });
-    exec(bump(env, 'ev', 'booked-call', '/book-a-call').catch((err) => console.error('counting a booked call failed', err)));
+    exec(bump(env, 'ev', 'booked-call', b.page === 'account' ? '/account' : '/book-a-call').catch((err) => console.error('counting a booked call failed', err)));
+    await keepCall(env, email.toLowerCase(), made.start); // the booking stands either way
     return json({ ok: true, ...made }, 201, NO_STORE);
   } catch (err) {
     if (!(err instanceof CalendlyError)) throw err;

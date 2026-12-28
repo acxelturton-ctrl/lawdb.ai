@@ -1,4 +1,4 @@
-/* The map on a firm's profile (the Location card): the firm's pin (a gold teardrop with the white database mark if the firm is Featured, a gold circle with a white dot if not) with its rating just under it and its name above it, a few of the nearest firms as smaller pins, and a card along
+/* The map on a firm's profile (the Location card): the firm's pin (a gold teardrop with the white database mark if the firm is Featured, a gold circle with a white dot if not) with its rating just under it and its name above it, always in the middle of the map, a few of the nearest firms as smaller pins, and a card along
    the bottom (picture, name, rating and kind of firm, "Open · Closes 5 PM"), like the maps in a chat answer. It is a still picture: it does not pan or zoom, so a thumb
    scrolling the page never moves it. One tap anywhere on it (the card, a pin, the corner button or the map) opens the firm's city page with that firm selected and zoomed
    to (lawdb.ai/florida/miami?firm=<slug>, which the city page already understands). A firm with no usable city sends the tap to the Find page (/find-lawyers?firm=<slug>), which opens the map on the firm.
@@ -68,6 +68,34 @@
     return svg;
   }
 
+  // Where the map looks (as on lawdb.ca): this firm is always in the middle, from side to side exactly and, up and down, halfway
+  // between the corner button and the card along the bottom. The zoom is the one that shows the most of its neighbours (three at the most, nearest first) with room around them:
+  // 15 to begin with, then further out to 13, then closer in to 16.5 (offices next door to each other), and only if it would show none, further out to 12; one that would be cut off, hidden by the button or the card, or on top of another pin is left out, so a far neighbour never pulls the firm out of the middle.
+  //   me, others: { lat, lng, f 1 for Featured, n name }   size: { w, h the map, top the bottom edge of the button, bottom the top edge of the card, btn how wide the button is }
+  //   -> { zoom, y where the firm's position is, in pixels from the top, show: the others to draw }
+  function layout(me, others, size) {
+    var R = Math.PI / 180, merc = function (lat) { return Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / (2 * Math.PI); };
+    var y0 = Math.round((size.top + size.bottom) / 2) + (me.f ? 23 : 0), x0 = size.w / 2, half = Math.min(208, String(me.n || '').length * 7 + 20) / 2;
+    // left, top, right, bottom of what is drawn: this firm's pin and rating, its name, the button
+    var mine = me.f ? [[-30, -46, 30, 28], [-half, -74, half, -46]] : [[-30, -17, 30, 46], [-half, -45, half, -17]];
+    var taken = mine.map(function (b) { return [x0 + b[0], y0 + b[1], x0 + b[2], y0 + b[3]]; }).concat([[size.w - 16 - size.btn, 0, size.w, size.top + 4]]);
+    var hit = function (a, b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; };
+    var best = null;
+    for (var k = 0; k < 19; k++) {
+      if (k > 14 && best.show.length) break;
+      var z = k < 9 ? 15 - k * 0.25 : k < 15 ? 15 + (k - 8) * 0.25 : 13 - (k - 14) * 0.25, px = 512 * Math.pow(2, z), boxes = taken.slice(), show = [];
+      for (var i = 0; i < others.length && show.length < 3; i++) {
+        var o = others[i], x = x0 + (o.lng - me.lng) / 360 * px, y = y0 - (merc(o.lat) - merc(me.lat)) * px;
+        var b = o.f ? [x - 26, y - 32, x + 26, y + 23] : [x - 26, y - 13, x + 26, y + 34];
+        if (b[0] < 6 || b[2] > size.w - 6 || b[1] < 6 || b[3] > size.bottom - 4 || boxes.some(function (t) { return hit(b, t); })) continue;
+        boxes.push(b); show.push(o);
+      }
+      if (!best || show.length > best.show.length) best = { zoom: z, y: y0, show: show };
+    }
+    if (!best.show.length) best.zoom = 14;
+    return best;
+  }
+
   // A link to the city page, with the firm to select added just before it is used.
   function withFirm(hub, slug) { return hub + '?firm=' + encodeURIComponent(slug); }
 
@@ -107,9 +135,13 @@
       if (!win.maplibregl) return;
       var styled = win.LawdbMapStyle ? win.LawdbMapStyle.load('bright') : Promise.resolve('https://tiles.openfreemap.org/styles/bright');
       styled.then(function (style) {
-        var map = new win.maplibregl.Map({ container: el, style: style, center: [me.lng, me.lat], zoom: 14, interactive: false, attributionControl: false, dragRotate: false });
-        var bounds = new win.maplibregl.LngLatBounds();
-        D.pins.forEach(function (p) {
+        var box = wrap.getBoundingClientRect(), edge = function (sel, side, none) { var n = wrap.querySelector(sel); return n ? n.getBoundingClientRect()[side] - box.top : none; };
+        var H = el.clientHeight, btn = wrap.querySelector('.pmc-expand');
+        var v = layout(me, D.pins.slice(1), { w: el.clientWidth, h: H, top: edge('.pmc-expand', 'bottom', 12), bottom: edge('.pmc', 'top', H - 12), btn: btn ? btn.offsetWidth : 0 });
+        // the space kept at the top or the bottom puts the firm's position v.y pixels down (it stays there, and in the middle, when the screen is turned)
+        var off = 2 * v.y - H, map = new win.maplibregl.Map({ container: el, style: style, center: [me.lng, me.lat], zoom: v.zoom, interactive: false, attributionControl: false, dragRotate: false });
+        map.jumpTo({ center: [me.lng, me.lat], zoom: v.zoom, padding: { top: Math.max(0, off), bottom: Math.max(0, -off), left: 0, right: 0 } });
+        [me].concat(v.show).forEach(function (p) {
           var a = doc.createElement(p.h ? 'a' : 'span');
           a.className = 'pf-pin' + (p.f ? ' is-feat' : ' is-dot') + (p.sel ? ' is-sel' : '');
           if (p.h) { a.setAttribute('href', p.h); a.setAttribute('data-hub', p.h); a.setAttribute('data-slug', p.s); }
@@ -125,14 +157,10 @@
           if (p.r) a.appendChild(pill); // a firm with no rating (Google ratings are switched off on the site) has no rating tag under its pin
           a.appendChild(name);
           new win.maplibregl.Marker({ element: a, anchor: p.f ? 'bottom' : 'center' }).setLngLat([p.lng, p.lat]).addTo(map);
-          bounds.extend([p.lng, p.lat]);
         });
-        // leave room for the button along the top and the card along the bottom
-        if (D.pins.length > 1) map.fitBounds(bounds, { padding: { top: 84, left: 48, right: 48, bottom: 124 }, maxZoom: 15, duration: 0 });
-        else map.jumpTo({ center: [me.lng, me.lat], zoom: 14, padding: { top: 40, bottom: 96 } });
       });
     });
   }
 
-  return { openLabel: openLabel, t12: t12, withFirm: withFirm, start: start };
+  return { layout: layout, openLabel: openLabel, t12: t12, withFirm: withFirm, start: start };
 });

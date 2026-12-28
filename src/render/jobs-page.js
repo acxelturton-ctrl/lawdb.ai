@@ -170,8 +170,8 @@ export const JOBS_CSS = `<style>
 @media(max-width:700px){.jb-dlg{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}}
 </style>`;
 
-const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-const logoSrc = (logo) => (logo && /^(https:\/\/[^\s"'<>]+|\/?[A-Za-z0-9_\-./]+)$/.test(logo) ? (/^https:/.test(logo) || logo.startsWith('/') ? logo : '/' + logo) : '');
+export const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+export const logoSrc = (logo) => (logo && /^(https:\/\/[^\s"'<>]+|\/?[A-Za-z0-9_\-./]+)$/.test(logo) ? (/^https:/.test(logo) || logo.startsWith('/') ? logo : '/' + logo) : '');
 const avatar = (j) => { const s = logoSrc(j.logo); return `<span class="jb-av">${s ? `<img src="${esc(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : esc(initials(j.firmName))}</span>`; };
 
 export function postedText(postedAt, now = new Date()) {

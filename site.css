@@ -63,12 +63,14 @@
 .lead-slim .ls-toggle{ box-sizing:border-box; height:48px; padding:0 26px; border-radius:999px; border:0; background:var(--lw-gold-deep); color:var(--lw-char); font:700 15px 'Inter',sans-serif; cursor:pointer; flex:0 0 auto; white-space:nowrap; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); transition:background .15s ease; }
 .lead-slim .ls-toggle:hover{ background:var(--lw-gold); }
 .lead-slim .ls-toggle:focus-visible{ outline:3px solid var(--lw-gold); outline-offset:3px; }
-.lead-slim.open .ls-toggle{ background:var(--lw-gold); }
+/* open: Close is a small plain button beside the heading, so the gold Send Message is the one that stands out */
+.lead-slim.open .ls-head{ flex-wrap:nowrap; align-items:flex-start; }
+.lead-slim.open .ls-toggle{ flex:0 0 auto; height:38px; padding:0 16px; border:1.5px solid var(--lw-gold-deep); background:#fff; font-size:14px; box-shadow:none; }
 .lead-slim .ls-more{ display:none; margin-top:18px; padding-top:18px; border-top:1px solid #e6d4a4; }
 .lead-slim.open .ls-more{ display:block; }
 .lead-slim .ls-more button[type=submit]{ box-sizing:border-box; height:48px; border-radius:999px !important; padding:0 28px !important; border:0 !important; background:var(--lw-gold-deep) !important; color:var(--lw-char) !important; font:700 15px 'Inter',sans-serif !important; box-shadow:0 10px 22px -12px rgba(42,42,42,0.55); cursor:pointer; }
 .lead-slim .ls-more button[type=submit]:hover{ background:var(--lw-gold) !important; }
-@media (max-width:480px){ .lead-slim .ls-head{ flex-wrap:wrap; } .lead-slim .ls-toggle{ flex:1 1 100%; } }
+@media (max-width:480px){ .lead-slim:not(.open) .ls-head{ flex-wrap:wrap; } .lead-slim:not(.open) .ls-toggle{ flex:1 1 100%; } }
 
 /* ---------- firm page body on wide screens ---------- */
 @media (min-width:1100px){
@@ -371,7 +373,7 @@ a.seo-chip:hover{ background:#f5f5f5; border-color:#c9a050; }
 /* ---------- profile pages built from the database, in the MSPdatabase style ----------
    Breadcrumb above the card; a header card with a big round logo on the cover, the name, @handle and tagline, an icon row and pill buttons; the map and address
    straight under it; and a "Firms you may like" column beside the page on a wide screen. Hand-built firm pages keep the older header (they have no .pg-msp). */
-body.pg-msp .wrap.pf-wrap{ max-width:720px; padding:18px 16px 64px; display:block; }
+body.pg-msp .wrap.pf-wrap{ max-width:720px; padding:18px 16px 28px; display:block; }
 body.pg-msp .pf-wrap > .pf-main{ min-width:0; }
 body.pg-msp .pf-aside{ display:none; }
 body.pg-msp .pf-anchor{ display:block; height:0; scroll-margin-top:84px; }
@@ -503,7 +505,7 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
   .pf-map .firm-map{ height:390px; }
 }
 @media (min-width:1000px){
-  body.pg-msp .wrap.pf-wrap{ max-width:1180px; padding:28px 32px 80px; display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:28px; align-items:start; }
+  body.pg-msp .wrap.pf-wrap{ max-width:1180px; padding:28px 32px 36px; display:grid; grid-template-columns:minmax(0,1fr) 300px; column-gap:28px; align-items:start; }
   body.pg-msp .pf-wrap > .pf-main{ grid-column:1; grid-row:1; }
   body.pg-msp .pf-wrap > .pf-aside{ display:block; grid-column:2; grid-row:1; position:sticky; top:96px; margin-top:32px; }
   body.pg-msp .pf-card .li-cover{ aspect-ratio:4/1; }
@@ -521,6 +523,8 @@ body.pg-msp .pf-card .lw-claim a:hover{ color:#2a2a2a; }
 body.pg-msp .lw-rate,body.pg-msp .lw-prof{ max-width:none; margin:0 0 20px; }
 
 /* the LawDB AI item in the desktop menu: a button that opens the chat, drawn like the links beside it */
-.desktop-nav .nav-ai{ display:inline-flex; align-items:center; gap:7px; font:600 15.5px Inter,sans-serif; color:#2a2a2a; border:0; padding:0 0 4px; margin-right:30px; cursor:pointer; white-space:nowrap; background:linear-gradient(#c9a050,#c9a050) left bottom/0 2px no-repeat; transition:background-size .28s ease; }
-.desktop-nav .nav-ai:hover{ background-size:100% 2px; }
-.desktop-nav .nav-ai svg{ width:17px; height:17px; fill:#c9a050; flex:none; }
+
+/* The desktop header (from 1200px): Find Your Lawyer, List Your Firm, Get Featured, Marketplace, LawDB News, Sign in and the gold Book a Call button. On narrower desktop screens the
+   items sit closer together, so the logo is never squeezed and the page never scrolls sideways. */
+@media (min-width:1200px){ .site-header .back-link{ display:none; } .site-header .mark{ flex-shrink:0; } } /* the breadcrumb on the page already goes back */
+@media (min-width:1200px) and (max-width:1499px){ .site-header .desktop-nav a:not(.nav-cta):not(.nav-signin):not(.nav-join){ margin-right:18px; font-size:14.5px; } }

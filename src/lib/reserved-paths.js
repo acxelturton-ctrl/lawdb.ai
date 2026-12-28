@@ -7,7 +7,7 @@ const OWN = [
   'api', 'admin', 'account', 'img', 'images', 'firms', 'firm', 'news', 'lawyers', 'lawyer', 'new-firms', 'jobs', 'sitemap-jobs', 'report-listing', 'data', 'docs', 'migrations', 'scripts', 'src', 'tools',
   'node-modules', 'index', 'sitemap', 'robots', 'favicon',
   // pages (every top-level .html file)
-  'add-your-firm', 'badge', 'book-a-call', 'business-lawyers', 'contact', 'criminal-defense-lawyers', 'employment-lawyers', 'family-lawyers', 'find-lawyers', 'for-firms',
+  'add', 'add-your-firm', 'badge', 'book-a-call', 'business-lawyers', 'contact', 'criminal-defense-lawyers', 'employment-lawyers', 'family-lawyers', 'find-lawyers', 'for-firms',
   'get-matched', 'google2ac42884da01fc7b', 'how-it-works', 'immigration-lawyers', 'list-your-firm', 'litigation-lawyers', 'marketplace', 'personal-injury-lawyers', 'privacy-policy',
   'real-estate-lawyers', 'refund-policy', 'terms', 'traffic-ticket-lawyers', 'wills-estate-lawyers',
   // words the site may use later, and ones people would expect to work

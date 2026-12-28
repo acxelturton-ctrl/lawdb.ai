@@ -3,6 +3,7 @@
 // attributes, so nothing here sets one: sizes and colours come from /account/dash.css, and the one drawing that needs a number (the ring) uses SVG attributes.
 import { h, api, note, lockIcon, STATES } from '/admin/ui.js';
 import { sampleReport, trendChart, deltaChip } from '/admin/firm-analytics.js';
+import { callAhead, callTime } from '/account/setup-call.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs, ...kids) => {
@@ -136,11 +137,11 @@ function feedCard() {
 
 // ---------------------------------------------------------------- the screen
 // A short list for someone who has just signed up: each step is done or one click away, so there is never a question of what to do next.
-function startList({ mine, pending }) {
+function startList({ user, mine, pending }) {
   const m = mine[0];
   const steps = [
     ['Create your account', 'Done', true, null],
-    ['Find or add your firm', pending ? 'Your request is waiting for approval' : 'Search the directory and claim your listing, or add it if it is not there', !!mine.length || pending, mine.length || pending ? null : ['#find', 'Find or add my firm']],
+    ['Find or add your firm', pending ? (callAhead(user) ? `Your request is waiting for approval. Your setup call: ${callTime(user.callAt)}` : 'Your request is waiting for approval. Want a hand meanwhile? The call is free') : 'Search the directory and claim your listing, or add it if it is not there', !!mine.length || pending, mine.length || (pending && callAhead(user)) ? null : pending ? ['#setup', 'Book your free setup call'] : ['#find', 'Find or add my firm']],
     ['Fill in your profile', 'Add a description, practice areas, hours and photos', !!(m && m.strength && m.strength.score >= 70), m ? [`#edit/${m.slug}`, 'Edit my profile'] : null],
     ['Start your free month', 'Featured is free for 30 days, with no card needed', !!(m && m.featured), m && !m.featured ? [`#stats/${m.slug}`, 'See what Featured adds'] : null],
   ];
@@ -162,9 +163,9 @@ export function viewDashboard({ user, mine, pending, slug, onPick }) {
   const pick = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => onPick(e.target.value) }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
   const top = h('div', { class: 'dxh-head' }, hello, pick);
 
-  if (!m) return h('div', { class: 'dxh' }, top, startList({ mine, pending }), h('div', { class: 'dxh-grid' }, feedCard()));
+  if (!m) return h('div', { class: 'dxh' }, top, startList({ user, mine, pending }), h('div', { class: 'dxh-grid' }, feedCard()));
   const base = `/api/account/firms/${encodeURIComponent(m.slug)}`;
   const grid = h('div', { class: 'dxh-grid' }, firmCard(m), analyticsCard(m, base), marketCard(m), feedCard());
   const incomplete = !(m.featured && m.strength && m.strength.score >= 70);
-  return h('div', { class: 'dxh' }, top, incomplete ? startList({ mine, pending }) : null, grid);
+  return h('div', { class: 'dxh' }, top, incomplete ? startList({ user, mine, pending }) : null, grid);
 }

@@ -11,6 +11,7 @@ import { profileStrength } from '../lib/profile-strength.js';
 import { getVerification, fullView, requestVerification, verifiedSlugs, STATE_BARS } from '../lib/verification.js';
 import { geocode } from '../lib/geocode.js';
 import { mailInBackground, newClaimEmail, verificationRequestEmail } from '../lib/email.js';
+import { callAtOf } from '../lib/setup-call.js';
 import { alertRecipients } from '../lib/auth.js';
 import { LEAD_STATUSES } from './admin.js';
 import { isFeatured, leadSummary, leadsCsv } from '../lib/leads.js';
@@ -40,7 +41,7 @@ async function notifyAdmins(env, exec, origin, details) {
 export async function me({ request, env }) {
   const user = await requireUser(env, request);
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.firm_slug AS slug, m.status, m.created_at AS requestedAt, f.name, f.city, f.state, f.status AS firmStatus, f.featured AS featured,
+    `SELECT m.id, m.firm_slug AS slug, m.status, m.created_at AS requestedAt, m.contact_name AS contactName, f.name, f.city, f.state, f.status AS firmStatus, f.featured AS featured,
        CASE WHEN m.status = 'approved' THEN (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new' AND l.seen_at IS NULL) ELSE 0 END AS newLeads,
        t.ends_at AS trialEnds,
        (SELECT l.main_slug FROM firm_locations l WHERE l.location_slug = m.firm_slug) AS mainSlug,
@@ -66,7 +67,7 @@ export const GOALS = ['find', 'jobs', 'clients', 'hiring', 'staff', 'follow', 's
 const KIND_OF_GOAL = { find: 'public', jobs: 'other', clients: 'lawyer', hiring: 'lawyer', staff: 'staff', follow: 'lawyer', study: 'other', other: 'other' };
 const profileOf = async (env, id) => {
   const p = await env.DB.prepare('SELECT name, kind, city, state, job_title AS jobTitle, employer, goal, onboarded_at, avatar_at, cover_at, photo_offer_url AS offerUrl, photo_offer_provider AS offerProvider FROM users WHERE id = ?').bind(id).first();
-  return { name: p?.name || '', kind: p?.kind || '', city: p?.city || '', state: p?.state || '', jobTitle: p?.jobTitle || '', employer: p?.employer || '', goal: p?.goal || '', onboarded: !!p?.onboarded_at, avatar: p?.avatar_at ? `/api/account/avatar?v=${p.avatar_at.replace(/\D/g, '')}` : '', cover: p?.cover_at ? `/api/account/cover?v=${p.cover_at.replace(/\D/g, '')}` : '',
+  return { name: p?.name || '', kind: p?.kind || '', city: p?.city || '', state: p?.state || '', jobTitle: p?.jobTitle || '', employer: p?.employer || '', goal: p?.goal || '', onboarded: !!p?.onboarded_at, callAt: await callAtOf(env, id), avatar: p?.avatar_at ? `/api/account/avatar?v=${p.avatar_at.replace(/\D/g, '')}` : '', cover: p?.cover_at ? `/api/account/cover?v=${p.cover_at.replace(/\D/g, '')}` : '',
     // a picture LinkedIn or Google sent at sign-in that the person has not answered yet
     photoOffer: p?.offerUrl && !p?.avatar_at ? { provider: p.offerProvider, name: p.offerProvider === 'linkedin' ? 'LinkedIn' : 'Google', url: p.offerUrl } : null };
 };
