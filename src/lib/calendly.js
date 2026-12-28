@@ -12,12 +12,15 @@ export class CalendlyError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
 }
 
+// The key as saved in Cloudflare, without what slips in when it is pasted: spaces, line breaks, quotes, the word "Bearer".
+export const keyOf = (env) => String(env.CALENDLY_TOKEN || '').trim().replace(/^["'`]+|["'`]+$/g, '').replace(/^bearer\s+/i, '').replace(/\s+/g, '');
+
 async function ask(env, path, body) {
   let res;
   try {
     res = await fetch((env.CALENDLY_API_BASE || 'https://api.calendly.com') + path, {
       method: body ? 'POST' : 'GET',
-      headers: { authorization: `Bearer ${env.CALENDLY_TOKEN}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: { authorization: `Bearer ${keyOf(env)}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(WAIT),
     });
@@ -29,7 +32,7 @@ async function ask(env, path, body) {
   // Calendly's own words can repeat what the visitor typed, so only the title and the names of the fields are kept
   const fields = ((data && data.details) || []).map((d) => String(d.parameter || d.code || '')).filter(Boolean).slice(0, 5);
   const err = new CalendlyError(body && (res.ok || res.status >= 500) ? 'unsure' : 'off', `Calendly said ${res.status} ${String((data && data.title) || '').slice(0, 60)} ${fields.join(' ')}`.trim());
-  err.status = res.status; err.fields = fields;
+  err.status = res.status; err.fields = fields; err.why = { 401: 'key-refused', 403: 'key-lacks-permission', 429: 'busy' }[res.status] || 'calendly-error';
   throw err;
 }
 
@@ -52,14 +55,15 @@ export function readEvent(t) {
 
 let kept = null; // the event, for ten minutes per server copy: two questions saved on every look
 export async function theEvent(env, now = Date.now()) {
-  if (!env.CALENDLY_TOKEN) throw new CalendlyError('off', 'no Calendly key');
-  if (kept && kept.key === env.CALENDLY_TOKEN && now - kept.at < KEEP) return kept.event;
+  const key = keyOf(env);
+  if (!key) throw new CalendlyError('off', 'no Calendly key');
+  if (kept && kept.key === key && now - kept.at < KEEP) return kept.event;
   const me = await ask(env, '/users/me');
   const list = await ask(env, `/event_types?${new URLSearchParams({ user: me.resource.uri, active: 'true', count: '100' })}`);
   const want = String(env.CALENDLY_EVENT || LINK).replace(/\/+$/, ''), all = list.collection || [];
   const event = readEvent(all.find((t) => String(t.scheduling_url || '').replace(/\/+$/, '') === want));
-  if (!event) throw new CalendlyError('off', 'the Calendly event was not found, or asks for something the form does not have');
-  kept = { key: env.CALENDLY_TOKEN, at: now, event };
+  if (!event) throw Object.assign(new CalendlyError('off', 'the Calendly event was not found, or asks for something the form does not have'), { why: 'event-not-found' });
+  kept = { key, at: now, event };
   return event;
 }
 export const forget = () => { kept = null; };
