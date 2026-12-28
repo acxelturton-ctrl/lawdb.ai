@@ -1,10 +1,11 @@
 // Jobs found on firms' own websites (src/lib/jobs-finder.js, src/lib/jobs-found.js, the finder's schedule):  node --no-warnings scripts/test-jobs-found.mjs
 // The finder runs against a pretend internet (every address answers with a page made here); what it saves runs against a real in-memory SQLite database (the same SQL as the Worker's D1).
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { findJobs, tune, UA, looksLikeJob, pickImage, usableImage, postedDateOf } from '../src/lib/jobs-finder.js';
 import * as F from '../src/lib/jobs-found.js';
 import { ownerJobs, createJob, removeJob, updateJob, boardJobs, publicJob, reelJobs, jobPostingLd, JOB_KEEP_DAYS } from '../src/lib/jobs.js';
+import { coverOf, HOUSE } from '../src/lib/job-covers.js';
 import { renderJobPage, renderJobPartial, renderJobsBoard, jobCard, jobsTabHtml, JOBS_CSS } from '../src/render/jobs-page.js';
 import { experienceOf, salaryFromText, jobHtml as laidOut } from '../src/lib/job-facts.js';
 import { SLUG_TABLES } from '../src/lib/firm-slug.js';
@@ -266,28 +267,36 @@ const finding = (title, o = {}) => ({ title, url: `https://firm.example/job/${ti
   const facets = { roles: { lawyer: 3 }, states: { TX: 3 }, total: 3, firms: 2 };
   const board = (o = {}) => renderJobsBoard({ jobs, facets, filters: o.filters || {}, paging: o.paging, reel: o.reel ?? reel });
   const html = board();
-  const countSlides = (h) => (h.match(/class="jb-slide(?: on)?(?: nopic)?"/g) || []).length;
+  const countSlides = (h) => (h.match(/class="jb-slide(?: on)?"/g) || []).length;
   const slides = countSlides(html);
   ok(/id="jb-hero"/.test(html) && slides === reel.length && /class="jb-slide on"/.test(html) && (html.match(/class="jb-slide on"/g) || []).length === 1 && /<span class="jb-tag">Hiring now<\/span>/.test(html), 'the board opens with a sliding banner, one slide for each firm hiring, the first showing');
-  ok(/<small>Austin, Texas[^<]*<\/small>/.test(html) && /and \d+ more openings? here/.test(html), 'each slide names the firm and the place, and says when the firm has more openings');
-  const pictured = reel.filter((j) => j.imageUrl).length;
-  ok(pictured >= 1 && (html.match(/<img class="jb-img"[^>]*referrerpolicy="no-referrer"/g) || []).length === pictured && (html.match(/class="jb-img"[^>]*fetchpriority="high"/g) || []).length <= 1, 'a slide has a picture only when one was chosen, loaded from the firm\'s own site, only the first at once');
-  ok((html.match(/class="jb-slide(?: on)? nopic"/g) || []).length === reel.length - pictured && (html.match(/<span class="jb-big">/g) || []).length === reel.length - pictured, 'a slide without a picture is a clean panel with the firm\'s logo (or its initials)');
-  ok(/\.jb-hero\{[^}]*background:#fff/.test(JOBS_CSS) && !/\.jb-hero\{[^}]*background:#2a2a2a/.test(JOBS_CSS) && /\.jb-cta>div\{[^}]*background:#fff/.test(JOBS_CSS), 'the banner and the Post a job box are white and gold, not black');
-  ok(/\.jb-slide\.nopic::before\{[^}]*background:#fff\}/.test(JOBS_CSS) && !/\.jb-slide\.nopic(?:::before)?\{[^}]*gradient/.test(JOBS_CSS) && /\.jb-slide\.nopic \.jb-ov\{background:none\}/.test(JOBS_CSS), 'a slide without a picture is plain white, no gradient');
+  ok(/<small>Austin, Texas[^<]*<\/small>/.test(html) && /and \d+ more openings?</.test(html), 'each slide names the firm and the place, and says when the firm has more openings');
+  const srcs = (h) => [...h.matchAll(/<img class="jb-img" src="([^"]+)"/g)].map((m) => m[1]);
+  ok(srcs(html).length === reel.length && new Set(srcs(html)).size === reel.length && (html.match(/class="jb-img"[^>]*fetchpriority="high"/g) || []).length === 1, 'every slide has a photo behind its words, a different one each, and only the first is hurried');
+  ok(reel.filter((j) => j.imageUrl).length >= 1 && reel.every((j, n) => (j.imageUrl ? srcs(html)[n] === j.imageUrl : srcs(html)[n].startsWith('/images/'))), 'a picture chosen for the job comes first; a firm with none gets one of LawDB\'s');
+  ok(/\.jb-t\{[^}]*color:#fff/.test(JOBS_CSS) && /\.jb-ov\{[^}]*linear-gradient\(0deg,rgba\(28,28,28,\.9/.test(JOBS_CSS) && /\.jb-cta>div\{[^}]*background:#fff/.test(JOBS_CSS), 'white words on a dark shade, so they read on any photo; the Post a job box stays white');
+  ok(/onerror="[^"]*data-spare/.test(html) && /getAttribute\('data-spare'\);if\(x\)/.test(html), 'a photo that does not load is swapped for one of LawDB\'s');
+  { // which photo (src/lib/job-covers.js)
+    const J = (o) => ({ id: 1, firmSlug: 'nobody', practice: 'family', imageUrl: null, cover: 'https://f.example/team.jpg', ...o }), up = 'img/' + 'a'.repeat(24);
+    ok(!coverOf(J()).own && coverOf(J()).src === HOUSE[1], 'a cover read from a firm\'s website that nobody has looked at is not used: it may be a logo or a billboard');
+    ok(coverOf(J({ firmSlug: 'gavvllaw' })).src === 'https://f.example/team.jpg' && coverOf(J({ cover: up })).src === '/' + up && coverOf(J({ cover: up })).own, 'one that was looked at is, and so is one the firm uploaded');
+    ok(!coverOf(J({ firmSlug: 'gavvllaw', imageUrl: '' })).own, 'a firm that switched its picture off gets LawDB\'s');
+    ok(['http://f.example/a.jpg', 'https://f.example/a" onerror="x', 'javascript:alert(1)', null].every((cover) => !coverOf(J({ firmSlug: 'gavvllaw', cover })).own), 'only a plain https address is ever used');
+    ok(HOUSE.every((h) => existsSync('.' + h)), 'LawDB\'s own photos exist');
+  }
   ok(/getElementById\('jb-hero'\)/.test(html) && /prefers-reduced-motion/.test(html) && /class="jb-dots"/.test(html), 'it slides by itself, stops for people who ask for less motion, and has a dot for each slide');
   const evilHtml = board({ reel: [...reel, { ...reel[0], id: 999, imageUrl: 'https://x.example/a" onerror="alert(1)' }] });
-  ok(!/alert\(1\)/.test(evilHtml) && countSlides(evilHtml) === reel.length + 1, 'a picture address that could break out of the page is never written into it: that slide shows the logo panel instead');
+  ok(!/alert\(1\)/.test(evilHtml) && countSlides(evilHtml) === reel.length + 1, 'a picture address that could break out of the page is never written into it: that slide shows one of LawDB\'s photos instead');
   const noHero = (h) => !/id="jb-hero"/.test(h) && !/getElementById\('jb-hero'\)/.test(h);
   ok(noHero(board({ reel: reel.slice(0, 1) })) && noHero(board({ filters: { role: 'lawyer' } })) && noHero(board({ paging: { page: 2, pages: 3, total: 90 } })) && noHero(board({ reel: [] })), 'the banner is only on the first, unfiltered page, and only when there are at least two firms to slide through');
   const job = await publicJob(env, withPic.id);
   const page = renderJobPage({ job, related: [] });
-  ok(/class="jb-coverwrap"/.test(page) && /Picture from [^<]+'s website/.test(page) && /<meta property="og:image" content="https:\/\/[^"]+\.jpg">/.test(page) && !/og-lawdb\.jpg/.test(page), 'a job page has the firm\'s picture as a cover with a credit, and as its share picture');
+  ok(/class="jb-coverwrap"/.test(page) && /Photo from [^<]+<\/span>/.test(page) && /<meta property="og:image" content="https:\/\/[^"]+\.jpg">/.test(page) && !/og-lawdb\.jpg/.test(page), 'a job page has the firm\'s picture as a cover with a credit, and as its share picture');
   const noImgJob = await publicJob(env, noPic.id);
   const plainPage = renderJobPage({ job: noImgJob, related: [] });
-  ok(!/jb-coverwrap">/.test(plainPage) && /og-lawdb\.jpg/.test(plainPage), 'a job with no picture is as before, with the site\'s share picture');
+  ok(/jb-cover"><img src="\/images\//.test(plainPage) && !/jb-credit">/.test(plainPage) && /og-lawdb\.jpg/.test(plainPage), 'a job with no picture has one of LawDB\'s across the top, with no credit to the firm, and the site\'s share picture');
   ok(jobPostingLd(job, { origin: 'https://lawdb.ai' }).image === job.imageUrl && !('image' in jobPostingLd(noImgJob, { origin: 'https://lawdb.ai' })), 'Google\'s markup carries the picture when there is one');
-  ok(!/jb-coverwrap">/.test(renderJobPage({ job: { ...job, imageUrl: '' }, related: [] })), 'a switched-off picture is not drawn');
+  ok(!/<img src="https:|jb-credit">/.test(renderJobPage({ job: { ...job, imageUrl: '' }, related: [] }).split('class="jb-firm')[0].split('jb-coverwrap">')[1]), 'a switched-off picture is not drawn');
 }
 
 // ---- the schedule

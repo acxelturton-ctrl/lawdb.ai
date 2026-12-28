@@ -107,7 +107,7 @@ const COLS = `j.id, j.firm_slug AS firmSlug, j.title, j.role, j.employment, j.wo
 // a list of jobs (the board, the banner, the related jobs) does not need each job's whole text: it can be 12,000 characters, and a page lists thirty
 const CARD_COLS = COLS.replace('j.description', "'' AS description");
 export const experienceLabel = (text) => { const e = experienceOf(text); return e ? e.label : null; };
-const FIRM_COLS = `f.name AS firmName, f.city, f.state, f.featured AS featured, json_extract(f.data, '$.website') AS website,
+const FIRM_COLS = `f.name AS firmName, f.city, f.state, f.featured AS featured, json_extract(f.data, '$.heroImage') AS cover, json_extract(f.data, '$.website') AS website,
   CASE WHEN json_extract(f.data, '$.type') = 'logo' THEN json_extract(f.data, '$.src') END AS logo`;
 
 const shape = (r) => ({ ...r, featured: !!r.featured });
