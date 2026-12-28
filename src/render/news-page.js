@@ -88,7 +88,7 @@ a.news-step:hover{border-color:#c9a050}
 .news-layout .lw-feed .lw-bc-img{width:clamp(110px,26%,210px);aspect-ratio:4/3}
 .news-layout .lw-feed .lw-bc h3{font-size:clamp(17px,1.6vw,21px)}
 .news-layout .lw-feed .lw-teaser{font-size:clamp(14px,1.2vw,15.5px)}
-.news-side{display:grid;gap:16px}
+.news-side{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media(min-width:1000px){.news-side{position:sticky;top:16px}}
 .ns-box{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:18px}
 .ns-box h2{display:flex;align-items:center;gap:12px;margin:0 0 12px;font:600 20px/1.2 'Source Serif 4',serif;color:#2a2a2a}

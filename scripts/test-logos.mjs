@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import vm from 'node:vm';
 import { logoLook, logoKey, CHARCOAL } from '../src/lib/logo-look.js';
-import { LOGO_COLORS } from '../src/lib/logo-colors.generated.js';
+import { LOGO_COLORS, COVER_COLORS } from '../src/lib/logo-colors.generated.js';
 import { renderFirmPage } from '../src/render/firm-page.js';
 import { serveImage } from '../src/routes/images.js';
 
@@ -21,6 +21,15 @@ ok(logoLook({ logoBg: '#aabbcc', logoUrl: 'https://firm.example/white.png' }).bg
 const firm = { slug: 'acme', name: 'Acme Law', city: 'Miami', state: 'FL', address: '1 Bay St, Miami, FL 33131', about: 'We help. '.repeat(40), type: 'logo', logoUrl: URL1 };
 const html = renderFirmPage({ firm, hours: null });
 ok(/li-logo li-logo-full" style="background:#102030"/.test(html) && /<\/svg><img src="https:\/\/firm\.example\/a%20logo\.png"[^>]*onerror="this\.remove\(\)"/.test(html), 'the profile draws it, over the initials');
+// a cover that is only a logo on one colour is never cut off
+{
+  const cover = 'https://firm.example/social-card.png'; COVER_COLORS[logoKey(cover)] = 'ffffff';
+  const near = { slug: 'next', name: 'Next Law', city: 'Miami', state: 'FL', lat: 25.77, lng: -80.19, heroImage: cover };
+  const page = renderFirmPage({ firm: { ...firm, lat: 25.76, lng: -80.19, heroImage: cover }, hours: null, nearby: [near] });
+  ok(/li-cover whole" style="background:#ffffff"/.test(page) && /lc-cover whole" style="background:#ffffff"/.test(page) && /pmc-img whole" style="background:#ffffff"/.test(page), 'a cover that is a flat graphic is shown whole on its own colour, on the profile, the cards and the map');
+  ok(!/li-cover whole|lc-cover whole/.test(renderFirmPage({ firm: { ...firm, heroImage: 'https://firm.example/photo.jpg' }, hours: null, nearby: [] })), 'a photo still fills the cover');
+  ok(Object.values(COVER_COLORS).every((v) => /^[0-9a-f]{6}$/.test(v)), 'every cover colour is a colour');
+}
 const css = read('site.css');
 ok(/li-logo-full img\{ padding:0; object-fit:contain; \}/.test(css), 'and never crops it');
 

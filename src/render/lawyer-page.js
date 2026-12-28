@@ -74,7 +74,7 @@ export function renderLawyerPage(l, { origin = 'https://lawdb.ai', profile = nul
     `<meta property="og:image" content="${l.photo ? esc(l.photo.startsWith('/') ? origin + l.photo : l.photo) : `${origin}/images/og-default.jpg`}">`,
     `<script type="application/ld+json">\n${jsonForHtml(lawyerLd(l, url, origin))}\n</script>`,
     `<script type="application/ld+json">\n${jsonForHtml(crumbLd)}\n</script>`,
-    C.STYLE + TABNAV_CSS + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css?v=2">\n</head>',
+    C.STYLE + TABNAV_CSS + CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css?v=3">\n</head>',
     '<body class="pg-firm pg-msp">\n  ' + C.HEADER,
     `  <div class="wrap pf-wrap">\n   <div class="pf-main">\n    ${top}\n    ${body}`,
     f ? carousel(f, profile.nearby) : '',

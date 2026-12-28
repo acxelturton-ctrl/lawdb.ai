@@ -6,10 +6,7 @@ import json,asyncio,aiohttp,io,sys,ssl,os
 import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS=60_000_000
-d=json.load(open(sys.argv[1])); d=d if isinstance(d,list) else d['firms']
-urls=sorted({(f.get('src') if (f.get('src') or '').startswith('http') else 'https://lawdb.ai/'+f['src'].lstrip('/')) for f in d if f.get('src')})
 done={}
-if os.path.exists(sys.argv[2]): done={k:v for k,v in json.load(open(sys.argv[2])).items() if 'err' not in v}
 def look(b,ct):
     if b.lstrip()[:200].lower().find(b'<svg')>=0 or 'svg' in ct:
         import cairosvg
@@ -36,6 +33,9 @@ async def one(s,sem,u):
                 return u,await asyncio.to_thread(look,b,r.headers.get('content-type',''))
         except Exception as x: return u,{'err':type(x).__name__}
 async def main():
+    d=json.load(open(sys.argv[1])); d=d if isinstance(d,list) else d['firms']
+    urls=sorted({(f.get('src') if (f.get('src') or '').startswith('http') else 'https://lawdb.ai/'+f['src'].lstrip('/')) for f in d if f.get('src')})
+    if os.path.exists(sys.argv[2]): done.update({k:v for k,v in json.load(open(sys.argv[2])).items() if 'err' not in v})
     sem=asyncio.Semaphore(60); todo=[u for u in urls if u not in done]
     async with aiohttp.ClientSession(headers=H,trust_env=True,connector=aiohttp.TCPConnector(limit=60)) as s:
         n=0
@@ -44,4 +44,4 @@ async def main():
             if n%400==0: json.dump(done,open(sys.argv[2],'w')); print(n,len(todo),flush=True)
     json.dump(done,open(sys.argv[2],'w'))
     import collections; print('done',collections.Counter(v.get('kind') or 'err '+str(v['err']) for v in done.values()))
-asyncio.run(main())
+if __name__=='__main__': asyncio.run(main())
