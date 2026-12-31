@@ -7,6 +7,7 @@ import { AVAILABILITY } from './profile-strength.js';
 import { audit } from './audit.js';
 import { checkOwnerText } from './content-rules.js';
 import { cleanBookingUrl } from './booking.js';
+import { cleanPay } from './pay.js';
 import { STATES, inUS } from '../lib/us.js';
 import { NETWORKS, cleanSocialUrl } from './social.js';
 import { placeFor } from './geocode.js';
@@ -44,6 +45,8 @@ export const FIRM_FIELDS = {
     if (!clean) throw new HttpError(422, 'booking link must be a web address starting with https:// (your own calendar or booking page)');
     return clean;
   },
+  // How clients can pay (src/lib/pay.js): what the firm ticks shows on its page and in search. Never guessed for it.
+  pay: cleanPay,
   featured: (v) => {
     if (typeof v !== 'boolean') throw new HttpError(422, 'featured must be true or false');
     return v;

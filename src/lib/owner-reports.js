@@ -46,7 +46,7 @@ export async function sendWeeklyReports(env, now = new Date()) {
     const marks = part.map(() => '?').join(',');
     const [rows, leads] = await env.DB.batch([
       env.DB.prepare(`SELECT firm_slug AS slug, day, metric, k, n FROM firm_stats_daily WHERE firm_slug IN (${marks}) AND day >= ? AND day <= ? AND metric IN ('pv', 'visitor', 'ev')`).bind(...part, prevFrom, today),
-      env.DB.prepare(`SELECT firm_slug AS slug, COUNT(*) AS n FROM leads WHERE firm_slug IN (${marks}) AND status != 'spam' AND created_at >= datetime('now', '-7 days') GROUP BY firm_slug`).bind(...part),
+      env.DB.prepare(`SELECT firm_slug AS slug, COUNT(*) AS n FROM leads WHERE firm_slug IN (${marks}) AND status != 'spam' AND form != 'call' AND created_at >= datetime('now', '-7 days') GROUP BY firm_slug`).bind(...part),
     ]);
     for (const r of rows.results) {
       const s = get(r.slug);

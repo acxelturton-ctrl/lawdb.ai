@@ -209,7 +209,7 @@
     if (!$('.glance')) missing.push(['glance', 'Add "At a glance" facts']);
     if (!$('.lw-prof')) missing.push(['profiles', 'Add social profiles']);
     if (!$('.offices')) missing.push(['offices', 'Add other offices']);
-    if (!BOOT.hasBooking) missing.push(['booking', 'Add a Book a call link']);
+    if (!BOOT.hasBooking) missing.push(['booking', 'Add your own booking link']);
     if (!missing.length) return;
     var box = el('div', { class: 'lw-more lw-ui' }, el('b', { text: 'Not on your page yet' }), missing.map(function (m) { return el('button', { type: 'button', text: '+ ' + m[1], onclick: function () { send({ type: 'jump', section: m[0] }); } }); }));
     var after = $('.pf-loc') || $('.lead-slim') || $('.pf-main');

@@ -1,0 +1,39 @@
+/* The Calls screen (account/calls.js): used by the dashboard and by the admin's profile editor, so it has a file of its own. */
+.mkc-day{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; }
+.mkc-dayname{ display:inline-flex; align-items:center; gap:6px; min-width:130px; font-weight:600; color:#2a2a2a; }
+.mkc-day input[type=time]{ min-height:38px; padding:4px 8px; border:1px solid #bdbdbd; border-radius:8px; font:inherit; color:#2a2a2a; background:#fff; }
+.mkc-day input[type=time][disabled]{ opacity:.45; }
+.mkc-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px 16px; margin:14px 0; }
+.mkc-field{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; color:#5f5f5f; }
+.mkc-field[hidden]{ display:none; }
+.mkc-field select,.mkc-field input{ min-height:40px; padding:6px 10px; border:1px solid #bdbdbd; border-radius:8px; font:15px 'Inter',system-ui,sans-serif; color:#2a2a2a; background:#fff; font-weight:400; }
+/* Calls: when clients can book one, and the booked calls (account/calls.js) */
+.cl-chips{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; }
+.cl-chip{ position:relative; display:inline-flex; margin:0; cursor:pointer; }
+.cl-chip input{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.cl-chip span{ display:inline-flex; align-items:center; min-height:42px; padding:0 16px; border:1px solid #bdbdbd; border-radius:999px; background:#fff; color:#2a2a2a; font:600 14.5px 'Inter',system-ui,sans-serif; }
+.cl-chip input:checked + span{ background:#c9a050; border-color:#c9a050; color:#2a2a2a; }
+.cl-chip input:focus-visible + span{ outline:3px solid #e6d4a4; outline-offset:2px; }
+.cl-days{ display:flex; flex-direction:column; gap:8px; margin:0 0 6px; }
+.cl-days .mkc-dayname{ min-width:104px; }
+@media(max-width:560px){ .cl-days .mkc-day{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:4px 10px; } .cl-days .mkc-dayname{ grid-column:1 / -1; } .cl-days .mkc-day input[type=time]{ box-sizing:border-box; width:100%; min-height:44px; } }
+.cl-more{ margin:12px 0 4px; padding:14px 16px 6px; border:1px solid #e6d4a4; border-radius:14px; }
+.cl-more[hidden]{ display:none; }
+.cl-setup{ margin:20px 0; } .cl-setup input[type=checkbox]{ accent-color:#c9a050; }
+.cl-state{ margin:0 0 18px; padding:16px 18px; border:1px solid #e8e8e8; border-radius:14px; background:#fff; }
+.cl-state.on{ border-color:#c9a050; }
+.cl-state.held{ border:2px solid #c9a050; }
+.cl-state b{ font-size:17px; } .cl-state p{ margin:4px 0 0; color:#5f5f5f; line-height:1.5; }
+.cl-call{ margin:0 0 12px; padding:16px 18px; border:1px solid #e8e8e8; border-radius:14px; background:#fff; }
+.cl-call.past{ opacity:.85; }
+.cl-call p{ margin:6px 0 0; } .cl-call .row{ margin-top:12px; }
+.cl-top{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.cl-when{ font-size:17px; }
+.cl-tag{ padding:4px 11px; border:1px solid #bdbdbd; border-radius:999px; font-size:13px; font-weight:600; color:#5f5f5f; }
+.cl-tag.hot{ background:#c9a050; border-color:#c9a050; color:#2a2a2a; } .cl-tag.ok{ border-color:#c9a050; color:#2a2a2a; }
+.cl-who{ display:flex; flex-wrap:wrap; gap:4px 14px; } .cl-who a{ color:#2a2a2a; text-decoration-color:#c9a050; text-underline-offset:3px; }
+.cl-msg{ white-space:pre-line; color:#2a2a2a; line-height:1.5; }
+.cl-go{ margin-top:16px; } .cl-old{ margin:18px 0; } .cl-old summary{ cursor:pointer; font-weight:600; padding:8px 0; }
+.cl-now{ display:flex; align-items:center; gap:14px; margin:0 0 18px; padding:16px 18px; border:2px solid #c9a050; border-radius:14px; background:#fff; color:#2a2a2a; text-decoration:none; }
+.cl-now span{ flex:1; } .cl-now b{ display:block; font-size:16.5px; } .cl-now small{ color:#5f5f5f; font-size:14px; } .cl-now svg{ flex:none; color:#c9a050; }
+@media (hover:hover){ .cl-now:hover{ background:#fafafa; } }

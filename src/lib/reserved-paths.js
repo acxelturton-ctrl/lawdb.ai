@@ -8,7 +8,7 @@ const OWN = [
   'node-modules', 'index', 'sitemap', 'robots', 'favicon',
   // pages (every top-level .html file)
   'add', 'add-your-firm', 'badge', 'book-a-call', 'business-lawyers', 'contact', 'criminal-defense-lawyers', 'employment-lawyers', 'family-lawyers', 'find-lawyers', 'for-firms',
-  'get-matched', 'google2ac42884da01fc7b', 'how-it-works', 'immigration-lawyers', 'list-your-firm', 'litigation-lawyers', 'marketplace', 'personal-injury-lawyers', 'privacy-policy',
+  'get-matched', 'google2ac42884da01fc7b', 'how-it-works', 'immigration-lawyers', 'list-your-firm', 'litigation-lawyers', 'marketplace', 'personal-injury-lawyers', 'privacy-policy', 'your-call', 'firm-call',
   'real-estate-lawyers', 'refund-policy', 'terms', 'traffic-ticket-lawyers', 'wills-estate-lawyers',
   // words the site may use later, and ones people would expect to work
   'about', 'about-us', 'login', 'logout', 'sign-in', 'sign-up', 'signin', 'signup', 'join', 'register', 'dashboard', 'settings', 'search', 'blog', 'help', 'faq', 'support', 'careers',

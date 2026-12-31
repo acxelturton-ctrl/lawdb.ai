@@ -1,6 +1,7 @@
-// The "Book a call" button on a firm's page, under the Call / Website / Directions buttons. Booking is a Featured benefit: a Featured firm that has given an
-// online booking link gets an active, light-gold button that opens it; every other firm gets the same button in a pale gold with muted text and a soft shine, as on lawdb.ca, and
-// tapping it explains how the firm can unlock it. (A link a firm has saved stays saved: it goes live again the moment the firm is Featured.)
+// Booking on a firm's page, under its main buttons. Three cases:
+//  - the firm takes bookings on LawDB (src/lib/calls.js; free for every firm somebody manages): a box with its next open days, each opening the pop-up (firm-call.js);
+//  - otherwise a Featured firm with its own booking page: a light-gold button that opens it (a link a firm has saved stays saved and goes live the moment the firm is Featured);
+//  - otherwise the same button in a pale gold with muted text and a soft shine, and tapping it says how the firm turns bookings on.
 // Like the Profiles box, the snippet carries its own style so it looks the same on database pages and on the hand-built pages the Worker adds it to.
 import { cleanBookingUrl } from '../lib/booking.js';
 
@@ -22,20 +23,28 @@ const CSS = '<style>.li-book-row{margin:10px 0 0;max-width:470px}' +
   '.lw-book-note{margin:8px 0 0;max-width:470px;font:500 13.5px/1.5 Inter,system-ui,sans-serif;color:#5f5f5f}' +
   '</style>';
 
-// The button row for one firm. `url` is whatever is stored; it only counts when the firm is `featured` and the link is valid.
-export function bookingRow({ url, name, managed = false, featured = false }) {
+const dayText = (iso, tz, o) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: tz }).format(new Date(iso));
+// `calls`: what src/lib/calls.js callsOf gives (null when the firm takes no bookings on LawDB)
+function callBox(slug, c) {
+  const free = c.pay.includes('free'), how = { phone: 'by phone', video: 'by video', office: 'at their office' }[c.kind] || 'by phone';
+  const tile = (href, day, a, b, more = '') => `<a class="fc-tile li-book${more}" href="#book${href}" data-book="${day}">${a}${b ? `<small>${b}</small>` : ''}</a>`;
+  const tiles = c.days.slice(0, 3).map((d) => tile(`=${d.day}`, d.day, `<b>${esc(dayText(d.times[0], c.tz, { weekday: 'short' }))}</b><span>${esc(dayText(d.times[0], c.tz, { month: 'short', day: 'numeric' }))}</span>`, d.times.length === 1 ? '1 time' : `${d.times.length} times`)).join('');
+  return `<link rel="stylesheet" href="/firm-call.css?v=1"><div class="fc-box" data-call="${esc(slug)}"><div class="fc-boxhead"><b>Book a call</b><span>${c.minutes} minutes, ${free ? 'free, ' : ''}${how}</span></div>` +
+    (tiles ? `<div class="fc-tiles">${tiles}${tile('', '', '<b>More</b><span>times</span>', '', ' more')}</div>` : '<p class="fc-note">Every open time is taken for the next two weeks. Send them a message instead.</p>') +
+    '</div><script src="/firm-call.js?v=1" defer></script>';
+}
+
+// The booking part of one firm's page. `url` is whatever is stored; it only counts when the firm is `featured` and the link is valid.
+export function bookingRow({ url, name, managed = false, featured = false, slug = '', calls = null }) {
+  if (calls && slug) return callBox(slug, calls);
   const good = cleanBookingUrl(url || '');
   if (featured && good) {
     return `${CSS}<div class="li-book-row"><a class="li-btn li-book" href="${esc(good)}" target="_blank" rel="noopener nofollow" title="Opens ${esc(name)}'s own booking page">${CAL}<span>Book a call</span></a></div>`;
   }
   // The page already has its own "Claim this listing" line right under the buttons, so the note points to it instead of repeating the link.
-  const note = !featured
-    ? (managed
-      ? `${esc(name)} is not a Featured member, so online booking isn&#x27;t available. The owner can unlock it from the dashboard (the first month is free).`
-      : `${esc(name)} is not a Featured member, so online booking isn&#x27;t available. If you run this firm, use &ldquo;Claim this listing&rdquo; below to start a free month and add your booking link.`)
-    : (managed
-      ? `${esc(name)} hasn&#x27;t added an online booking link yet.`
-      : `${esc(name)} hasn&#x27;t added an online booking link yet. If you run this firm, use &ldquo;Claim this listing&rdquo; below to add one.`);
+  const note = managed
+    ? `${esc(name)} hasn&#x27;t opened any call times yet. You can send them a message instead.`
+    : `${esc(name)} hasn&#x27;t opened any call times yet. If you run this firm, use &ldquo;Claim this listing&rdquo; below, then choose when clients can book a call. It&#x27;s free.`;
   return `${CSS}<div class="li-book-row"><button type="button" class="li-btn li-book li-book-off" aria-disabled="true" aria-expanded="false" aria-controls="lw-book-note"><span>Book a call</span></button>` +
     `<p class="lw-book-note" id="lw-book-note" hidden>${note}</p></div>`;
 }

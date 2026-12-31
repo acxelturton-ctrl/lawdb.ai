@@ -30,6 +30,8 @@ const TABLES = {
   firm_images: 'SELECT * FROM firm_images ORDER BY created_at, id', // the files themselves are in the lawdb-images bucket
   firm_jobs: 'SELECT * FROM firm_jobs ORDER BY id', // a firm's job postings (the Jobs board)
   leads: 'SELECT * FROM leads ORDER BY id',
+  firm_calls: 'SELECT * FROM firm_calls ORDER BY firm_slug', // which firms take bookings on their page, and when
+  calls: 'SELECT * FROM calls ORDER BY id', // the booked calls (no personal details: those stay with the message in leads)
   firm_ratings: 'SELECT * FROM firm_ratings ORDER BY user_id, firm_slug',
   follows: 'SELECT * FROM follows ORDER BY user_id, firm_slug',
   saved_stories: 'SELECT * FROM saved_stories ORDER BY user_id, post_id',

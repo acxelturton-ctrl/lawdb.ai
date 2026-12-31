@@ -18,6 +18,7 @@ const ICONS = {
   home: ['M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'],
   chart: ['M4 20V10M10 20V4M16 20v-7M22 20H2'],
   mail: ['M4 5h16v14H4z', 'M4 7l8 6 8-6'],
+  phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z'],
   tag: ['M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z', 'M7.5 7.5h.01'],
   building: ['M4 21V5l8-3 8 3v16', 'M9 21v-5h6v5', 'M8 9h2M14 9h2M8 13h2M14 13h2'],
   card: ['M3 6h18v12H3z', 'M3 10h18', 'M7 15h3'],
@@ -72,7 +73,7 @@ function firmCard(m) {
       h('ul', { class: 'dxc-checks' }, rows.length ? rows.map((r) => h('li', { class: r.done ? 'on' : '' }, h('span', { class: 'dxc-tick', 'aria-hidden': 'true' }, r.done ? icon('check', 13) : null), h('a', { href: `#edit/${m.slug}` }, r.t), r.pts ? h('em', null, `+${r.pts}`) : null))
         : [h('li', { class: 'on' }, h('span', { class: 'dxc-tick', 'aria-hidden': 'true' }, icon('check', 13)), 'Everything is filled in')])) : null,
     h('a', { class: 'dxc-btn', href: `#edit/${m.slug}` }, 'Edit my profile', icon('arrow', 16)),
-    !m.featured && live ? h('div', { class: 'dxc-up' }, h('p', null, lockIcon(14), 'Featured adds your logo, photos, a booking link and the analytics dashboard.'), h('a', { href: `#stats/${m.slug}` }, 'Try it free for 30 days')) : null,
+    !m.featured && live ? h('div', { class: 'dxc-up' }, h('p', null, lockIcon(14), 'Featured adds your logo, photos, your own booking link and the analytics dashboard.'), h('a', { href: `#stats/${m.slug}` }, 'Try it free for 30 days')) : null,
     h('div', { class: 'dxc-pub' }, h('b', null, 'Your public listing'),
       h('div', { class: 'dxc-pubrow' }, logoTile(m), h('div', null, h('span', { class: 'dxc-pubname' }, m.name), h('span', { class: 'dxc-where' }, live ? 'Live on LawDB' : 'Not public yet')),
         live ? h('a', { class: 'dxc-view', href: `/${m.slug}`, target: '_blank', rel: 'noopener', 'aria-label': 'View my public listing' }, 'View', icon('external', 14)) : null)));
@@ -143,6 +144,7 @@ function startList({ user, mine, pending }) {
     ['Create your account', 'Done', true, null],
     ['Find or add your firm', pending ? (callAhead(user) ? `Your request is waiting for approval. Your setup call: ${callTime(user.callAt)}` : 'Your request is waiting for approval. Want a hand meanwhile? The call is free') : 'Search the directory and claim your listing, or add it if it is not there', !!mine.length || pending, mine.length || (pending && callAhead(user)) ? null : pending ? ['#setup', 'Book your free setup call'] : ['#find', 'Find or add my firm']],
     ['Fill in your profile', 'Add a description, practice areas, hours and photos', !!(m && m.strength && m.strength.score >= 70), m ? [`#edit/${m.slug}`, 'Edit my profile'] : null],
+    ['Choose when clients can book a call', 'Free. They pick a time, and you get their name and number', !!(m && m.callState && m.callState !== 'off'), m ? [`#calls/${m.slug}`, 'Choose my call times'] : null],
     ['Start your free month', 'Featured is free for 30 days, with no card needed', !!(m && m.featured), m && !m.featured ? [`#stats/${m.slug}`, 'See what Featured adds'] : null],
   ];
   const done = steps.filter((s) => s[2]).length;
@@ -166,6 +168,8 @@ export function viewDashboard({ user, mine, pending, slug, onPick }) {
   if (!m) return h('div', { class: 'dxh' }, top, startList({ user, mine, pending }), h('div', { class: 'dxh-grid' }, feedCard()));
   const base = `/api/account/firms/${encodeURIComponent(m.slug)}`;
   const grid = h('div', { class: 'dxh-grid' }, firmCard(m), analyticsCard(m, base), marketCard(m), feedCard());
+  // a booked call that is waiting comes before everything else
+  const waiting = m.newCalls ? h('a', { class: 'cl-now', href: `#calls/${m.slug}` }, icon('phone', 20), h('span', null, h('b', null, m.newCalls === 1 ? 'Someone booked a call with you' : `${m.newCalls} people booked a call with you`), h('small', null, 'Confirm it so they know you\u2019ll call.')), icon('arrow', 16)) : null;
   const incomplete = !(m.featured && m.strength && m.strength.score >= 70);
-  return h('div', { class: 'dxh' }, top, incomplete ? startList({ user, mine, pending }) : null, grid);
+  return h('div', { class: 'dxh' }, top, waiting, incomplete ? startList({ user, mine, pending }) : null, grid);
 }

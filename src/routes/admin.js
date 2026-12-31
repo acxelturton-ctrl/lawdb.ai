@@ -17,6 +17,7 @@ import { mergeFirms } from '../lib/firm-merge.js';
 import { linkLocation, unlinkLocation, mainOf, locationsOf } from '../lib/locations.js';
 import { mailInBackground, decisionEmail, verifiedEmail } from '../lib/email.js';
 import { callsByEmail } from '../lib/setup-call.js';
+import { startCalls } from '../lib/calls.js';
 import { applyFirmEdit, prepareNewFirm, insertFirm, CASE_TYPES, FIRM_STATUSES } from '../lib/firm-edit.js';
 import { placeFor } from '../lib/geocode.js';
 import { signinCheck } from '../lib/oauth.js';
@@ -299,7 +300,7 @@ export async function decideMember({ request, env, url, params, exec }) {
   const body = await readJson(request, 1000);
   if (body.status !== 'approved' && body.status !== 'rejected') throw new HttpError(422, "status must be 'approved' or 'rejected'");
   const m = await env.DB.prepare(
-    `SELECT m.id, m.status, m.firm_slug AS slug, u.email, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
+    `SELECT m.id, m.status, m.call_setup AS callSetup, m.firm_slug AS slug, u.email, f.name, f.city, f.status AS firmStatus, f.lat, f.lng, f.data
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug WHERE m.id = ?`
   ).bind(Number.parseInt(params.id, 10)).first();
   if (!m) throw new HttpError(404, 'Request not found');
@@ -329,7 +330,8 @@ export async function decideMember({ request, env, url, params, exec }) {
   writes.push(env.DB.prepare("UPDATE firm_members SET status = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?").bind(body.status, admin.id, m.id));
   await env.DB.batch(writes);
   await audit(env, admin, body.status === 'approved' ? 'member.approve' : 'member.reject', 'firm', m.slug, detail);
-  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !(await callsByEmail(env)).get(m.email) }) });
+  const calls = body.status === 'approved' && await startCalls(env, admin, m.slug, m.callSetup); // the call hours and payment options they chose while signing up
+  if (m.status === 'pending' || body.status === 'approved') mailInBackground(env, exec, { to: m.email, ...decisionEmail(env.SITE_ORIGIN || url.origin, { firmName: m.name, approved: body.status === 'approved', offerCall: !(await callsByEmail(env)).get(m.email), calls }) });
   return reply({ ok: true });
 }
 

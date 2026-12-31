@@ -141,7 +141,7 @@ export async function lockedSummary(env, slug) {
   const from = easternDay(new Date(Date.now() - 29 * 86400000));
   const rows = (await env.DB.prepare("SELECT metric, SUM(n) AS n FROM firm_stats_daily WHERE firm_slug = ? AND day >= ? AND metric IN ('pv', 'visitor', 'ev') GROUP BY metric").bind(slug, from).all()).results;
   const get = (m) => rows.find((r) => r.metric === m)?.n || 0;
-  const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE firm_slug = ? AND status != 'spam' AND created_at >= datetime('now', '-30 days')").bind(slug).first();
+  const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE firm_slug = ? AND status != 'spam' AND form != 'call' AND created_at >= datetime('now', '-30 days')").bind(slug).first();
   return { days: 30, views: get('pv'), visitors: get('visitor'), clicks: get('ev'), inquiries: leads?.n || 0 };
 }
 
@@ -153,7 +153,7 @@ export async function firmAnalytics(env, slug, days) {
   const prevFrom = addDays(from, -days);
   const [stats, leads] = await env.DB.batch([
     env.DB.prepare('SELECT day, metric, k, n FROM firm_stats_daily WHERE firm_slug = ? AND day >= ? AND day <= ?').bind(slug, prevFrom, to),
-    env.DB.prepare("SELECT created_at FROM leads WHERE firm_slug = ? AND status != 'spam' AND created_at >= datetime('now', ?) LIMIT 5000").bind(slug, `-${days * 2 + 1} days`),
+    env.DB.prepare("SELECT created_at FROM leads WHERE firm_slug = ? AND status != 'spam' AND form != 'call' AND created_at >= datetime('now', ?) LIMIT 5000").bind(slug, `-${days * 2 + 1} days`),
   ]);
   const leadDays = leads.results.map((l) => easternDay(new Date(l.created_at.replace(' ', 'T') + 'Z')));
   return buildReport({ rows: stats.results, leadDays, from, to, days });
