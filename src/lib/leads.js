@@ -16,7 +16,7 @@ export async function leadSummary(env, slug) {
             COALESCE(SUM(status = 'new' AND seen_at IS NULL), 0) AS unread,
             COALESCE(SUM(created_at > datetime('now','-7 days')), 0) AS week,
             COALESCE(SUM(created_at > datetime('now','-30 days')), 0) AS month
-     FROM leads WHERE firm_slug = ? AND status != 'spam'`
+     FROM leads WHERE firm_slug = ? AND status != 'spam' AND form != 'call'`
   ).bind(slug).first();
   return { total: r.total, new: r.fresh, unread: r.unread, week: r.week, month: r.month };
 }
@@ -39,8 +39,8 @@ export async function sendLeadDigests(env) {
   const origin = env.SITE_ORIGIN || 'https://lawdb.ai';
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.firm_slug AS slug, u.email, f.name, f.featured AS featured,
-            (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status != 'spam' AND l.created_at > datetime('now','-7 days')) AS week,
-            (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new') AS fresh
+            (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status != 'spam' AND l.form != 'call' AND l.created_at > datetime('now','-7 days')) AS week,
+            (SELECT COUNT(*) FROM leads l WHERE l.firm_slug = m.firm_slug AND l.status = 'new' AND l.form != 'call') AS fresh
      FROM firm_members m JOIN users u ON u.id = m.user_id JOIN firms f ON f.slug = m.firm_slug
      WHERE m.status = 'approved' AND u.disabled = 0 AND f.status = 'live' AND (m.digest_at IS NULL OR m.digest_at < datetime('now','-5 days')) LIMIT 300`
   ).all();

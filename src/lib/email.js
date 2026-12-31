@@ -3,7 +3,7 @@ import { audit } from './audit.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Transactional email through Brevo (sender info@lawdb.ai is verified there).
-export async function sendMail(env, { to, subject, text, html }) {
+export async function sendMail(env, { to, subject, text, html, replyTo }) {
   const recipients = [].concat(to).filter(Boolean);
   if (!recipients.length) return;
   // Local development: do not send, leave a trace the tests (and a developer) can read.
@@ -17,6 +17,7 @@ export async function sendMail(env, { to, subject, text, html }) {
       sender: { name: env.MAIL_FROM_NAME || 'LawDB', email: env.MAIL_FROM_EMAIL || 'info@lawdb.ai' },
       to: recipients.map((email) => ({ email })),
       subject,
+      ...(replyTo ? { replyTo: { email: replyTo } } : {}),
       htmlContent: html,
       textContent: text,
     }),
@@ -35,6 +36,14 @@ export async function sendMail(env, { to, subject, text, html }) {
 // Can this server send mail at all? (The Brevo key is a Cloudflare secret; local development echoes links instead.) The sign-in page uses it to say so
 // honestly instead of promising an email that cannot be sent.
 export const emailConfigured = (env) => env.DEV_ECHO_LINK === '1' || !!(env.BREVO_API_KEY || '').trim();
+
+// Sends now and answers whether it went, for a caller that tries again (src/lib/calls.js). A failure is logged, never thrown.
+export const mailNow = (env, message) =>
+  sendMail(env, message).then(() => true, async (err) => {
+    console.error('mail failed', err);
+    await audit(env, null, 'mail.failed', 'email', [].concat(message.to).join(','), { subject: message.subject, error: String(err.message || err).slice(0, 300) });
+    return false;
+  });
 
 // Fire-and-forget: a mail problem is written to the audit log (Activity tab) and never blocks the action.
 export const mailInBackground = (env, exec, message) =>
@@ -114,13 +123,14 @@ export function newClaimEmail(origin, { email, contactName, jobTitle, firmName, 
 }
 
 // offerCall: they have not booked a setup call yet, so the approval offers it once more
-export function decisionEmail(origin, { firmName, approved, offerCall = false }) {
-  const link = `${origin}/account/`, call = `${origin}/account/#setup`;
+export function decisionEmail(origin, { firmName, approved, offerCall = false, calls = false }) {
+  const link = `${origin}/account/`, call = `${origin}/account/#setup`, times = `${origin}/account/#calls`;
+  const booking = calls ? 'Your call times are on: clients can book a call with you now. We email you each one to confirm.' : 'Clients can book a call with you too, free. Choose the days and hours that suit you:';
   return approved
     ? {
         subject: `You can now manage ${firmName} on LawDB`,
-        text: `Your request was approved. You can now edit ${firmName} and see its inquiries here:\n\n${link}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
-        html: `<p>Your request was approved. You can now edit <b>${esc(firmName)}</b> and see its inquiries.</p>${button(link, 'Open my dashboard')}${offerCall ? `<p style="margin-top:24px">Want a hand with your page? <a href="${call}">Book a free 30-minute setup call</a> and we will go through it with you.</p>` : ''}`,
+        text: `Your request was approved. You can now edit ${firmName} and see its inquiries here:\n\n${link}\n\n${booking}\n${times}${offerCall ? `\n\nWant a hand with your page? Book a free 30-minute setup call:\n${call}` : ''}`,
+        html: `<p>Your request was approved. You can now edit <b>${esc(firmName)}</b> and see its inquiries.</p>${button(link, 'Open my dashboard')}<p>${booking} <a href="${times}">${calls ? 'See my calls' : 'Choose my call times'}</a></p>${offerCall ? `<p style="margin-top:24px">Want a hand with your page? <a href="${call}">Book a free 30-minute setup call</a> and we will go through it with you.</p>` : ''}`,
       }
     : {
         subject: `About your request for ${firmName} on LawDB`,
@@ -233,7 +243,7 @@ export function commentEmail(origin, { slug, firmName, stars, comment }) {
 
 // What a Featured firm gets, as the site does it today (the same list the owner's plan card shows).
 const FEATURED_GETS = [
-  'A page that is yours to customize: a book-a-call button with your own booking link, and your logo, cover and photos',
+  'A page that is yours to customize: your own booking link, and your logo, cover and photos',
   'Listed above Basic firms in search results for your city and case type, with a Featured Partner card at the top of the Find results',
   'First in the live search box, with a gold Featured badge',
   'A gold pin on the map, and a gold tick and Featured badge on your profile',

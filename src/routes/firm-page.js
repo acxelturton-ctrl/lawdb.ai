@@ -13,10 +13,11 @@ import { isReserved } from '../lib/reserved-paths.js';
 import { siblingsOf } from '../lib/locations.js';
 import { firmStats } from '../lib/firm-stats.js';
 import { bookingRow } from '../render/booking.js';
+import { callsOf } from '../lib/calls.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 import { withoutRatings } from '../lib/ratings-switch.js';
 
-const CACHE_GENERATION = 13; // 13: the navy and gold logo; 12: covers that are a flat graphic are shown whole; 11: the look of lawdb.ca's profile pages, and logos that fill their badge; 10: 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
+const CACHE_GENERATION = 14; // 14: booking on the page, and ways to pay; 13: the navy and gold logo; 12: covers that are a flat graphic are shown whole; 11: the look of lawdb.ca's profile pages, and logos that fill their badge; 10: 10: every contact button opens the form, the map has the firm in the middle, the new menu; 9: the contact form says whether the firm was told; 8: the Locations card, by state; 7: the profile map is a still picture with pins, a card and a View on <city> map button; 6: no bottom Call / Request a consultation bar on phones; 5: a firm with a live job has a Jobs tab; 4: tab bar and tab pages; 3: one page for every firm (the hand-built path is gone); 2: Book a call is locked until a firm is Featured
 
 const ttlOf = (env) => {
   const n = Number(env.PUBLIC_CACHE_TTL ?? 60);
@@ -83,12 +84,12 @@ export async function firmForLawyer(env, slug) {
     const row = await env.DB.prepare("SELECT data, about, featured FROM firms WHERE slug = ? AND status = 'live'").bind(slug).first();
     if (!row) return null;
     const firm = withoutRatings(JSON.parse(row.data));
-    const [managed, verified, posts, lawyers, jobs, nearby] = await Promise.all([
-      managedBy(env, slug), getVerification(env, slug).then(publicView), feedPosts(env, slug, 20), listLawyers(env, slug), liveJobsOfFirm(env, slug).catch(() => []), nearbyFirms(env, firm),
+    const [managed, verified, posts, lawyers, jobs, nearby, calls] = await Promise.all([
+      managedBy(env, slug), getVerification(env, slug).then(publicView), feedPosts(env, slug, 20), listLawyers(env, slug), liveJobsOfFirm(env, slug).catch(() => []), nearbyFirms(env, firm), callsOf(env, slug).catch(() => null),
     ]);
     return {
       firm, managed, verified, lawyers, nearby, tabs: tabsFor(firm, posts.length, lawyers.length, jobs.length), counts: { lawyers: lawyers.length, articles: posts.length, jobs: jobs.length },
-      booking: bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured }),
+      booking: bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured, slug, calls }),
     };
   } catch (err) {
     console.error('firm of a lawyer: lookup failed', slug, err);
@@ -142,6 +143,8 @@ export async function firmPage({ request, env, ctx }) {
   if (row && row.status === 'hidden') return env.ASSETS.fetch(new Request(url.origin + '/__hidden-firm__'));
   if (!row || row.status !== 'live') return env.ASSETS.fetch(request);
 
+  // the open call times of a firm that takes bookings (src/lib/calls.js); the page always works without them
+  const calls = await callsOf(env, m[1]).catch((err) => { console.error('call times lookup failed', m[1], err); return null; });
   const managed = await managedBy(env, m[1]); // someone from the firm has an approved account for it: the badge on the cover, the claim line, the booking
   let html;
   try {
@@ -172,7 +175,7 @@ export async function firmPage({ request, env, ctx }) {
       'x-lawdb-source': 'database',
       ...(held ? { 'x-robots-tag': 'noindex, follow' } : {}),
     },
-  }), m[1], managed, bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured }));
+  }), m[1], managed, bookingRow({ url: bookingUrlOf(row), name: nameOf(row), managed, featured: !!row.featured, slug: m[1], calls }));
   if (ttl > 0) ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
 }

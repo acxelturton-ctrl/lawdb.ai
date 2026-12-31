@@ -4,6 +4,9 @@
 // src/routes/   public.js (no login), auth.js (sign in/out), account.js (firm owners), admin.js (admins only)
 
 import * as bookCall from './routes/book-call.js';
+import * as calls from './routes/calls.js';
+import { runCallJobs } from './lib/calls.js';
+import { mailNow } from './lib/email.js';
 import * as homeNews from './routes/home-news.js';
 import * as ai from './routes/ai.js';
 import * as network from './routes/network.js';
@@ -87,6 +90,14 @@ const ROUTES = [
   route('GET', '/api/news-cards.js', homeNews.newsCardsJs),
   route('POST', '/api/ai/match', ai.match),
   route('POST', '/api/leads', pub.createLead),
+  route('GET', '/api/openings', calls.openings),
+  route('GET', '/api/calls/:slug', calls.times),
+  route('POST', '/api/calls/:slug', calls.make),
+  route('GET', '/api/call/:token', calls.callGet),
+  route('GET', '/api/call/:token/calendar.ics', calls.callCalendar),
+  route('POST', '/api/call/:token/:act', calls.callDo),
+  route('GET', '/api/firm-call/:token', calls.firmCallGet),
+  route('POST', '/api/firm-call/:token/:act', calls.firmCallDo),
   route('POST', '/api/a', stats.collect),
 
   route('GET', '/api/marketplace/form', marketplace.form),
@@ -146,6 +157,8 @@ const ROUTES = [
   route('PUT', '/api/admin/firms/:slug/verification', admin.verificationSet),
   route('DELETE', '/api/admin/firms/:slug/verification', admin.verificationRemove),
   route('DELETE', '/api/admin/firms/:slug/trial', admin.trialEnd),
+  route('GET', '/api/admin/firms/:slug/calls', calls.adminGet),
+  route('PUT', '/api/admin/firms/:slug/calls', calls.adminSave),
   route('GET', '/api/admin/trials', admin.trialsList),
   route('POST', '/api/admin/firms', admin.createFirm),
   route('POST', '/api/admin/firms/import', admin.importFirms),
@@ -202,6 +215,9 @@ const ROUTES = [
   route('GET', '/api/account/firms/:slug/live-preview', livePreview),
   route('GET', '/api/account/firms/:slug/locations', account.locationsGet),
   route('POST', '/api/account/firms/:slug/locations', account.locationAdd),
+  route('GET', '/api/account/firms/:slug/calls', calls.ownerGet),
+  route('PUT', '/api/account/firms/:slug/calls', calls.ownerSave),
+  route('POST', '/api/account/firms/:slug/calls/:id/:act', calls.ownerDo),
   route('GET', '/api/account/firms/:slug/leads', account.listLeads),
   route('GET', '/api/account/firms/:slug/leads.csv', account.exportLeads),
   route('GET', '/api/account/firms/:slug/plan', account.planGet),
@@ -269,13 +285,14 @@ const ROUTES = [
 ];
 
 export default {
-  // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder;
+  // Cloudflare cron triggers: 07:17 UTC housekeeping, blogs and backup; 07:37 UTC Google Search Console (sitemap and page checks); every 5 minutes the blog finder, the marketplace alerts and the booked calls (confirmations that ran out, reminders);
   // at 7 past every hour the free months (ending and warning) and the weekly owner reports.
   // They are separate runs so each stays within the platform's limit on outgoing requests.
   async scheduled(event, env, ctx) {
     if (!env.DB) return; // preview mode: nothing to run without a database
     ctx.waitUntil(event.cron === '37 7 * * *' ? searchNightly(env).catch((err) => console.error('search console run failed', err))
-      : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), processAlerts(env).catch((err) => console.error('marketplace alerts failed', err))])
+      : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), processAlerts(env).catch((err) => console.error('marketplace alerts failed', err)),
+        runCallJobs(env, { origin: env.SITE_ORIGIN || 'https://lawdb.ai', mail: (m) => mailNow(env, m) }).catch((err) => console.error('calls run failed', err))])
       // every minute: the address shortener (only does anything while the owner has switched it on) and, two minutes past every fifth minute, the jobs finder (one firm's website a run).
       // It shares this trigger because the account allows only so many cron triggers; each run has its own limit on outgoing requests.
       : event.cron === '* * * * *' ? Promise.all([shortenSlugs(env).catch((err) => console.error('address shortening failed', err)), new Date(event.scheduledTime).getUTCMinutes() % 5 === 2 ? jobsFinderTick(env).catch((err) => console.error('jobs finder run failed', err)) : null])

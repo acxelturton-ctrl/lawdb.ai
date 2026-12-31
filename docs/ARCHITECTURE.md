@@ -148,3 +148,13 @@ Tests: `scripts/test-passwords.mjs`. Migration: `migrations/0006_passwords.sql`.
 - **Jobs on the home page** (`src/lib/home-jobs.js`, `src/render/home-jobs.js`): a sideways row after the second story, one job per firm, Featured first.
 - **Menu:** the order is checked on every page by `scripts/test-menu.mjs`. About Us and Contact Us stay last. LawDB AI is the round button only.
 - `/add` goes to List Your Firm.
+
+## Calls booked on a firm's page (from lawdb.ca, 31 December 2026)
+
+Free for every firm somebody manages. The firm chooses its days and hours under **Calls** in the dashboard (or while claiming or adding its firm); clients pick a time on the firm's page, the firm confirms with one tap.
+
+- **Pieces:** `src/lib/calls.js` (the engine and the five-minute job `runCallJobs`), `src/lib/call-times.js` (hours, time zones by state, federal holidays, calendar file), `src/lib/call-text.js` + `src/lib/email-look.js` (the emails), `src/routes/calls.js`, `src/render/booking.js` (the box on the page), `firm-call.js`/`.css` (the pop-up), `your-call.html`/`.js` (the page both sides reach from their emails), `account/calls.js` (the dashboard, also in the admin's profile editor). Tables `firm_calls` and `calls`, and `firm_members.call_setup` (migration 0010).
+- **Rules:** a firm has 24 working hours to confirm, never later than two hours before the call; one nudge halfway; then the person is offered another time or another firm. Reminders a day and an hour before. Afterwards the person is asked whether the firm called. Two different people let down switches the firm's bookings off (`held`) and only the admin can turn them on again. A firm our emails never reached is not blamed. An email that fails is kept and tried again after 5, 15, 45, 120 and 360 minutes.
+- **A booked call is also a row in `leads`** with `form = 'call'` (that is where the personal details live, and they are removed with it). Counts and lists of inquiries leave those out; `/api/leads` cannot create one.
+- **Ways to pay** (`src/lib/pay.js`, `data.pay`): only what the firm ticked. Shown on its page and cards. The home page and the Find page ask "How would you like to pay?": firms that offer it come first and nobody is hidden. `/api/openings` carries the open days and the ways to pay to the map.
+- **A firm's own booking link** stays a Featured benefit and is used only when the firm takes no bookings on LawDB.

@@ -31,7 +31,7 @@ export async function getTrial(env, slug) {
 export async function usageSince(env, slug, startedAt) {
   const day = easternDay(parse(startedAt));
   const rows = (await env.DB.prepare("SELECT metric, SUM(n) AS n FROM firm_stats_daily WHERE firm_slug = ? AND day >= ? AND metric IN ('pv', 'ev') GROUP BY metric").bind(slug, day).all()).results;
-  const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE firm_slug = ? AND status != 'spam' AND created_at >= ?").bind(slug, startedAt).first();
+  const leads = await env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE firm_slug = ? AND status != 'spam' AND form != 'call' AND created_at >= ?").bind(slug, startedAt).first();
   const get = (m) => rows.find((r) => r.metric === m)?.n || 0;
   return { views: get('pv'), clicks: get('ev'), inquiries: leads?.n || 0 };
 }

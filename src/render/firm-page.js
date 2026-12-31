@@ -3,6 +3,7 @@
 import { cleanDetails } from '../lib/details.js';
 import { splitAddress } from '../lib/locations.js';
 import { AVAILABILITY } from '../lib/profile-strength.js';
+import { payOf, payLabel } from '../lib/pay.js';
 import * as C from './firm-chunks.generated.js';
 import { renderFirmArticlesPage } from './blog-cards.js';
 import { tabNavHtml, tabMeta, tabPath, lawyerPath, lawyersBodyHtml, TABNAV_CSS } from './firm-tabs.js';
@@ -375,6 +376,7 @@ function glanceHtml(f, { lawyersShown = false } = {}) {
     num(f.rating) > 0 && num(f.count) > 0 ? row('Google rating', `<span><b>${num(f.rating).toFixed(1)}</b> from ${num(f.count)} Google reviews</span>`) : '',
     Object.hasOwn(AVAILABILITY, f.availability) ? row('Availability', esc(AVAILABILITY[f.availability])) : '',
     f.virtual === true ? row('Virtual consultations', 'Available') : '',
+    payOf(f.pay).length ? row('Ways to pay', esc(payOf(f.pay).map(payLabel).join(', '))) : '', // only what the firm itself ticked
     know.length ? row('Good to know', `<span title="Stated on the firm's own website">${know.join(', ')}</span>`) : '',
     d.founded ? row('Founded', String(d.founded)) : '',
     d.lawyers && !lawyersShown ? row('Lawyers named by the firm', `<ul>${d.lawyers.slice(0, 10).map((l) => `<li>${esc(l.name)}${l.title ? ` <span style="color:#5f5f5f">(${esc(l.title)})</span>` : ''}</li>`).join('')}</ul>`) : '',

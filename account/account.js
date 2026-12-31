@@ -6,6 +6,7 @@ import { analyticsView, analyticsPreview } from '/admin/firm-analytics.js';
 import { viewPro } from '/account/network.js';
 import { viewMarketplace } from '/account/marketplace.js';
 import { viewJobs } from '/account/jobs.js';
+import { callSetup, callsScreen } from '/account/calls.js';
 import { profileEditor } from '/admin/profile-editor.js';
 import { viewDashboard, icon as ico } from '/account/dashboard.js';
 import { viewSetupCall, callAhead, callTime } from '/account/setup-call.js';
@@ -178,6 +179,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
   document.body.classList.add('ap', 'ap-in', 'dash'); // hides the public header and footer on these pages (see msp.css)
   const mine = approved();
   const fresh = mine.reduce((n, m) => n + (m.newLeads || 0), 0);
+  const booked = mine.reduce((n, m) => n + (m.newCalls || 0), 0); // calls waiting to be confirmed
   const unlocked = mine.some((m) => m.featured);
   const root = h('div', { class: 'dx' });
   const closeNav = () => root.classList.remove('dx-open');
@@ -190,6 +192,7 @@ function shell(active, content, { wide = false, full = false } = {}) {
     brand(),
     link('dashboard', 'Dashboard', 'home'),
     link('firms', mine.length > 1 ? 'My firms' : mine.length ? 'My firm' : 'Your firm', 'building'),
+    mine.length ? link('calls', 'Calls', 'phone', { count: booked }) : null, // open to every plan
     link('stats', 'Analytics', 'chart', { lock: !unlocked }),
     link('leads', 'Inquiries', 'mail', { lock: !unlocked, count: fresh }),
     link('pro', 'Connect', 'people', { lock: !unlocked }),
@@ -225,6 +228,19 @@ function pickedSlug() {
   try { s = sessionStorage.getItem(PICK); } catch (e) { /* not remembered */ }
   const mine = approved();
   return (mine.find((m) => m.slug === s) || mine[0] || {}).slug || '';
+}
+
+// Calls: when clients can book a call, and every call they booked (account/calls.js), for one firm at a time. Open to every plan.
+async function viewCallsTab(slug) {
+  const mine = approved(), title = h('h1', null, 'Calls');
+  if (!mine.length) {
+    const waiting = memberships.some((m) => m.status === 'pending');
+    return h('div', null, title, h('div', { class: 'card' }, h('h2', null, 'Let clients book a call with you'), h('p', { class: 'muted' }, waiting ? 'Your request to manage a firm is waiting for approval. As soon as it is approved, your call times go on your page.' : 'You choose the days and hours. Clients pick one, and we email you their name and number. It\u2019s free for every firm on LawDB.'),
+      waiting ? null : h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))));
+  }
+  const m = mine.find((x) => x.slug === slug) || mine.find((x) => x.slug === pickedSlug()) || mine[0];
+  const choose = mine.length > 1 ? h('label', { class: 'dxh-pick' }, h('span', null, 'Firm'), h('select', { 'aria-label': 'Choose a firm', onchange: (e) => { location.hash = `#calls/${e.target.value}`; } }, mine.map((x) => h('option', { value: x.slug, selected: x.slug === m.slug }, x.name)))) : null;
+  return h('div', null, title, choose, await callsScreen(`/api/account/firms/${encodeURIComponent(m.slug)}/calls`, { onChange: (d) => { m.callState = d.set ? d.state : 'off'; m.newCalls = d.calls.filter((c) => c.status === 'waiting').length; } }));
 }
 
 // Jobs: post, edit, close and renew the firm's openings (account/jobs.js), for one firm at a time. Someone who manages no firm yet is shown the way to the open jobs.
@@ -270,8 +286,8 @@ function viewFirms() {
         h('a', { href: '#find' }, h('button', { class: 'primary', type: 'button' }, 'Find or add my firm'))),
       h('div', { class: 'card' }, h('h2', null, 'What you get once it is yours'),
         h('div', { class: 'fx-two' },
-          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'Every inquiry emailed to you', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
-          h('div', null, h('b', null, 'Featured, with a free first month'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'A booking link and the Book a call button', 'Inquiries to a second email address', 'The analytics dashboard: views, clicks, where visitors come from', 'The inquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
+          h('div', null, h('b', null, 'Basic, free'), h('ul', { class: 'fx-list' }, ['Keep your name, phone, address, website and hours up to date', 'Write your own description and tagline', 'Clients can book a call with you, at times you choose', 'Every inquiry emailed to you', 'Your blog posts shown as cards', 'Your totals for the last 30 days'].map((t) => row(t, false)))),
+          h('div', null, h('b', null, 'Featured, with a free first month'), h('ul', { class: 'fx-list' }, ['Your logo, cover and photos', 'Your own booking link, if you use a calendar like Calendly', 'Inquiries to a second email address', 'The analytics dashboard: views, clicks, where visitors come from', 'The inquiries inbox, with notes and export', 'Placed above Basic firms in your city'].map((t) => row(t, true))))),
         h('p', { class: 'muted' }, 'Curious? Open ', h('a', { href: '#stats' }, 'Analytics'), ' to see the dashboard with sample numbers.')));
   }
   const msgNow = flash ? note('msg-ok', flash) : null;
@@ -285,7 +301,7 @@ function viewFirms() {
       h('p', { class: 'muted' }, where(m)), state,
       m.status === 'approved' && m.firmStatus === 'live' && connectCard(m),
       m.status === 'approved' && m.strength && strengthLine(m),
-      m.status === 'approved' && !m.featured && m.firmStatus === 'live' && h('p', { class: 'muted fx-lockline' }, lockIcon(13), ' Locked on Basic: a booking link, pictures, a second inquiry email, the analytics dashboard and the inquiries inbox.'),
+      m.status === 'approved' && !m.featured && m.firmStatus === 'live' && h('p', { class: 'muted fx-lockline' }, lockIcon(13), ' Locked on Basic: your own booking link, pictures, a second inquiry email, the analytics dashboard and the inquiries inbox.'),
       m.status === 'approved' && h('div', { class: 'row' },
         h('a', { href: `#edit/${m.slug}` }, h('button', { class: 'primary', type: 'button' }, 'Edit my profile')),
         h('a', { href: `#stats/${m.slug}` }, h('button', { type: 'button' }, !m.featured && m.firmStatus === 'live' ? 'Analytics and free month' : 'Analytics')),
@@ -330,26 +346,26 @@ function viewFind(slug) {
   }
 
   function claimForm(firm) {
-    const c = contactFields();
+    const c = contactFields(), calls = callSetup();
     const out = h('div');
     const go = h('button', { class: 'primary', type: 'submit' }, 'Ask to manage this firm');
     panel.replaceChildren(h('form', { class: 'card', onsubmit: async (e) => {
       e.preventDefault();
       go.disabled = true;
       try {
-        const r = await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get() });
+        const r = await api('POST', '/api/account/claims', { slug: firm.slug, ...c.get(), callSetup: calls.get() });
         await loadMe();
         flash = r.status === 'approved' ? `You now manage ${firm.name}. Welcome to LawDB!` : null;
         location.hash = '#setup/' + firm.slug;
       } catch (err) { out.replaceChildren(note('msg-err', err.message)); go.disabled = false; }
     } },
       h('h2', null, firm.name), h('p', { class: 'muted' }, `${firm.city}, ${firm.state}. Signed in with your firm email (the same domain as the firm's website)? You are approved at once. With any other email we check the request and email you when it is approved.`),
-      c.el, h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
+      c.el, calls.el, h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function addForm() {
-    const c = contactFields();
+    const c = contactFields(), calls = callSetup();
     const out = h('div');
     const f = {
       name: h('input', { type: 'text', required: true, maxlength: 200 }),
@@ -369,7 +385,7 @@ function viewFind(slug) {
       go.disabled = true;
       try {
         const payload = {
-          ...c.get(), name: f.name.value, city: f.city.value, state: f.state.value, address: f.address.value, phone: f.phone.value,
+          ...c.get(), callSetup: calls.get(), name: f.name.value, city: f.city.value, state: f.state.value, address: f.address.value, phone: f.phone.value,
           website: f.website.value, tags: splitTags(f.tags.value), caseTypes: cats.get(), about: f.about.value,
         };
         if (hrs.anyOpen()) payload.hours = hrs.get();
@@ -386,7 +402,7 @@ function viewFind(slug) {
       field('Firm name', f.name), field('City', f.city), field('State', f.state), field('Address', f.address), field('Phone', f.phone), field('Website', f.website),
       field('Practice areas (comma separated)', f.tags), h('label', null, 'Categories'), cats.el,
       field('About the firm', f.about, 'A few sentences clients will read on your page.'),
-      h('label', null, 'Opening hours'), hrs.el,
+      h('label', null, 'Opening hours'), hrs.el, calls.el,
       h('h3', null, 'About you'), c.el,
       h('div', { class: 'row' }, go, h('button', { type: 'button', onclick: () => panel.replaceChildren() }, 'Cancel')), out));
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -872,7 +888,7 @@ async function render() {
   document.body.classList.toggle('lw-focus', !!(user && !user.onboarded));
   if (user && !user.onboarded) return renderWizard();
   const [name, arg, sub] = location.hash.slice(1).split('/');
-  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace', 'jobs'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
+  const tab = ['feed', 'network', 'saved', 'profile', 'find', 'leads', 'stats', 'pro', 'marketplace', 'jobs', 'calls'].includes(name) ? name : name === 'following' ? 'network' : name === 'password' ? 'profile' : name === 'firms' || name === 'edit' || name === 'setup' ? 'firms' : 'dashboard';
   mount(shell(tab, h('p', { class: 'muted' }, 'Loading…')));
   try {
     let view;
@@ -885,6 +901,7 @@ async function render() {
     else if (name === 'leads') view = await viewLeads(arg);
     else if (name === 'stats') view = viewStats(arg);
     else if (name === 'jobs') view = await viewJobsTab(arg);
+    else if (name === 'calls') view = await viewCallsTab(arg);
     else if (name === 'marketplace') view = await viewMarketplace({ mine: approved(), slug: arg });
     else if (name === 'pro') view = await viewPro({ mine: approved(), slug: arg, tab: sub, onPlanChange: () => loadMe().catch(() => {}) });
     else if (name === 'setup') { // the last step after asking to manage or add a firm, and where the approval email's button leads

@@ -9,6 +9,7 @@
 // SECURITY: every value is put in with text nodes or element properties, never innerHTML.
 
 import { verificationPanel } from './verification-panel.js';
+import { callsScreen } from '/account/calls.js';
 import { h, api, when, note, hoursEditor, categoryChecks, splitTags, picturesPanel, feedPanel, planPanel, startFreeMonth, STATES } from './ui.js';
 
 // The languages an owner can pick, and the availability choices. Kept in step with src/lib/details.js (LANGUAGES) and src/lib/profile-strength.js
@@ -373,12 +374,19 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
   const web = card('Website & Blog', 'globe',
     fld('Website', c.website),
     !isNew && fld('Booking link', c.bookingUrl,
-      admin && !firm.featured ? 'Optional. Saved, but the Book a call button only works on the page while the firm is Featured.' : 'Optional. Your calendar or booking page. It turns on the Book a call button.',
-      locked ? lockNote(firm.bookingUrl ? 'Your booking link is saved, but the Book a call button on your page stays locked until your listing is Featured.' : 'A booking link needs Featured. Until then the Book a call button on your page stays locked.') : null),
+      admin && !firm.featured ? 'Optional. Your own booking page: it is only used while the firm is Featured and takes no bookings on LawDB.' : 'Optional. Your own calendar or booking page. It is used when you take no bookings on LawDB.',
+      locked ? lockNote(firm.bookingUrl ? 'Your booking link is saved. It goes live when your listing is Featured. You can take bookings on LawDB now, free: open Calls in the menu.' : 'Using your own booking page needs Featured. You can take bookings on LawDB now, free: open Calls in the menu.') : null),
     !isNew && h('div', { class: 'ed-sub-h' }, 'Profiles'),
     !isNew && SOCIALS.map(([k, label]) => fld(label, social[k])),
     !isNew && h('div', { class: 'ed-sub-h' }, 'Blog feed'),
     !isNew && feedPanel(`${base}/feed`));
+
+  // ---- Booking on the page, for the admin (a firm has its own Calls screen in the menu)
+  const booking = admin && !isNew && (() => {
+    const box = h('div', null, h('p', { class: 'muted' }, 'Loading\u2026'));
+    callsScreen(`/api/admin/firms/${encodeURIComponent(data.slug)}/calls`, { admin: true }).then((el) => box.replaceChildren(el)).catch((err) => box.replaceChildren(note('msg-err', err.message)));
+    return card('Booked calls', 'clock', box);
+  })();
 
   // ---- Location
   const cityPath = () => `/${PROV_SLUG[c.state.value] || ''}/${citySlug(c.city.value)}/`;
@@ -449,7 +457,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
     const item = (t) => h('li', null, icon('lock'), t);
     return h('div', { class: 'ed-unlock' },
       h('div', null, h('b', null, 'Locked on the Basic plan'), h('p', { class: 'muted' }, 'On Basic you write your own description and tagline and keep your facts up to date here: name, phone, address, website, practice areas, opening hours and social profiles. Featured unlocks:')),
-      h('ul', null, ['A booking link and the Book a call button', 'Profile pictures: logo, cover and photos', 'Sending inquiries to a second email address', 'The analytics dashboard', 'The inquiries inbox, with notes and export', 'A page for every office, with one plan'].map(item)),
+      h('ul', null, ['A link to your own booking page', 'Profile pictures: logo, cover and photos', 'Sending inquiries to a second email address', 'The analytics dashboard', 'The inquiries inbox, with notes and export', 'A page for every office, with one plan'].map(item)),
       cta);
   })();
 
@@ -469,7 +477,7 @@ export function profileEditor({ mode, data, base, onSaved, onCreated, flash }) {
 
   const verifyPanel = isNew ? null : verificationPanel({ mode: mode === 'admin' ? 'admin' : 'owner', base });
 
-  form.append(...[head, strengthStrip, verifyPanel, flash ? note('msg-ok', flash) : null, unlockBanner, imagesBar, mode === 'owner' && !isNew ? locationsPanel() : null, grid, out, h('p', { class: 'muted ed-foot' }, 'Your rating and review count come from Google and update on their own.'), bar].filter(Boolean));
+  form.append(...[head, strengthStrip, verifyPanel, flash ? note('msg-ok', flash) : null, unlockBanner, imagesBar, mode === 'owner' && !isNew ? locationsPanel() : null, grid, booking, out, h('p', { class: 'muted ed-foot' }, 'Your rating and review count come from Google and update on their own.'), bar].filter(Boolean));
   // The plan (and what Featured adds) is one tap away at the top, not a page-long card in front of the form.
   const plan = mode === 'owner' && h('details', { class: 'ed-collapse ed-plan' }, h('summary', null, 'Your plan: ', h('b', null, firm.featured ? 'Featured' : 'Basic (free)'), !firm.featured && h('span', { class: 'ed-plan-cta' }, 'See what Featured adds')), h('div', { class: 'inner' }, planPanel(`${base}/plan`)));
   planEl = plan || null;

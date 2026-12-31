@@ -48,7 +48,7 @@ eq(await authRoutes.providers({ env: { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECR
 
 // ---- a D1-shaped wrapper over SQLite
 const raw = new DatabaseSync(':memory:');
-for (const f of ['0001_schema.sql', '0002_network.sql', '0006_passwords.sql']) raw.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+for (const f of ['0001_schema.sql', '0002_network.sql', '0006_passwords.sql', '0010_firm_calls.sql']) raw.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
 const plainRow = (r) => (r ? { ...r } : r);
 class Stmt {
   constructor(sql) { this.sql = sql; this.args = []; }

@@ -71,7 +71,7 @@ export async function createLead({ request, env, url, exec }) {
   const email = str(input.email, 254);
   const phone = str(input.phone, LIMITS.phone);
   const message = str(input.message, LIMITS.message);
-  const form = str(input.form, 50) || 'contact';
+  const asked = str(input.form, 50) || 'contact', form = asked === 'call' ? 'contact' : asked; // 'call' is kept for calls booked on a firm's page (src/lib/calls.js)
   const page = str(input.page, LIMITS.page) || request.headers.get('referer') || '';
 
   if (!name) throw new HttpError(422, 'Name is required');
