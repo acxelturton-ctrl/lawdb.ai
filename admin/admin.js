@@ -1253,7 +1253,7 @@ async function viewNews() {
 
   return h('div', null, h('h1', null, 'News'),
     h('div', { class: 'card' },
-      h('p', { class: 'muted' }, 'LawDB News shows blog cards: a headline, a short preview and a link to the full article on the firm\'s own website. Featured firms are added automatically; you can add any other firm too.'),
+      h('p', { class: 'muted' }, 'LawDB News shows blog cards: a headline, a short preview and a link to the full article on the firm\'s own website. The page keeps about 1,000 chosen articles from every firm below, and swaps in better ones on its own. A Featured firm always has its articles there.'),
       h('label', { class: 'check', for: 'news-only' }, only, 'Show Featured members only'),
       h('p', { class: 'muted' }, 'Tick this when you want the page limited to Featured members. Until then it shows every firm below that is switched on.'),
       h('div', { class: 'row' }, h('a', { href: '/news', target: '_blank', rel: 'noopener' }, 'Open LawDB News')), out),

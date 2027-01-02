@@ -86,19 +86,18 @@ export function rankPosts(rows, { type = '', now = Date.now(), perFirm = PER_FIR
 
 export const isPracticeType = (t) => Object.prototype.hasOwnProperty.call(PRACTICE, t);
 
-// Every visible article that has a picture, newest 600, with what is needed to rank its firm. The same visibility rule as LawDB News.
-// state: only that state's firms (the newest 600 of the whole country hold too few for one state).
+// The articles chosen for LawDB News (src/lib/news-picks.js, about 1,000 in all), with what is needed to rank their firms. state: only that state's firms.
 export async function loadCandidates(env, { state = '' } = {}) {
   const query = env.DB.prepare(
     `SELECT p.id, p.firm_slug AS firmSlug, json_extract(f.data, '$.name') AS firmName, f.featured AS featured, ff.source AS source,
             p.title, p.url, p.published_at AS publishedAt, p.excerpt, p.image_url AS image, json_extract(f.data, '$.src') AS logo, json_extract(f.data, '$.website') AS website, f.city AS city, f.state AS state,
             f.rating AS rating, f.review_count AS reviewCount, f.about AS about,
             (json_extract(f.data, '$.details') IS NOT NULL) AS hasDetails, (json_extract(f.data, '$.src') IS NOT NULL) AS hasLogo,
-            (json_extract(f.data, '$.heroImage') IS NOT NULL) AS hasCover, (f.hours IS NOT NULL) AS hasHours, json_extract(f.data, '$.caseTypes') AS ct
-     FROM firm_posts p JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
+            (json_extract(f.data, '$.heroImage') IS NOT NULL) AS hasCover, (f.hours IS NOT NULL) AS hasHours, json_extract(f.data, '$.caseTypes') AS ct, k.topic AS topic
+     FROM news_picks k JOIN firm_posts p ON p.id = k.post_id JOIN firm_feeds ff ON ff.firm_slug = p.firm_slug AND ff.enabled = 1
      JOIN firms f ON f.slug = p.firm_slug AND f.status = 'live' AND (ff.page_only = 0 OR f.featured = 1)
-     WHERE p.image_url IS NOT NULL AND p.image_url != ''${state ? ' AND f.state = ?' : ''}
-     ORDER BY p.published_at DESC, p.id DESC LIMIT 600`
+     WHERE k.picked = 1 AND p.image_url IS NOT NULL AND p.image_url != ''${state ? ' AND f.state = ?' : ''}
+     ORDER BY p.published_at DESC, p.id DESC LIMIT 1500`
   );
   const { results } = await (state ? query.bind(state) : query).all();
   const seen = new Set();

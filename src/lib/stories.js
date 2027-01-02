@@ -16,6 +16,19 @@ export function parseStoryPath(pathname) {
 export const STORY_INDEXABLE_SQL = "(f.featured = 1 OR (ff.source = 'manual' AND ff.page_only = 0))";
 export const isIndexableStory = (r) => !!(r.featured || r.source === 'manual');
 
+// A preview without what blog software and templates put around it: the headline said again, "Key Takeaways:", "The post ... first appeared on ...", a by-line, a "free consult" line.
+const LEAD = /^(?:(?:key (?:takeaways?|points?|facts)|quick (?:summary|answer|overview)|tl;?dr|at a glance|(?:summary|overview|introduction)(?=\s*[:.\u2013\u2014-])|table of contents|last updated[^.]{0,40}|(?:reading time|estimated read)[^.]{0,20})\s*[:.\u2013\u2014-]*\s*)+(?=[A-Z0-9"\u201c])/i;
+export function tidyPreview(excerpt, title = '') {
+  let s = String(excerpt || '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s*The post .{5,300}? (?:first )?appeared (?:first )?on .*$/i, '').replace(/\s*(?:Continue reading|Read more)\b.{0,160}$/i, '').replace(/(?:^|(?<=[.!?] ))(?:Free (?:consult(?:ation)?s?|case (?:review|evaluation))|Call (?:us )?(?:now|today))[^.!?]{0,60}[.!]/gi, '').trim();
+  for (let i = 0; i < 2; i++) {
+    const t = String(title || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 12 && s.toLowerCase().startsWith(t.toLowerCase())) s = s.slice(t.length).replace(/^[\s:.|\u2013\u2014-]+/, '');
+    s = s.replace(LEAD, '');
+  }
+  return s.trim();
+}
+
 // A WordPress site's untouched first post is not news.
 export const isPlaceholderTitle = (t) => /^\s*(hello,? world!?|sample page|test( post)?)\s*$/i.test(String(t || ''));
 
