@@ -1,10 +1,11 @@
 // The LawDB News feed on the home page, right under the hero (ranking in src/lib/home-feed.js): the first 15 best-ranked cards are put into the page
 // when it is served, and the page asks for the next 15 each time the reader nears the bottom (or presses Load more): GET /api/home-news?offset=15&type=.
-// Picking a practice area starts the feed again for that area. The News page (/news) has everything.
+// Picking a practice area starts the feed again for that area. The News page (/news) has all of the chosen articles.
 import { loadCandidates, rankPosts, isPracticeType } from '../lib/home-feed.js';
 import { newsCardsHtml, DIALOG_CSS, STORY_JS, dialogHtml } from '../render/news-page.js';
 import { BLOG_CSS } from '../render/blog-cards.js';
 import { storyPath } from '../lib/stories.js';
+import { seedPicks } from '../lib/news-curate.js';
 import { safePostUrl } from '../render/blog-cards.js';
 import { STATES } from '../lib/us.js';
 import { PRACTICE_NOUN } from '../lib/hubs.js';
@@ -20,9 +21,20 @@ const ttlOf = (env) => {
   return Number.isFinite(n) && n >= 0 ? n : 60;
 };
 
+// The chosen articles; a database that has none yet gets the first choice right away (src/lib/news-curate.js).
+async function articles(env, where) {
+  const rows = await loadCandidates(env, where);
+  return !rows.length && await seedPicks(env) ? loadCandidates(env, where) : rows;
+}
+
+// The home page's topic buttons pick by what the article is about, not by what its firm also does.
+const ABOUT = { injury: ['injury', 'workers'], business: ['business', 'tax', 'bankruptcy'], litigation: ['court'] };
+const isAbout = (r, type) => (type === 'traffic' ? (r.caseTypes || []).includes('traffic') : (ABOUT[type] || [type]).includes(r.topic));
+
 // One slice of the ranked feed: { html, next (offset of the following slice, or null at the end), total }.
 export async function homeNewsSlice(env, { offset = 0, type = '', limit = STEP } = {}) {
-  const posts = rankPosts(await loadCandidates(env), { type: isPracticeType(type) ? type : '' }).slice(0, MAX);
+  const rows = await articles(env);
+  const posts = rankPosts(isPracticeType(type) ? rows.filter((r) => isAbout(r, type)) : rows).slice(0, MAX);
   const slice = posts.slice(offset, offset + limit).map((p) => ({ ...p, storyHref: storyPath(p.firmSlug, p.id, p.title) }));
   return { html: newsCardsHtml(slice, { length: 420 }), next: offset + slice.length < posts.length ? offset + slice.length : null, total: posts.length };
 }
@@ -42,7 +54,7 @@ export async function homeSliderApi({ request, env, exec }) {
     const hit = await caches.default.match(key);
     if (hit) return hit;
   }
-  const ranked = rankPosts(await loadCandidates(env), {});
+  const ranked = rankPosts(await articles(env), {});
   const posts = sliderPosts(ranked).map((p) => ({
     t: String(p.title || '').slice(0, 160), x: String(p.excerpt || '').replace(/\s+/g, ' ').slice(0, 170), i: p.image, d: p.publishedAt,
     f: p.firmName, c: p.city || '', s: p.state || '', u: storyPath(p.firmSlug, p.id, p.title),
@@ -99,7 +111,7 @@ export async function localNews(env, { state = '', city = '', type = '', offset 
   const enough = (posts) => posts.length >= LOCAL_MIN && new Set(posts.map((p) => p.firmSlug)).size >= LOCAL_MIN_FIRMS;
   let posts = [], place = '';
   if (st) {
-    const rows = await loadCandidates(env, { state: st });
+    const rows = await articles(env, { state: st });
     const want = String(city || '').trim().toLowerCase();
     if (want) {
       const here = rows.filter((r) => String(r.city || '').toLowerCase() === want);
@@ -108,7 +120,7 @@ export async function localNews(env, { state = '', city = '', type = '', offset 
     }
     if (!place) { posts = rank(rows); if (enough(posts)) place = STATES[st]; }
   }
-  if (!place) { posts = rank(await loadCandidates(env)); place = 'the United States'; }
+  if (!place) { posts = rank(await articles(env)); place = 'the United States'; }
   const slice = posts.slice(offset, offset + limit).map((p) => ({ ...p, storyHref: storyPath(p.firmSlug, p.id, p.title) }));
   return { html: newsCardsHtml(slice, { length: 420 }), next: offset + slice.length < posts.length ? offset + slice.length : null, total: posts.length, title: `News from ${lawyersOf(ct)} in ${place}` };
 }

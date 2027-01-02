@@ -1,9 +1,11 @@
-// LawDB News: blog cards from member firms, newest first. Each card shows the firm, the headline, a short preview that
+// LawDB News: blog cards from member firms, about 1,000 chosen articles (src/lib/news-picks.js), newest first. Each card shows the firm, the headline, a short preview that
 // opens a little wider, and a link to read the full article on the firm's own website. Text only, always escaped.
 import * as C from './firm-chunks.generated.js';
 import { esc, safeUrl } from './firm-page.js';
 import { BLOG_CSS, cardHtml, safePostUrl } from './blog-cards.js';
 import { STATES } from '../lib/us.js';
+import { tidyPreview } from '../lib/stories.js';
+import { TOPIC_LABEL, topicOf } from '../lib/news-picks.js';
 import { ICON as SOCIAL_ICON } from './story-page.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
@@ -85,7 +87,6 @@ a.news-step:hover{border-color:#c9a050}
 .news-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(18px,2.4vw,32px);align-items:start}
 @media(min-width:1000px){.news-layout{grid-template-columns:minmax(0,1fr) 340px}}
 .news-layout .lw-feed{max-width:none;margin:0}
-.news-layout .lw-feed .lw-bc-img{width:clamp(110px,26%,210px);aspect-ratio:4/3}
 .news-layout .lw-feed .lw-bc h3{font-size:clamp(17px,1.6vw,21px)}
 .news-layout .lw-feed .lw-teaser{font-size:clamp(14px,1.2vw,15.5px)}
 .news-side{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -93,10 +94,12 @@ a.news-step:hover{border-color:#c9a050}
 .ns-box{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:18px}
 .ns-box h2{display:flex;align-items:center;gap:12px;margin:0 0 12px;font:600 20px/1.2 'Source Serif 4',serif;color:#2a2a2a}
 .ns-box h2::after{content:'';flex:1;height:1px;background:#c9a050}
-.ns-topics{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.ns-topics button{border:1px solid #e8e8e8;background:#fff;border-radius:999px;padding:8px 13px;font:600 13px/1 'Inter',sans-serif;color:#3a3a3a;cursor:pointer}
-.ns-topics button:hover{border-color:#c9a050}
-.ns-topics button.on{background:#2a2a2a;color:#fff;border-color:#2a2a2a}
+.ns-topics{display:flex;gap:8px;margin:0 calc(-1*clamp(0px,4vw,16px)) clamp(12px,2vw,20px) 0;padding:2px 16px 4px 0;list-style:none;overflow-x:auto;scrollbar-width:none}.ns-topics::-webkit-scrollbar{display:none}.ns-topics li{flex:none}
+@media(min-width:1000px){.ns-topics{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}}
+.ns-topics a{display:block;text-decoration:none;border:1px solid #e8e8e8;background:#fff;border-radius:999px;padding:10px 15px;white-space:nowrap;font:600 13.5px/1 'Inter',sans-serif;color:#3a3a3a;cursor:pointer}
+.ns-topics a:hover{border-color:#c9a050}
+.news-loadmore{display:block;margin:22px auto 0;border:1px solid #c9a050;background:#fff;color:#2a2a2a;border-radius:999px;padding:13px 26px;font:600 15px/1 'Inter',sans-serif;cursor:pointer}.news-loadmore[hidden]{display:none}.news-loadmore:disabled{opacity:.5}
+.ns-topics a.on{background:#2a2a2a;color:#fff;border-color:#2a2a2a}
 .ns-firm{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #efefef;color:#2a2a2a;text-decoration:none;min-width:0}
 .ns-firm:first-of-type{border-top:0}
 .ns-firm .lw-av{flex:none;width:38px;height:38px;border-radius:50%;background:#f5f5f5;border:1px solid #e8e8e8;display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 15px 'Source Serif 4',serif;color:#5f5f5f}
@@ -162,36 +165,22 @@ const headOf = (p) => ({
 
 // The cards of a feed, as HTML. With `lead`, the newest post that has a picture leads as one large card.
 // A post is shown in the feed only with its photo: a feed of pictures reads as more professional, and a card without one looks unfinished.
+const tidy = (p) => ({ ...p, excerpt: tidyPreview(p.excerpt, p.title) });
 const withPhoto = (p) => Boolean(p.image && safePostUrl(p.image));
 
 export function newsCardsHtml(posts, { lead = false, length = 0 } = {}) {
-  const shown = posts.filter((p) => safePostUrl(p.url) && withPhoto(p));
+  const shown = posts.filter((p) => safePostUrl(p.url) && withPhoto(p)).map(tidy);
   const first = lead ? shown.find((p) => p.image) || null : null;
   return (first ? [cardHtml(first, { head: headOf(first), hero: true, length })] : []).concat(shown.filter((p) => p !== first).map((p) => cardHtml(p, { head: headOf(p), length }))).join('');
 }
 
-// Browse by topic: a story's topic is guessed from its headline and preview (the first match wins), and a topic shows only when a story has it.
-const TOPICS = [
-  ['Family', /divorc|custody|child support|spous|separat|family law|parenting|matrimonial/i],
-  ['Criminal', /criminal|police|arrest|bail\b|impaired|\bdui\b|assault|charged|\bcharges\b|search your/i],
-  ['Injury', /injur|accident|collision|rear-ended|icbc|slip and fall|whiplash|disabilit|insurer/i],
-  ['Immigration', /immigra|visa\b|citizenship|express entry|permanent resident|refugee|work permit|study permit|sponsor/i],
-  ['Employment', /employ|fired|terminat|severance|dismissal|workplace|labor/i],
-  ['Real estate', /real estate|\bhome\b|house|condo|mortgage|landlord|tenant|lease|closing|propert|title insurance/i],
-  ['Wills & estates', /\bwills?\b|estate|probate|power of attorney|executor|inherit/i],
-  ['Business', /business|corporat|shareholder|commercial|startup|incorporat|partnership/i],
-  ['Litigation', /litigation|lawsuit|court|dispute|appeal|small claims/i],
-];
-export const topicOf = (p) => {
-  const t = `${p.title || ''} ${p.excerpt || ''}`;
-  const hit = TOPICS.find(([, re]) => re.test(t));
-  return hit ? hit[0] : 'General';
-};
+// A story's topic, as its label (src/lib/news-picks.js).
+const topicLabel = (p) => TOPIC_LABEL[p.topic || topicOf(p.title, p.excerpt)] || 'The law';
 
 // The top story banner: shows one story with its picture, headline and firm; the page script shuffles the stories and switches every 3 seconds.
 const heroItem = (p) => ({
-  t: p.title, x: String(p.excerpt || '').replace(/\s+/g, ' ').slice(0, 170), i: p.image, h: p.storyHref || p.url, s: p.storyHref ? 1 : 0,
-  f: p.firmName, p: [p.city, STATES[p.state] || p.state].filter(Boolean).join(', '), l: p.logo ? avatarOf(p.logo, p.firmName) : '', c: topicOf(p),
+  t: p.title, x: tidyPreview(p.excerpt, p.title).slice(0, 170), i: p.image, h: p.storyHref || p.url, s: p.storyHref ? 1 : 0,
+  f: p.firmName, p: [p.city, STATES[p.state] || p.state].filter(Boolean).join(', '), l: p.logo ? avatarOf(p.logo, p.firmName) : '', c: topicLabel(p).replace(/&amp;/g, '&').replace(/&rsquo;/g, '\u2019'),
 });
 export const HERO_JS = `(function(){var el=document.getElementById('news-hero'),d=document.getElementById('news-hero-data');if(!el||!d)return;var items;try{items=JSON.parse(d.textContent)}catch(e){return}
 if(!items||items.length<2)return;for(var i=items.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=items[i];items[i]=items[j];items[j]=t}
@@ -206,9 +195,9 @@ if(n===cur)return;slides.forEach(function(s,m){s.classList.toggle('on',m===n);s.
 function restart(){clearInterval(timer);if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;timer=setInterval(function(){if(!paused&&!document.hidden)go(cur+1)},3000)}
 el.addEventListener('mouseenter',function(){paused=true});el.addEventListener('mouseleave',function(){paused=false});el.addEventListener('focusin',function(){paused=true});el.addEventListener('focusout',function(){paused=false});
 el.querySelector('.nh-first').remove();go(0);restart()})();`;
-export const TOPIC_JS = `(function(){var bar=document.getElementById('news-topics'),feed=document.getElementById('feed');if(!bar||!feed)return;bar.hidden=false;
-bar.addEventListener('click',function(e){var b=e.target.closest('button[data-topic]');if(!b)return;var t=b.getAttribute('data-topic');bar.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
-feed.querySelectorAll('article[data-topic]').forEach(function(a){a.hidden=!!t&&a.getAttribute('data-topic')!==t})})})();`;
+export const MORE_JS = `(function(){var b=document.getElementById('news-more'),f=document.getElementById('feed');if(!b||!f)return;b.hidden=false;
+b.addEventListener('click',function(){b.disabled=true;fetch(b.getAttribute('data-url')+b.getAttribute('data-next')).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+var t=document.createElement('div');t.innerHTML=d.html;while(t.firstChild)f.appendChild(t.firstChild);if(window.lawdbSocial)window.lawdbSocial.init(f);b.disabled=false;if(d.next===null)b.remove();else b.setAttribute('data-next',d.next)}).catch(function(){b.disabled=false})})})();`;
 
 // The strip at the foot of a story card (only the parts the firm has): up to three practice areas, its social links, and its LawDB profile.
 const parseJson = (v) => { if (v && typeof v === 'object') return v; try { return v ? JSON.parse(v) : null; } catch { return null; } };
@@ -227,7 +216,11 @@ const fmtDay = (d) => {
 
 // posts: [{ firmSlug, firmName, featured, logo, title, url, publishedAt, excerpt, image }]; firms: [{ slug, name, logo }] (people strip and filter chips)
 // stats: { firms, articles, latest } for the whole page (not just the filtered view)
-export function renderNewsPage({ posts, firms, people: strip = null, selected = '', stats = null }) {
+// The story cards of the News page, also sent by themselves when the reader asks for more.
+export const newsList = (posts) => posts.filter((p) => safePostUrl(p.url) && withPhoto(p)).map(tidy).map((q) => cardHtml(q, { head: headOf(q), length: 420 }).replace(/<\/article>$/, footHtml(q) + '</article>')).join('');
+
+// topics: [[key, how many]] of the whole collection; topic: the one being read; next: where the following stories start, or null.
+export function renderNewsPage({ posts, firms, people: strip = null, selected = '', stats = null, topics = [], topic = '', next = null }) {
   const shown = posts.filter((p) => safePostUrl(p.url) && withPhoto(p));
   const st = stats || { firms: firms.length, articles: shown.length, latest: shown[0]?.publishedAt || null };
   const ICON = { filter: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
@@ -240,9 +233,8 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     : '';
   const faces = strip || firms.slice(0, 15);
   const sideFirms = faces.slice(0, 9).map((f) => `<a class="ns-firm" href="/news?firm=${esc(f.slug)}"><span class="lw-av">${avatarOf(f.logo, f.name)}</span><span style="min-width:0"><b>${esc(f.name)}</b>${f.city ? `<small>${esc(f.city)}</small>` : ''}</span></a>`).join('');
-  const topicNames = TOPICS.map(([n]) => n).concat('General').filter((n) => shown.some((p) => topicOf(p) === n));
-  const side = `<aside class="news-side" aria-label="Browse and firms">` +
-    (topicNames.length > 1 && shown.length ? `<div class="ns-box" id="news-topics" hidden><h2>Browse by topic</h2><ul class="ns-topics"><li><button type="button" class="on" data-topic="">All</button></li>${topicNames.map((n) => `<li><button type="button" data-topic="${esc(n)}">${esc(n)}</button></li>`).join('')}</ul></div>` : '') +
+  const topicRow = topics.length > 1 ? `<nav aria-label="Browse by topic"><ul class="ns-topics">${[['', 0], ...topics].map(([k]) => `<li><a href="/news${k ? `?topic=${k}` : ''}"${k === topic && !selected ? ' class="on" aria-current="page"' : ''}>${k ? TOPIC_LABEL[k] : 'All'}</a></li>`).join('')}</ul></nav>` : '';
+  const side = `<aside class="news-side" aria-label="Firms">` +
     (faces.length ? `<div class="ns-box" id="firms"><h2>Firms writing now</h2>${sideFirms}</div>` : '') +
     `</aside>`;
   const lead = shown[0];
@@ -250,24 +242,24 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
   const heroFirms = new Set();
   for (const q of shown) { if (!heroFirms.has(q.firmSlug)) { heroFirms.add(q.firmSlug); heroPool.push(q); } if (heroPool.length >= 8) break; }
   const hero = lead
-    ? `<div class="nh" id="news-hero" aria-label="Top stories"><div class="nh-slides"><a class="nh-slide on nh-first" href="${esc(lead.storyHref || lead.url)}"${lead.storyHref ? ' data-story' : ' target="_blank" rel="noopener nofollow"'}><img class="nh-img" src="${esc(lead.image)}" alt="" referrerpolicy="no-referrer" fetchpriority="high" decoding="async"><div class="nh-ov"><span class="nh-tag">${esc(topicOf(lead))}</span><h2 class="nh-t">${esc(lead.title)}</h2>${lead.excerpt ? `<p class="nh-x">${esc(String(lead.excerpt).replace(/\s+/g, ' ').slice(0, 170))}</p>` : ''}<span class="nh-by"><span class="nh-av">${lead.logo ? avatarOf(lead.logo, lead.firmName) : initial(lead.firmName)}</span><span>${esc(lead.firmName)}</span></span></div></a></div><div class="nh-dots"></div>` +
+    ? `<div class="nh" id="news-hero" aria-label="Top stories"><div class="nh-slides"><a class="nh-slide on nh-first" href="${esc(lead.storyHref || lead.url)}"${lead.storyHref ? ' data-story' : ' target="_blank" rel="noopener nofollow"'}><img class="nh-img" src="${esc(lead.image)}" alt="" referrerpolicy="no-referrer" fetchpriority="high" decoding="async"><div class="nh-ov"><span class="nh-tag">${topicLabel(lead)}</span><h2 class="nh-t">${esc(lead.title)}</h2>${lead.excerpt ? `<p class="nh-x">${esc(tidyPreview(lead.excerpt, lead.title).slice(0, 170))}</p>` : ''}<span class="nh-by"><span class="nh-av">${lead.logo ? avatarOf(lead.logo, lead.firmName) : initial(lead.firmName)}</span><span>${esc(lead.firmName)}</span></span></div></a></div><div class="nh-dots"></div>` +
       (heroPool.length > 1 ? `<script type="application/json" id="news-hero-data">${JSON.stringify(heroPool.map(heroItem)).replace(/</g, '\\u003c')}</script>` : '') + `</div>`
     : '';
-  const cards = shown.map((q) => cardHtml(q, { head: headOf(q), length: 420 }).replace('<article class="lw-bc', `<article data-topic="${esc(topicOf(q))}" class="lw-bc`).replace(/<\/article>$/, footHtml(q) + '</article>')).join('');
+  const cards = newsList(shown);
   const body = shown.length
-    ? `<div class="lw-bc-grid lw-feed" id="feed">${cards}</div>`
+    ? `<div class="lw-bc-grid lw-feed" id="feed">${cards}</div>${next === null ? '' : `<button type="button" class="news-loadmore" id="news-more" hidden data-next="${next}" data-url="/news?${selected ? `firm=${esc(selected)}&amp;` : topic ? `topic=${topic}&amp;` : ''}partial=1&amp;offset=">Show more stories</button>`}`
     : '<div class="news-empty"><b>LawDB News is filling up.</b><br>Articles from the firms listed on LawDB appear here as soon as their blogs are found. Check back soon.</div>';
   const latest = fmtDay(st.latest);
   const stats3 = st.articles
-    ? `<div class="news-stats"><div><b>${st.firms}</b><span>${st.firms === 1 ? 'FIRM WRITING' : 'FIRMS WRITING'}</span></div><div><b>${st.articles}</b><span>RECENT ARTICLES</span></div>${latest ? `<div><b>${esc(latest)}</b><span>LATEST STORY</span></div>` : ''}</div>`
+    ? `<div class="news-stats"><div><b>${Number(st.firms).toLocaleString('en-US')}</b><span>${st.firms === 1 ? 'FIRM WRITING' : 'FIRMS WRITING'}</span></div><div><b>${Number(st.articles).toLocaleString('en-US')}</b><span>${st.articles === 1 ? 'ARTICLE' : 'ARTICLES'} CHOSEN</span></div>${latest ? `<div><b>${esc(latest)}</b><span>LATEST STORY</span></div>` : ''}</div>`
     : '';
   const step = (n, href, icon, label, title, text) => `<a class="news-step" href="${href}"><div class="ns-top"><i>${n}</i><svg class="ns-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><small>${label}</small></div><h2>${title}</h2><p>${text}</p>${ICON.go}</a>`;
   const steps = `<div class="news-steps">
       ${step(1, '#firms', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 'Legal insights', 'The firms write', 'Law firms listed on LawDB publish on their own websites, in their own words. These are real lawyers explaining real situations.')}
-      ${step(2, '#news-firm', '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>', 'Firm updates', 'We bring it together', 'LawDB collects each new headline, date and short preview and keeps them in one feed, so you don\'t have to visit ten websites.')}
+      ${step(2, '#news-firm', '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>', 'Firm updates', 'We keep the good ones', 'We look past the ads, the crash reports and the firm announcements for articles that teach you something, and an article makes room when a better one comes along.')}
       ${step(3, '#feed', '<path d="M3 5.5C5 4.4 8 4.4 12 6.5c4-2.1 7-2.1 9-1v13c-2-1.1-5-1.1-9 1-4-2.1-7-2.1-9-1z"/><path d="M12 6.5v13"/>', 'Read &amp; learn', 'You read the real thing', 'Tap any story to read the full article on the firm\'s own site, and contact the firm directly if it speaks to your situation.')}
     </div>`;
-  const desc = 'Articles from US law firms listed on LawDB: short previews with a link to read the full article on each firm\'s own website.';
+  const desc = 'About 1,000 articles chosen from thousands that US law firms publish: what changed in the law, what your rights are and what happens next, state by state.';
   const ld = {
     '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'LawDB News', url: 'https://lawdb.ai/news', description: desc,
     isPartOf: { '@type': 'WebSite', name: 'LawDB', url: 'https://lawdb.ai/' },
@@ -282,19 +274,19 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>',
     C.STYLE + BLOG_CSS + CSS + DIALOG_CSS + '\n<link rel="stylesheet" href="/desktop.css">\n<link rel="stylesheet" href="/site.css">\n</head>',
     '<body>\n  ' + C.HEADER.replace(/<a[^>]*>Back to results<\/a>/, ''),
-    '  <header class="news-band"><p class="news-eyebrow">News &amp; insights</p><h1><span class="u">LawDB News</span></h1><p class="news-lede">Real stories. Practical advice. <em>All in one place.</em></p>' +
-    '<p class="news-intro">Stay informed with the latest legal news, helpful articles and expert insights from the lawyers and firms listed on LawDB. Every article is written by the firm that publishes it; we gather them here so you can understand a complex topic before you pick up the phone.</p>' + stats3 + '</header>',
+    '  <header class="news-band"><p class="news-eyebrow">News &amp; insights</p><h1><span class="u">LawDB News</span></h1><p class="news-lede">Worth reading. <em>Chosen from thousands.</em></p>' +
+    '<p class="news-intro">Law firms across the country publish thousands of articles. We keep about 1,000 that explain something well: what changed in the law, what your rights are, and what happens next. Each one opens on the website of the firm that published it.</p>' + stats3 + '</header>',
     '  <main class="news-main">',
     '    ' + hero,
     '    <div class="news-layout"><div class="news-col">',
-    '    ' + chips,
+    '    ' + topicRow + chips,
     '    ' + body,
     '    </div>',
     '    ' + side,
     '    </div>',
     '    ' + steps,
     '  </main>',
-    '  <div class="news-cta"><div><b>Run a law firm?</b><span>If your website has a blog, LawDB finds it and shows your latest articles here, free, with your logo and a link back to your site. Featured members also get a badge on every story.</span></div><a href="/for-firms">For law firms &rarr;</a></div>',
+    '  <div class="news-cta"><div><b>Run a law firm?</b><span>If your website has a blog, LawDB reads it and picks the articles that help people most, free, with your logo and a link back to your site. Featured members always have a place here, with a badge on every story.</span></div><a href="/for-firms">For law firms &rarr;</a></div>',
     '  <p class="news-foot">Headlines and short excerpts come from each firm\'s public blog. The articles belong to the firms that wrote them, and the full text is on their websites. LawDB is an independent directory and does not endorse any article or firm.</p>',
     '  <dialog id="story-dlg" class="st-dlg" aria-label="Story"><button class="st-x" type="button" aria-label="Close">&times;</button><div id="story-body"></div></dialog>',
     '  ' + C.FOOTER,
@@ -302,7 +294,7 @@ export function renderNewsPage({ posts, firms, people: strip = null, selected = 
     '<script src="/follow.js" defer></script>',
     '<script>' + STORY_JS + '</script>',
     '<script>' + HERO_JS + '</script>',
-    '<script>' + TOPIC_JS + '</script>',
+    '<script>' + MORE_JS + '</script>',
     '</body>\n</html>\n',
   ].join('\n');
 }

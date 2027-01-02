@@ -11,6 +11,8 @@ const FIND = readFileSync(new URL('../find-lawyers.html', import.meta.url), 'utf
 
 const raw = new DatabaseSync(':memory:');
 raw.exec(readFileSync(new URL('../migrations/0001_schema.sql', import.meta.url), 'utf8'));
+raw.exec(readFileSync(new URL('../migrations/0011_news_picks.sql', import.meta.url), 'utf8'));
+raw.exec("CREATE TRIGGER all_picked AFTER INSERT ON firm_posts BEGIN INSERT OR IGNORE INTO news_picks (post_id, points, topic, picked) VALUES (NEW.id, 60, 'court', 1); END"); // here every article is on LawDB News
 // (the lawyers table is added further down, so the first checks also show a firm list is still served when it is missing)
 class Stmt {
   constructor(sql) { this.sql = sql; this.args = []; }
@@ -97,7 +99,7 @@ ok(renderCityMapPage(resolveHub({ state: 'FL', city: 'miami' }, await stateFirms
   ok(html.includes('Understanding &lt;b&gt;Probate&lt;/b&gt; in Florida') && html.includes('href="/news/a1/what-to-do-after-a-miami-car-crash-1" data-story'), 'headlines are escaped and open the story');
   ok(!html.includes('hb-news') && !html.includes('Practice areas in') && !html.includes('About lawyers in') && !/LawDB lists \d/.test(html), 'no small news box and no basic filler');
   // the news cannot take the page down
-  const badNews = { ...env, DB: { prepare: (sql) => (/FROM firm_posts/.test(sql) ? { all() { throw new Error('boom'); }, bind() { return this; } } : DB.prepare(sql)) } };
+  const badNews = { ...env, DB: { prepare: (sql) => (/JOIN firm_posts/.test(sql) ? { all() { throw new Error('boom'); }, bind() { return this; } } : DB.prepare(sql)) } };
   const log = console.error; console.error = () => {};
   res = await get('/florida', badNews);
   console.error = log;
