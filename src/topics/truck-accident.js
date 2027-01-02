@@ -8,7 +8,6 @@ export default {
   slug: 'truck-accident-lawyers',
   name: 'Truck accident lawyers',
   storyLink: 'What a truck crash leaves behind, and what to save first',
-  more: ['What to save after a truck crash', 'Eight things on the truck worth a photograph, and the dates after which the company may throw its records away.'],
   linkText: 'Truck accident lawyers, and what to save first',
   parent: ['Personal injury', '/personal-injury-lawyers'],
   title: 'Truck Accident Lawyers: Find a Firm by State | LawDB.ai',
@@ -19,7 +18,7 @@ export default {
 
   // which firms belong here: injury firms with their own articles on the subject (src/lib/topic-firms.js)
   firms: {
-    caseType: 'injury',
+    caseType: 'injury', others: 'injury',
     like: ['%truck%', '%18-wheeler%', '%18 wheeler%', '%semi-t%', '%tractor-trailer%', '%tractor trailer%', '%big rig%'],
     is: /\btruck(?:s|ing|er|ers)?\b|\b18[- ]wheelers?\b|\bsemi[- ]?(?:truck|trailer)|\btractor[- ]trailers?\b|\bbig[- ]rigs?\b/i,
     not: /\b(?:food|fire|ice cream|pickup|pick-up|monster|toy) trucks?\b|divorce|shortage|\brecall|scholarship|show\b|parade/i,
@@ -29,6 +28,7 @@ export default {
   },
 
   art: TRUCK_ART,
+  order: ['firms', 'clock', 'rules', 'lookup', 'ask', 'reads'],
   pointsTitle: 'Eight things this truck can tell you',
   pointsHint: 'Tap a number.',
   // x and y: where the number sits on the drawing, in percent
@@ -59,7 +59,7 @@ export default {
   ],
   clockNote: 'A record made before the crash can run out sooner than the date shown, because its time starts when it was made. A lawyer’s letter asking the company to keep everything does not stop every loss, but once a claim is likely, a court can hold missing evidence against the company.',
 
-  rules: { title: 'Two rules that change at the state line', text: 'How long you have to sue, and what happens if part of the crash was your fault.', note: 'These are the usual rules for an injured adult. A claim against a city, county or state truck can have a much shorter deadline, sometimes months, and a death claim can have its own. Ask a lawyer in your state to confirm yours.' },
+  rules: { kind: 'injury', title: 'Two rules that change at the state line', text: 'How long you have to sue, and what happens if part of the crash was your fault.', note: 'These are the usual rules for an injured adult. A claim against a city, county or state truck can have a much shorter deadline, sometimes months, and a death claim can have its own. Ask a lawyer in your state to confirm yours.' },
 
   lookup: {
     title: 'Look up the trucking company yourself',

@@ -166,10 +166,11 @@ Free for every firm somebody manages. The firm chooses its days and hours under 
 - **Ways to pay** (`src/lib/pay.js`, `data.pay`): only what the firm ticked. Shown on its page and cards. The home page and the Find page ask "How would you like to pay?": firms that offer it come first and nobody is hidden. `/api/openings` carries the open days and the ways to pay to the map.
 - **A firm's own booking link** stays a Featured benefit and is used only when the firm takes no bookings on LawDB.
 
-## Pages about one kind of case (`/truck-accident-lawyers`)
+## Pages about one kind of case (`/truck-accident-lawyers`, `/car-accident-lawyers`, `/dui-lawyers`)
 
-- **What:** one page per sub-category, written from a study of what the listed firms have published and checked against the rules themselves. How to make the next one: `tools/topic-study/README.md`.
-- **Content:** `src/topics/<topic>.js` holds everything about the subject; `src/topics/index.js` lists the pages. `src/render/topic-page.js` is the shared layout, with `/topic.css` and `/topic.js`. The drawing is made by `tools/topic-study/art/`.
-- **Firms:** `src/lib/topic-firms.js`. A live firm with the right practice area whose own articles are about the subject. Reports of one local crash do not count. Featured first and labelled, then by how much they wrote (five is as good as fifty), then the newest. Each state has its own page (`/truck-accident-lawyers/texas`): its firms first, then its two rules. One with fewer than three firms is kept out of search. `?state=TX` redirects there.
+- **What:** one page per sub-category for the whole country, never one per state (36 near-copies were live for a day in January 2027; their addresses redirect). It is written from a study of what the listed firms have published and checked against the rules themselves. How to make the next one: `tools/topic-study/README.md`.
+- **Content:** `src/topics/<topic>.js` holds everything about the subject; `src/topics/index.js` lists the pages. `src/render/topic-page.js` is the shared layout, with `/topic.css` and `/topic.js`; `order` in the topic picks its sections (firms, clock, rules, lookup, offer, list, facts, ask, reads). The drawing is made by `tools/topic-study/art/`.
+- **Firms:** `src/lib/topic-firms.js`. A live firm with the right practice area whose own articles are about the subject. Reports of one local crash do not count. Featured first and labelled, then by how much they wrote (five is as good as fifty), then the newest. `?in=TX` opens the same page at one state, with the plain address as its canonical. Do not link to `?state=`: browsers remember an old redirect from it.
 - **State rules:** `src/lib/state-rules.js`, the deadline and the blame rule for 50 states and D.C., with the statute. Check it again when a legislature changes one, and change `checked` in the topic.
+- **License deadlines:** `src/lib/licence-deadlines.js`, for `/dui-lawyers`. Only states confirmed on an official page; the others say they are not confirmed. Never fill one in from a blog.
 - **Cache:** an hour at the edge, ten minutes in memory. Test: `scripts/test-topic-page.mjs`.

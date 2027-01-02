@@ -4,7 +4,6 @@
 import { SLUG_STATE, STATES, STATE_SLUG } from './us.js';
 import { PRACTICE } from './practice.js';
 import { TOPICS, topicPath } from '../topics/index.js';
-import { topicFirms } from './topic-firms.js';
 import { SHOW_GOOGLE_RATINGS } from './ratings-switch.js';
 
 export const MIN_INDEXABLE = 3;
@@ -116,10 +115,7 @@ export async function sitemapPaths(env) {
     add(spCount, `${r.state}|${r.ct}`, r.n); add(cpCount, `${r.state}|${citySlug(r.city)}|${r.ct}`, r.n);
   }
   const out = [];
-  for (const t of Object.values(TOPICS)) {
-    out.push(topicPath(t));
-    try { const { byState } = await topicFirms(env, t); for (const [s, n] of Object.entries(byState)) if (n >= MIN_INDEXABLE) out.push(topicPath(t, s)); } catch (err) { console.error('sitemap: states of a topic left out', t.slug, err); }
-  }
+  for (const t of Object.values(TOPICS)) out.push(topicPath(t));
   for (const [s, n] of states) if (n >= MIN_INDEXABLE) out.push(hubPath({ state: s }));
   for (const [k, n] of spCount) { if (n >= MIN_INDEXABLE) { const [state, practice] = k.split('|'); out.push(hubPath({ state, practice })); } }
   for (const [k, n] of cities) { if (n >= MIN_INDEXABLE) { const [state, city] = k.split('|'); out.push(hubPath({ state, city })); } }

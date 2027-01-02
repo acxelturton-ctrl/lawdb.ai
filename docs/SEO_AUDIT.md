@@ -32,6 +32,6 @@ Method: fetched robots.txt and the four sitemaps from the live site, then 46 pag
 | State and city pages | Two h1s and two share pictures | One of each |
 | State, city and practice pages | "Family Law Lawyers"; descriptions cut off mid-sentence | The words people type (`PRACTICE_PEOPLE`); short descriptions with the count and the main cities |
 | Lawyer pages | Titles near 100 characters, descriptions of 200 | Near 65 and 155 |
-| Truck accident lawyers | New | A page for the subject and one for each state with three firms or more, in the sitemap and linked from the injury pages and truck stories |
+| Truck, car and DUI lawyers | New | One full page for each subject, in the sitemap and linked from its practice pages and from stories. The state versions were thin and now redirect to it |
 
 Stories from firms that are not Featured stay out of search on purpose: the article belongs to the firm's own site.
