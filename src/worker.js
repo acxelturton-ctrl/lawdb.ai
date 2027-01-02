@@ -48,6 +48,7 @@ import * as outreach from './routes/outreach.js';
 import * as marketplace from './routes/marketplace.js';
 import * as jobs from './routes/jobs.js';
 import { jobsFinderTick } from './lib/jobs-found.js';
+import { newsTick } from './lib/news-curate.js';
 
 const route = (method, pattern, handler) => ({
   method,
@@ -294,8 +295,8 @@ export default {
       : event.cron === '*/5 * * * *' ? Promise.all([feedBatch(env).catch((err) => console.error('blog finder run failed', err)), processAlerts(env).catch((err) => console.error('marketplace alerts failed', err)),
         runCallJobs(env, { origin: env.SITE_ORIGIN || 'https://lawdb.ai', mail: (m) => mailNow(env, m) }).catch((err) => console.error('calls run failed', err))])
       // every minute: the address shortener (only does anything while the owner has switched it on) and, two minutes past every fifth minute, the jobs finder (one firm's website a run).
-      // It shares this trigger because the account allows only so many cron triggers; each run has its own limit on outgoing requests.
-      : event.cron === '* * * * *' ? Promise.all([shortenSlugs(env).catch((err) => console.error('address shortening failed', err)), new Date(event.scheduledTime).getUTCMinutes() % 5 === 2 ? jobsFinderTick(env).catch((err) => console.error('jobs finder run failed', err)) : null])
+      // In the other minutes the next few articles are looked at for LawDB News (src/lib/news-curate.js). They share this trigger because the account allows only so many cron triggers; each run has its own limit on outgoing requests.
+      : event.cron === '* * * * *' ? Promise.all([shortenSlugs(env).catch((err) => console.error('address shortening failed', err)), new Date(event.scheduledTime).getUTCMinutes() % 5 === 2 ? jobsFinderTick(env).catch((err) => console.error('jobs finder run failed', err)) : newsTick(env, new Date(event.scheduledTime).getUTCMinutes()).catch((err) => console.error('news picks run failed', err))])
       : event.cron === '7 * * * *' ? hourly(env).catch((err) => console.error('hourly run failed', err))
       : nightly(env));
   },

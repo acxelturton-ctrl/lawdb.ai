@@ -8,6 +8,8 @@ let bad = 0;
 const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
 const raw = new DatabaseSync(':memory:');
 raw.exec(readFileSync('migrations/0001_schema.sql', 'utf8'));
+raw.exec(readFileSync('migrations/0011_news_picks.sql', 'utf8'));
+raw.exec("CREATE TRIGGER all_picked AFTER INSERT ON firm_posts BEGIN INSERT OR IGNORE INTO news_picks (post_id, points, topic, picked) VALUES (NEW.id, 60, 'court', 1); END"); // here every article is on LawDB News; which ones are is tested in test-news-picks.mjs
 class Stmt { constructor(s) { this.s = s; this.a = []; } bind(...a) { this.a = a; return this; } all() { return { results: raw.prepare(this.s).all(...this.a).map((r) => ({ ...r })) }; } }
 const env = { DB: { prepare: (s) => new Stmt(s) }, PUBLIC_CACHE_TTL: '0' };
 let n = 0;
