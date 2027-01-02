@@ -27,24 +27,47 @@
   }
   trim();
 
-  // the top menu goes to the state's own page
-  var go = $('tp-go');
-  if (go) go.addEventListener('change', function () { go.form.submit(); });
-  if (!$('tp-data')) return;
   var data = JSON.parse($('tp-data').textContent);
-  $('tp-state').form.addEventListener('submit', function (e) { var s = $('tp-state').value; e.preventDefault(); if (s) location.href = base + '/' + data.slugs[s]; else $('firms').scrollIntoView(); });
+  $('tp-state').form.addEventListener('submit', function (e) { e.preventDefault(); var s = $('tp-state').value; if (s !== here) setState(s); $('firms').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
 
-  // the two menus further down change the page in place
-  var picks = [$('tp-state2'), $('tp-state3')], turn = 0;
+  // the state menus change the page in place, and the address with it so it can be shared
+  var picks = [$('tp-state'), $('tp-state2'), $('tp-state3')], turn = 0, here = $('tp-state').value;
   function setState(s) {
-    picks.forEach(function (p) { p.value = s; });
-    $('tp-in').textContent = s ? ' in ' + data.names[s] : ''; $('tp-rules').innerHTML = s ? data.rules[s] : '';
+    here = s; picks.forEach(function (p) { p.value = s; });
+    $('tp-in').textContent = s ? ' in ' + data.names[s] : ''; $('tp-rules').innerHTML = s ? data.rules[s] : ''; due();
+    try { history.replaceState(null, '', base + (s ? '?in=' + s : '')); } catch (e) { /* the page still works */ }
     var mine = ++turn, list = $('tp-firms'); list.classList.add('wait');
-    fetch(base + '?partial=1' + (s ? '&state=' + s : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    fetch(base + '?partial=1' + (s ? '&in=' + s : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       if (mine !== turn) return; list.innerHTML = d.html; $('tp-line').innerHTML = d.line; trim(); list.classList.remove('wait');
-    }).catch(function () { if (mine === turn) location.href = s ? base + '/' + data.slugs[s] : base; });
+    }).catch(function () { if (mine === turn) location.href = base + (s ? '?in=' + s : ''); });
   }
-  picks.forEach(function (p) { p.addEventListener('change', function () { setState(this.value); }); });
+  picks.slice(1).forEach(function (p) { p.addEventListener('change', function () { setState(this.value); }); });
+
+  // the last day to ask for a license hearing: the day after counts as day one
+  var from = $('tp-from');
+  function due() {
+    var box = root.querySelector('.tp-due'); if (!box || !from) return;
+    var p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(from.value), big = box.querySelector('b'), say = box.querySelector('span'); box.classList.remove('late');
+    if (!p || +p[1] < 2000) { big.textContent = 'Put in the date'; say.textContent = 'and we will count the days'; return; }
+    var n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate()), last = new Date(+p[1], +p[2] - 1, +p[3] + +box.getAttribute('data-n')), left = Math.round((last - today) / 864e5);
+    big.textContent = last.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    say.textContent = left < 0 ? 'was the last day, by our count. Call a lawyer today: some states allow a late request for a good reason.' : left === 0 ? 'is today, and it is the last day by our count.' : 'is the last day, by our count. ' + left + (left === 1 ? ' day' : ' days') + ' left.';
+    box.classList.toggle('late', left < 3);
+  }
+  if (from) { from.parentNode.hidden = false; from.addEventListener('input', due); due(); }
+
+  // what an offer leaves (the same sums are in src/render/topic-page.js)
+  var sums = root.querySelector('.tp-sums');
+  if (sums) {
+    sums.hidden = false; root.querySelector('.tp-slip-h span').textContent = 'Your numbers';
+    var val = function (id, max) { var v = parseFloat($(id).value); return v > 0 ? Math.min(v, max) : 0; }, usd = function (n) { return '$' + Math.abs(Math.round(n)).toLocaleString('en-US'); };
+    var work = function () {
+      var o = val('of-offer', 1e9), c = val('of-costs', 1e9), m = val('of-bills', 1e9), f = Math.max(0, $('of-when').value === 'after' ? o - c : o) * val('of-fee', 100) / 100, left = o - f - c - m;
+      $('ol-offer').textContent = usd(o); $('ol-fee').textContent = '-' + usd(f); $('ol-costs').textContent = '-' + usd(c); $('ol-bills').textContent = '-' + usd(m);
+      $('ol-left').textContent = (left < 0 ? '-' : '') + usd(left); $('ol-left').parentNode.classList.toggle('none', left <= 0);
+    };
+    sums.addEventListener('input', work); work();
+  }
 
   // the evidence clock: whole days, in the reader's own calendar
   var day = $('tp-day'); if (!day) return; day.parentNode.hidden = false;

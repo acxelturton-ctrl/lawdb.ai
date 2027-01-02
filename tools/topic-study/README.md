@@ -1,5 +1,7 @@
 # Making a page about one kind of case
 
+One strong page for the whole country. Do not make a version for each state: where the law differs, put a state menu on the page.
+
 The pages in `src/topics` (first one: `/truck-accident-lawyers`) are written from what the firms on LawDB have published, and then checked. How:
 
 1. **Gather.** Run this on D1 with the subject's words and save the result as `posts.json`:
@@ -12,5 +14,5 @@ The pages in `src/topics` (first one: `/truck-accident-lawyers`) are written fro
    - short, plain sentences. No "navigating the complex process", no "it is important to note", no heading that could sit on any page;
    - never a firm's sentences. Link to its article instead;
    - nothing a state bar would stop: no "best", no results, no promises. Say what Featured means.
-5. **Draw** one picture that does a job. `art/truck.mjs` is the example. No stock art, and no real company's name.
+5. **Draw** one picture that does a job. `art/` has the three made so far. No stock art, and no real company's name.
 6. Add the page to `src/topics/index.js` and `src/lib/reserved-paths.js`, link to it from its parent page, and run `npm run check`.
