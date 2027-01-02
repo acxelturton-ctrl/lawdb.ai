@@ -91,7 +91,7 @@ assert.match(html, /Echo Law/); assert.match(html, /Foxtrot Law/); assert.match(
 // ---- practice pages
 res = await get('/florida/family-lawyers');
 html = await res.text();
-assert.match(html, /<title>Family Law Lawyers in Florida \| LawDB\.ai<\/title>/);
+assert.match(html, /<title>Family Lawyers in Florida \| LawDB\.ai<\/title>/);
 assert.match(html, /5 law firms in Florida that handle family law matters/);
 assert.doesNotMatch(html, /Charlie Injury/, 'only family firms');
 res = await get('/florida/miami/family-lawyers');

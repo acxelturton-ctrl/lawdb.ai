@@ -9,7 +9,7 @@ import { renderFirmArticlesPage } from './blog-cards.js';
 import { tabNavHtml, tabMeta, tabPath, lawyerPath, lawyersBodyHtml, TABNAV_CSS } from './firm-tabs.js';
 import { jobsTabHtml, JOBS_CSS } from './jobs-page.js';
 import { profilesBox, hasLinkedIn } from './profiles.js';
-import { citySlug } from '../lib/hubs.js';
+import { citySlug, PRACTICE_PEOPLE } from '../lib/hubs.js';
 import { PRACTICE } from '../lib/practice.js';
 
 import { logoLook, coverLook, bgStyle } from '../lib/logo-look.js';
@@ -290,12 +290,31 @@ function tagline(f) {
   return `${esc(tags.join(' and '))} lawyers serving ${esc(f.city)}, ${esc(prov)}.`;
 }
 
-// The search-result description is the first sentence of the firm's own written profile when that sentence reads as a summary
-// (50 to 160 characters); otherwise the generic line below is used.
+// The search-result description is the opening of the firm's own written profile: whole sentences while they fit, else the first one cut at a word.
+// Without a profile, the generic line below is used.
+const DESC_MAX = 155;
 export function metaFromAbout(about) {
-  // A full stop after St., Ste., Inc., Ltd. and similar abbreviations does not end the sentence.
-  const first = String(about || '').trim().split(/(?<!\b(?:St|Ste|Mt|Dr|Mr|Mrs|Ms|Inc|Ltd|Co|Corp|No|vs|Prof)\.)(?<=[.!?])\s+(?=[A-Z"“])/)[0] || '';
-  return first.length >= 50 && first.length <= 160 && !/[\n<>]/.test(first) ? first : '';
+  const text = String(about || '').replace(/\s+/g, ' ').trim();
+  if (text.length < 50 || /[<>]/.test(text)) return '';
+  // A full stop after an initial ("George S. Keller"), St., Inc. and similar does not end the sentence.
+  const parts = text.split(/(?<!\b(?:St|Ste|Mt|Dr|Mr|Mrs|Ms|Jr|Sr|Esq|Inc|Ltd|Co|Corp|No|vs|Prof|[A-Z]|[A-Z]\.[A-Z])\.)(?<=[.!?])\s+(?=[A-Z"“])/);
+  let out = parts[0];
+  for (const p of parts.slice(1)) { if (out.length + 1 + p.length > DESC_MAX) break; out += ` ${p}`; }
+  if (out.length <= DESC_MAX) return out.length >= 50 ? out : '';
+  return `${out.slice(0, DESC_MAX - 1).replace(/\s+\S*$/, '').replace(/(?:[,;:]|\s(?:and|or|the|a|an|of|in|to|for|with|by|its))+$/i, '')}…`;
+}
+
+// The main field, as the firm's own profile states it in its first lines ("... is a personal injury law firm in ...").
+const KINDS = { 'personal injury': 'Personal Injury', 'car accident': 'Car Accident', 'criminal defense': 'Criminal Defense', family: 'Family', 'real estate': 'Real Estate', immigration: 'Immigration', employment: 'Employment', bankruptcy: 'Bankruptcy', business: 'Business', 'estate planning': 'Estate Planning', 'wills, trusts and probate': 'Estate Planning', 'workers’ compensation': 'Workers’ Compensation', "workers' compensation": 'Workers’ Compensation' };
+const KIND_RE = new RegExp(`\\b(${Object.keys(KINDS).join('|')}) law firm\\b`, 'i');
+// "Armada Law | Criminal Defense Lawyers in Greenville, SC | LawDB": the kind of lawyer from the profile, or when the firm has only one practice area. Long names push out the site's name, then the rest.
+export function firmTitle(f) {
+  const ct = Array.isArray(f.caseTypes) ? f.caseTypes : [];
+  const said = KIND_RE.exec(String(f.about || '').slice(0, 260));
+  const kind = said ? `${KINDS[said[1].toLowerCase()]} ` : ct.length === 1 && PRACTICE_PEOPLE[ct[0]] ? `${PRACTICE_PEOPLE[ct[0]]} ` : '';
+  const name = String(f.name || '').split(/\s+\|\s+/)[0].trim(), place = `${f.city}, ${f.state}`;
+  const tries = [`${name} | ${kind}Lawyers in ${place} | LawDB`, `${name} | ${kind}Lawyers in ${place}`, `${name} | Lawyers in ${place}`, `${name} | ${place}`];
+  return tries.find((t) => t.length <= 62) || tries[3];
 }
 
 function description(f) {
@@ -620,7 +639,7 @@ export function renderFirmPage({ firm: f, hours, images = [], nearby = [], locat
   const glance = cleanDetails(f.details);
   const tm = isTab ? tabMeta(f, tab, { lawyers: lawyers.length ? lawyers : (glance && glance.lawyers) || [], postCount: allPosts.length, jobs }) : null;
   const desc = tm ? tm.description : desc0;
-  const title = tm ? esc(tm.title) : `${esc(f.name)} | ${esc(f.city)}, ${esc(f.state)} Lawyers | LawDB`;
+  const title = esc(tm ? tm.title : firmTitle(f));
   const ogTitle = tm ? esc(tm.title.replace(/ \| LawDB$/, '')) : `${esc(f.name)}, ${esc(f.city)}, ${esc(f.state)}`;
   const website = /^https?:\/\/[^\s"'<>]+$/i.test(f.website || '') ? f.website : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.address || `${f.name} ${f.city}`).replace(/%20/g, '+')}`;

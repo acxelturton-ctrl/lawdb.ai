@@ -6,6 +6,7 @@
 //   node scripts/build-case-pages.mjs          rewrites the pages and the cards
 //   node scripts/build-case-pages.mjs --check  fails if anything is out of date
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { TOPICS } from '../src/topics/index.js';
 
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(readFileSync('data/case-types.json', 'utf8'));
@@ -164,6 +165,7 @@ function pageHtml([id, t]) {
   const heads = { when: `When to speak to a ${t.noun}`, does: `What a ${t.noun} does`, rules: 'How the rules differ by state', ask: `Questions to ask before you hire a ${t.noun}`, faq: 'Frequently asked questions' };
   const toc = Object.entries(heads).map(([k, h]) => `<li><a href="#${k}">${esc(h)}</a></li>`).join('') + `<li><a href="#where">${esc(t.name)} lawyers by state and city</a></li>`;
 
+  const closer = Object.values(TOPICS).filter((x) => x.parent[1] === `/${t.slug}`).map((x) => `<a href="/${x.slug}">${esc(x.linkText)}</a>`).join('');
   const body = `
 <header class="cg-top">
   <div class="cg-wrap">
@@ -196,7 +198,7 @@ function pageHtml([id, t]) {
 </div>
 <div class="cg-after">
   <section class="cg-where" id="where"><h2>${esc(t.name)} lawyers by state and city</h2><p>Pick a state for every firm we list there, or a city to go straight to its lawyers.</p><div class="cg-provs">${where}</div></section>
-  <section class="cg-more"><h2>Other practice areas</h2><div class="cg-chips">${others}</div></section>
+  ${closer && `<section class="cg-more"><h2>A closer look</h2><div class="cg-chips">${closer}</div></section>\n  `}<section class="cg-more"><h2>Other practice areas</h2><div class="cg-chips">${others}</div></section>
   <p class="cg-small">This page is general information about legal topics in the United States, not legal advice. Laws change and differ by state, so speak to a licensed lawyer about your situation. LawDB is an independent directory. A listing is not an endorsement or a recommendation. <a href="/find-lawyers">Search by city or case type</a>.</p>
 </div>`;
   return SHELL.replace('%%HEAD%%', () => head).replace('%%BODY%%', () => body);

@@ -7,6 +7,9 @@ import { parseHubPath, stateFirms, resolveHub, sitemapPaths } from '../lib/hubs.
 import { renderHubPage } from '../render/hub-page.js';
 import { renderCityMapPage } from '../render/hub-map-page.js';
 import { localNews } from './home-news.js';
+import { TOPICS, topicPath } from '../topics/index.js';
+import { topicFirms } from '../lib/topic-firms.js';
+import { MIN_INDEXABLE } from '../lib/hubs.js';
 
 const ttlOf = (env) => {
   if (Number(env.PUBLIC_CACHE_TTL) === 0) return 0;
@@ -41,6 +44,14 @@ export async function hubPage({ request, env, ctx }) {
   try {
     const hub = resolveHub(spec, await firmsOf(env, spec.state, ttl > 0));
     if (!hub) return notFound();
+    // a state's practice page links to the pages about one kind of case in that state (/truck-accident-lawyers/texas)
+    if (spec.practice && !spec.city) {
+      hub.topics = [];
+      for (const t of Object.values(TOPICS)) {
+        if (t.firms.caseType !== spec.practice) continue;
+        try { const n = (await topicFirms(env, t)).byState[spec.state] || 0; if (n >= MIN_INDEXABLE) hub.topics.push({ practice: spec.practice, href: topicPath(t, spec.state), label: `${t.name} in ${hub.stateName}`, n }); } catch (err) { console.error('hub page: topic link left out', err); }
+      }
+    }
     // A city or state page is the Find page's map set to that place, with the news from its firms under it; a practice-area page (or anything that goes wrong getting the
     // Find page) is the plain page.
     let body = null;

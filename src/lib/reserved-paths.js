@@ -10,6 +10,8 @@ const OWN = [
   'add', 'add-your-firm', 'badge', 'book-a-call', 'business-lawyers', 'contact', 'criminal-defense-lawyers', 'employment-lawyers', 'family-lawyers', 'find-lawyers', 'for-firms',
   'get-matched', 'google2ac42884da01fc7b', 'how-it-works', 'immigration-lawyers', 'list-your-firm', 'litigation-lawyers', 'marketplace', 'personal-injury-lawyers', 'privacy-policy', 'your-call', 'firm-call',
   'real-estate-lawyers', 'refund-policy', 'terms', 'traffic-ticket-lawyers', 'wills-estate-lawyers',
+  // pages about one kind of case (src/topics)
+  'truck-accident-lawyers',
   // words the site may use later, and ones people would expect to work
   'about', 'about-us', 'login', 'logout', 'sign-in', 'sign-up', 'signin', 'signup', 'join', 'register', 'dashboard', 'settings', 'search', 'blog', 'help', 'faq', 'support', 'careers',
   'press', 'partners', 'pricing', 'plans', 'privacy', 'cookies', 'security', 'states', 'cities', 'city', 'state', 'directory', 'attorneys', 'attorney', 'law-firms', 'lawyers-near-me',

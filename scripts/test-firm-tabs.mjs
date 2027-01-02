@@ -52,7 +52,7 @@ assert.match(ov, /rel="canonical" href="https:\/\/lawdb\.ai\/test-law"/);
   assert.ok(!renderFirmPage({ firm, tab: 'overview', tabs: ['overview'], lawyers: [] }).includes('class="pf-lawyers"'), 'no lawyers page, no list of lawyers'); }
 assert.ok(!ov.includes('data-slot="rate"') && !ov.includes('Rate this firm on LawDB') && !ov.includes('data-lawdb-rating'), 'LawDB member ratings are switched off on every profile page');
 assert.match(ov, /<meta name="lawdb-firm" content="test-law">/, 'the page tells the page-view script which firm it is');
-assert.match(ov, /<title>Test Law \| Miami, FL Lawyers \| LawDB<\/title>/);
+assert.match(ov, /<title>Test Law \| [A-Za-z ]*Lawyers in Miami, FL \| LawDB<\/title>/);
 assert.match(ov, /<nav class="pf-tabs" aria-label="Test Law sections">/);
 assert.match(ov, /class="article"/);
 const alone = renderFirmPage({ firm, tabs: ['overview'] });

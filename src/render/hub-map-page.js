@@ -48,7 +48,9 @@ export function renderCityMapPage(h, findHtml, { news = null } = {}) {
     .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
     .replace(/<meta name="(?:description|robots)"[^>]*>\s*/gi, '')
     .replace(/<link rel="canonical"[^>]*>\s*/gi, '')
-    .replace(/<meta (?:property="og:(?:title|description|url|type|site_name|locale)"|name="twitter:(?:title|description)")[^>]*>\s*/gi, '')
+    .replace(/<meta (?:property="og:[a-z_:]+"|name="twitter:[a-z]+")[^>]*>\s*/gi, '')
+    // the Find page's own heading is hidden here (.fyh): the place's heading is the only h1
+    .replace(/<h1>(Find your <em>lawyer<\/em>)<\/h1>/, '<p>$1</p>')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '');
   // a page that stays out of search results also stays out of the ads, as the plain page does
   if (!p.indexable) html = html.replace(/<meta name="google-adsense-account"[^>]*>\s*/i, '').replace(/<script async src="https:\/\/pagead2\.googlesyndication\.com[^>]*><\/script>\s*/i, '');

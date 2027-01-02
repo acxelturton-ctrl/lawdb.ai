@@ -2,7 +2,7 @@
 import * as C from './firm-chunks.generated.js';
 import { esc } from './firm-page.js';
 import { PRACTICE } from '../lib/practice.js';
-import { PRACTICE_NOUN, hubPath, MAX_FIRMS_SHOWN } from '../lib/hubs.js';
+import { PRACTICE_NOUN, PRACTICE_PEOPLE, hubPath, MAX_FIRMS_SHOWN } from '../lib/hubs.js';
 import { STATE_SLUG } from '../lib/us.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 
@@ -56,11 +56,11 @@ function wording(h) {
   const { spec, stateName, cityName } = h;
   const place = cityName ? `${cityName}, ${spec.state}` : stateName;
   const placeLong = cityName ? `${cityName}, ${stateName}` : stateName;
-  const noun = spec.practice ? PRACTICE_NOUN[spec.practice] : '';
+  const noun = spec.practice ? PRACTICE_NOUN[spec.practice] : '', people = spec.practice ? PRACTICE_PEOPLE[spec.practice] : '';
   return {
-    place, placeLong, noun,
-    title: spec.practice ? `${noun} Lawyers in ${place} | LawDB.ai` : `${place} Lawyers & Law Firms | LawDB.ai`,
-    h1: spec.practice ? `${noun} lawyers in ${placeLong}` : cityName ? `Lawyers and law firms in ${placeLong}` : `Lawyers and law firms in ${stateName}`,
+    place, placeLong, noun, people,
+    title: spec.practice ? `${people} Lawyers in ${place} | LawDB.ai` : `${place} Lawyers & Law Firms | LawDB.ai`,
+    h1: spec.practice ? `${people[0]}${people.slice(1).toLowerCase()} lawyers in ${placeLong}` : cityName ? `Lawyers and law firms in ${placeLong}` : `Lawyers and law firms in ${stateName}`,
   };
 }
 
@@ -99,14 +99,17 @@ export function hubParts(h) {
   const w = wording(h);
   const path = hubPath(spec);
   const url = ORIGIN + path;
-  const desc = cut(`Browse ${plural(h.total, 'law firm', 'law firms')} in ${w.placeLong}${spec.practice ? ` for ${w.noun.toLowerCase()} matters` : ''} on LawDB.ai: practice areas, addresses and phone numbers. Open a profile or get matched with a lawyer.`, 158);
+  const kind = spec.practice ? `${w.noun.toLowerCase()} ` : '', towns = spec.city ? [] : h.cities.slice(0, 3).map((c) => c.name);
+  const from = towns.length === 3 ? `, from ${towns[0]} and ${towns[1]} to ${towns[2]}` : '';
+  const desc = cut(`${h.total.toLocaleString('en-US')} ${kind}${h.total === 1 ? 'firm' : 'firms'} in ${w.placeLong}${from}. See what each one handles, its address and phone number${spec.practice ? '' : ', on a map'}.`.replace(/^(\S+) (firms? in)/, '$1 law $2'), 158);
   const shown = h.firms.slice(0, MAX_FIRMS_SHOWN);
+  const closer = (h.topics || []).filter((t) => t.practice === spec.practice && !spec.city);
 
   // Breadcrumb: United States > state > city > this page.
   const stateHref = `/${STATE_SLUG[spec.state]}`;
   const trail = [['LawDB', '/'], ['United States', '/find-lawyers'], [h.stateName, stateHref]];
   if (spec.city) trail.push([h.cityName, hubPath({ state: spec.state, city: spec.city })]);
-  if (spec.practice) trail.push([`${w.noun} lawyers`, path]);
+  if (spec.practice) trail.push([`${w.people} lawyers`, path]);
   const crumbHtml = trail.map(([name, href], i) => (i === trail.length - 1 ? `<span>${esc(name)}</span>` : `<a href="${esc(href)}">${esc(name)}</a>`)).join('<span aria-hidden="true">›</span>');
 
   const listHtml = `<ul class="hb-list">${shown.map(firmRow).join('')}</ul>`;
@@ -117,9 +120,10 @@ export function hubParts(h) {
 
   if (!spec.practice && h.practices.length) {
     const base = spec.city ? { state: spec.state, city: spec.city } : { state: spec.state };
-    sections.unshift(`<h2>Practice areas in ${esc(w.place)}</h2>` + chips(h.practices.map((p) => ({ href: hubPath({ ...base, practice: p.ct }), label: `${PRACTICE_NOUN[p.ct]} lawyers`, n: p.n }))));
+    sections.unshift(`<h2>Practice areas in ${esc(w.place)}</h2>` + chips(h.practices.map((p) => ({ href: hubPath({ ...base, practice: p.ct }), label: `${PRACTICE_PEOPLE[p.ct]} lawyers`, n: p.n }))));
   } else if (spec.practice) {
     const base = spec.city ? { state: spec.state, city: spec.city } : { state: spec.state };
+    if (closer.length) sections.unshift(chips(closer.map((t) => ({ href: t.href, label: t.label, n: t.n }))));
     sections.push(`<h2>Other law firms in ${esc(w.place)}</h2>` + chips([{ href: hubPath(base), label: `All lawyers in ${w.place}`, n: '' }]).replace(' <small></small>', ''));
   }
   let citiesHtml = '';
