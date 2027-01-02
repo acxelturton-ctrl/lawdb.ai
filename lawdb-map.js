@@ -103,9 +103,9 @@
   var PAYS = [['free', 'Free first call', 'Talk to a lawyer before you pay anything'], ['aid', 'Legal aid', 'You have low income and may qualify'], ['win', 'Only if I win', 'Mostly injury cases'],
     ['flat', 'Flat fee', 'One price, agreed before you start'], ['plan', 'Payment plan', 'Spread the cost over a few months'], ['regular', 'I can pay a regular rate', 'Show me every firm'], ['unsure', 'I\u2019m not sure yet', 'Show me every firm']];
   var PAY_SAID = { free: 'Free first call', aid: 'Legal aid', win: 'Only pay if you win', flat: 'Flat fee', plan: 'Payment plan' };
-  var openOf = {}, paysOf = {}, extra = null, payWant = '', payYes = 0;
+  var openOf = {}, paysOf = {}, sayOf = {}, knowOf = {}, extra = null, payWant = '', payYes = 0;
   function loadExtra(){
-    return extra || (extra = fetch('/api/openings').then(function(r){ return r.ok ? r.json() : {}; }).then(function(d){ openOf = d.firms || {}; paysOf = d.pay || {}; }).catch(function(){}));
+    return extra || (extra = fetch('/api/openings').then(function(r){ return r.ok ? r.json() : {}; }).then(function(d){ openOf = d.firms || {}; paysOf = d.pay || {}; sayOf = d.say || {}; knowOf = d.know || {}; }).catch(function(){}));
   }
   function paysFor(f){ return paysOf[f.slug] || []; }
   function payFirst(v){
@@ -186,7 +186,7 @@
   function itemHtml(f, detail){
     var oi = openInfo(f), dist = userPos ? ' · ' + fmtMi(km(userPos.lat, userPos.lng, f.lat, f.lng)) : '';
     var pct = Math.max(0, Math.min(100, (f.rating || 0) / 5 * 100));
-    var prof = ROOT + (f.handle || f.slug), slots = openHtml(f, prof), said = paysFor(f);
+    var prof = ROOT + (f.handle || f.slug), slots = openHtml(f, prof), said = paysFor(f), know = knowOf[f.slug] || [], say = detail ? null : sayOf[f.slug];
     return '<article class="gm-item' + (f.featured ? ' is-feat' : '') + (sel && sel.slug === f.slug && !detail ? ' is-sel' : '') + '" data-slug="' + esc(f.slug) + '">' +
       thumb(f) +
       '<div class="gm-i-main">' +
@@ -196,8 +196,10 @@
         '<div class="gm-i-meta">' + esc(firmArea(f)) + ' · ' + esc(f.city) + dist + '</div>' +
         (f.address ? '<div class="gm-i-addr">' + IC.pinS + '<span>' + esc(f.address) + '</span></div>' : '') +
         (oi ? '<div class="gm-i-hours"><span class="' + (oi.open ? 'o' : 'c') + '">' + (oi.open ? 'Open' : 'Closed') + '</span> · ' + esc(oi.text) + '</div>' : '') +
-        (said.length ? '<div class="gm-i-pay">' + said.map(function(k){ return '<span' + (k === F.pay ? ' class="on"' : '') + '>' + esc(PAY_SAID[k]) + '</span>'; }).join('') + '</div>' : '') +
-      '</div>' + (detail ? '' : IC.go) + slots +
+        (said.length || know.length ? '<div class="gm-i-pay">' + said.map(function(k){ return '<span' + (k === F.pay ? ' class="on"' : '') + '>' + esc(PAY_SAID[k]) + '</span>'; }).join('') + know.map(function(k){ return '<span>' + esc(k) + '</span>'; }).join('') + '</div>' : '') +
+      '</div>' + (detail ? '' : IC.go) +
+      // a client's words, on a Featured firm's card (src/lib/card-facts.js): one the firm publishes on its own website, and it says so
+      (say ? '<div class="gm-i-say"><small>A client, on the firm\u2019s website</small><p>\u201c' + esc(say.t) + '\u201d' + (say.a ? ' <span>' + esc(say.a) + '</span>' : '') + ' <a href="' + esc(prof) + '#cmH" aria-label="Read more comments about ' + esc(f.name) + '">See more</a></p></div>' : '') + slots +
       (slots && !detail ? '</article>' : '<div class="gm-i-acts">' +
         (f.phone ? '<a class="gm-act pri" href="tel:' + esc(f.phone) + '">' + IC.call + 'Call</a>' : '') +
         '<a class="gm-act" href="' + esc(f.dirUrl) + '" target="_blank" rel="noopener">' + IC.dir + 'Directions</a>' +
