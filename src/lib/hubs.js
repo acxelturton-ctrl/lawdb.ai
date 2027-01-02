@@ -3,6 +3,7 @@
 // A page with fewer than MIN_INDEXABLE firms still loads but carries a noindex tag and stays out of /sitemap-hubs.xml (a thin page does a directory more harm than good).
 import { SLUG_STATE, STATES, STATE_SLUG } from './us.js';
 import { PRACTICE } from './practice.js';
+import { TOPICS } from '../topics/index.js';
 import { SHOW_GOOGLE_RATINGS } from './ratings-switch.js';
 
 export const MIN_INDEXABLE = 3;
@@ -108,7 +109,7 @@ export async function sitemapPaths(env) {
     if (!STATE_SLUG[r.state] || !citySlug(r.city) || !PRACTICE[r.ct]) continue;
     add(spCount, `${r.state}|${r.ct}`, r.n); add(cpCount, `${r.state}|${citySlug(r.city)}|${r.ct}`, r.n);
   }
-  const out = [];
+  const out = Object.keys(TOPICS).map((t) => `/${t}`);
   for (const [s, n] of states) if (n >= MIN_INDEXABLE) out.push(hubPath({ state: s }));
   for (const [k, n] of spCount) { if (n >= MIN_INDEXABLE) { const [state, practice] = k.split('|'); out.push(hubPath({ state, practice })); } }
   for (const [k, n] of cities) { if (n >= MIN_INDEXABLE) { const [state, city] = k.split('|'); out.push(hubPath({ state, city })); } }

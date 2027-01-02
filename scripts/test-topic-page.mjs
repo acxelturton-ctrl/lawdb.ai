@@ -1,0 +1,63 @@
+// The pages about one kind of case (src/topics, /truck-accident-lawyers):  node --no-warnings scripts/test-topic-page.mjs
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, existsSync } from 'node:fs';
+import worker from '../src/worker.js';
+import { TOPICS } from '../src/topics/index.js';
+import { STATE_RULES, BLAME } from '../src/lib/state-rules.js';
+import { STATES } from '../src/lib/us.js';
+import { isReserved } from '../src/lib/reserved-paths.js';
+import { sitemapPaths } from '../src/lib/hubs.js';
+
+let bad = 0;
+const ok = (c, label) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${label}`); if (!c) bad++; };
+const raw = new DatabaseSync(':memory:');
+for (const f of ['0001_schema.sql', '0003_lawyers.sql']) raw.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+class Stmt { constructor(s) { this.s = s; this.a = []; } bind(...a) { this.a = a; return this; } async all() { return { results: raw.prepare(this.s).all(...this.a).map((r) => ({ ...r })) }; } async first() { return raw.prepare(this.s).get(...this.a) ?? null; } }
+const env = { DB: { prepare: (s) => new Stmt(s) }, PUBLIC_CACHE_TTL: '0', ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
+globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+const firm = (slug, name, state, { types = ['injury'], featured = 0, status = 'live', feed = 1 } = {}) => {
+  raw.prepare('INSERT INTO firms (slug, name, city, state, featured, data, status) VALUES (?,?,?,?,?,?,?)').run(slug, name, 'Springfield', state, featured, JSON.stringify({ caseTypes: types, phone: '+12175550100', initials: 'AB' }), status);
+  raw.prepare('INSERT INTO firm_feeds (firm_slug, enabled) VALUES (?, ?)').run(slug, feed);
+};
+let id = 100;
+const post = (slug, title, at = '2026-12-01 00:00:00', pid = ++id) => raw.prepare("INSERT INTO firm_posts (id, firm_slug, guid, title, url, published_at, excerpt) VALUES (?,?,?,?,?,?,'')").run(pid, slug, String(pid), title, `https://${slug}.example/${pid}`, at);
+firm('one', 'One & <b>Sons</b>', 'TX'); post('one', 'Who Pays When a Truck Jackknifes?');
+firm('many', 'Many Law', 'TX'); for (const t of ['Truck Logs Explained', 'Truck Brakes and the Law', 'Truck logs explained', 'What a Tractor-Trailer Weighs']) post('many', t);
+firm('gold', 'Gold Law', 'TX', { featured: 1 }); post('gold', 'Semi-Truck Blind Spots', '2026-01-01 00:00:00');
+firm('ohio', 'Ohio Law', 'OH'); post('ohio', 'Hit by an 18-Wheeler in Ohio');
+firm('food', 'Food Law', 'TX'); post('food', 'Starting a Food Truck');
+firm('div', 'Divorce Law', 'TX', { types: ['family'] }); post('div', 'Truck Drivers and Custody');
+firm('gone', 'Gone Law', 'TX', { status: 'hidden' }); post('gone', 'Truck Crash Evidence');
+firm('off', 'Off Law', 'TX', { feed: 0 }); post('off', 'Truck Crash Evidence');
+firm('moved', 'Moved Law', 'AZ'); raw.prepare("UPDATE firms SET data = json_set(data, '$.website', 'https://moved.example') WHERE slug = 'moved'").run(); raw.prepare("UPDATE firms SET data = json_set(data, '$.website', 'https://www.ohio.example/') WHERE slug = 'ohio'").run();
+raw.prepare("INSERT INTO firm_posts (id, firm_slug, guid, title, url, published_at, excerpt) VALUES (90,'moved','90','Hit by an 18-Wheeler in Ohio','https://ohio.example/101','2026-12-01 00:00:00','')").run();
+post('ohio', 'One Dead After Semi-Truck Crash on I-70 in Columbus');
+post('one', 'Something Fell Off a Truck', '2026-12-02 00:00:00', 1333041); post('gone', 'Spoliation in Truck Cases', '2026-12-02 00:00:00', 367712);
+
+const get = async (p) => { const r = await worker.fetch(new Request(`https://lawdb.ai${p}`), env, { waitUntil() {} }); return { r, t: await r.text() }; };
+const names = (h) => [...h.matchAll(/class="tp-name" href="\/([a-z]+)"/g)].map((m) => m[1]).join();
+const page = await get('/truck-accident-lawyers');
+ok(page.r.status === 200 && /<h1>Truck accident lawyers<\/h1>/.test(page.t) && page.t.includes('<link rel="canonical" href="https://lawdb.ai/truck-accident-lawyers">') && page.t.includes('<svg viewBox'), 'the page is served at its address, with its drawing');
+ok(names(page.t) === 'gold,many,ohio' && page.t.includes('4 firms in 2 states'), `the first look: Featured first, then one firm from each state (${names(page.t)})`);
+const tx = await get('/truck-accident-lawyers?state=tx');
+ok(names(tx.t) === 'gold,many,one' && tx.t.includes('in Texas</span>') && tx.t.includes('canonical" href="https://lawdb.ai/truck-accident-lawyers"'), `one state: its injury firms that wrote about trucks; no food trucks, divorce firms, hidden firms or firms whose articles are switched off (${names(tx.t)})`);
+ok(JSON.parse((await get('/truck-accident-lawyers?state=AZ&partial=1')).t).html === '' && !JSON.parse((await get('/truck-accident-lawyers?state=OH&partial=1')).t).html.includes('One Dead'), 'a listing that forwards to another firm’s site is left out, and a local crash report does not count');
+ok(tx.t.includes('3 articles on truck crashes') && tx.t.includes('One &amp; &lt;b&gt;Sons') && !tx.t.includes('<b>Sons'), 'the same headline twice counts once, and a name is escaped');
+ok(tx.t.includes('<b>2 years</b>') && tx.t.includes('§ 16.003'), 'the state’s own rules are on the page without JavaScript');
+const part = JSON.parse((await get('/truck-accident-lawyers?state=VT&partial=1')).t);
+ok(part.html === '' && part.line.includes('/vermont/personal-injury-lawyers'), 'a state with none says so and points to its injury firms');
+ok((await get('/truck-accident-lawyers?state=%3Cscript%3E')).t.includes('4 firms in 2 states'), 'a state that is not one is ignored');
+ok(page.t.includes('/news/one/something-fell-off-a-truck-1333041') && !page.t.includes('spoliation-in-truck-cases'), 'chosen articles show while they and their firm are live');
+ok((await sitemapPaths(env)).includes('/truck-accident-lawyers') && readFileSync(new URL('../personal-injury-lawyers.html', import.meta.url), 'utf8').includes('href="/truck-accident-lawyers"'), 'it is in the sitemap and linked from Personal injury');
+
+// every topic
+ok(Object.keys(STATES).every((s) => { const r = STATE_RULES[s]; return r && r[0] >= 1 && r[0] <= 6 && r[1].length > 5 && BLAME[r[2]]; }) && Object.keys(STATE_RULES).length === 51, 'all 50 states and D.C. have a deadline, its statute and a blame rule');
+for (const t of Object.values(TOPICS)) {
+  ok(isReserved(t.slug) && existsSync(new URL(`..${t.image}`, import.meta.url)) && t.description.length <= 190 && t.title.length <= 70, `${t.slug}: reserved, has a share picture, title and description fit`);
+  const words = JSON.stringify({ ...t, art: '' });
+  const hit = /—|navigat\w+ the|it is important to|it’s important to|crucial|comprehensive|compassionate|experienced (?:attorney|lawyer)|look no further|maximum compensation|\bbest (?:lawyer|attorney|law)|guarantee|don't hesitate|in today's/i.exec(words);
+  ok(!hit, `${t.slug}: no stock phrases and nothing a state bar would stop${hit ? ` (found "${hit[0]}")` : ''}`);
+  ok(t.points.every((p) => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100) && [...t.points.flatMap((p) => p.src), ...t.clock.map((c) => c.src).filter(Boolean), t.aside.src, t.lookup.fact[2]].every((s) => /^https:\/\//.test(s[1])) && t.clock.every((c) => !c.n || c.src), `${t.slug}: every time limit names its rule`);
+}
+console.log(bad ? `\n${bad} failed` : '\ntopic pages: all passed');
+process.exit(bad ? 1 : 0);
