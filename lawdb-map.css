@@ -255,6 +255,9 @@ button.gm-act{ font-family:inherit; }
 .gm-i-pay{ display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
 .gm-i-pay span{ padding:3px 9px; border:1px solid #e8e8e8; border-radius:999px; background:#fff; color:#3a3a3a; font-size:12.5px; font-weight:600; }
 .gm-i-pay span.on{ border-color:#c9a050; background:#c9a050; color:#2a2a2a; }
+.gm-i-say{ grid-column:1 / -1; margin-top:12px; font-size:14px; line-height:1.5; color:var(--gm-ink); position:relative; z-index:2; pointer-events:none; }
+.gm-i-say small{ display:block; margin-bottom:2px; font-size:12.5px; color:var(--gm-sub); } .gm-i-say p{ margin:0; } .gm-i-say span{ color:var(--gm-sub); white-space:nowrap; }
+.gm-i-say a{ pointer-events:auto; color:var(--gm-ink); font-weight:600; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#c9a050; white-space:nowrap; }
 .gm-open{ grid-column:1 / -1; margin-top:12px; position:relative; z-index:2; pointer-events:none; }
 .gm-open > span{ display:block; margin:0 0 8px; font-size:13.5px; color:var(--gm-sub); } .gm-open > span b{ color:var(--gm-ink); font-weight:600; }
 .gm-days{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }

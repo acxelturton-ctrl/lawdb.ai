@@ -152,7 +152,8 @@ const COMMENTS_JS = "<script>(function(){var s=document.currentScript.parentNode
   "window.addEventListener('resize',function(){fit();sync()});window.addEventListener('load',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);fit();sync()})()</script>";
 // Testimonials the firm posts on its own website (tools/us-data/testimonials.py read them while crawling the site), quoted as written, with the firm named as the source and a link to
 // the page they are on. They are the firm's own words about itself, so the page says LawDB has not verified them, and they are never marked up as review structured data.
-export function testimonialsHtml(f) {
+// Every one that is good enough to show, cleaned, the longest named ones first. The card in the search results quotes from the same list (src/lib/card-facts.js).
+export function clientWords(f) {
   // What the crawler saved is cleaned again here, so anything saved earlier shows correctly too: a review widget's reviewer and time in front of the words ("Karina Rangel 5 years ago ...")
   // and its stars after them are taken off (the reviewer becomes the name), the same testimonial saved twice shows once, and the same person never shows twice.
   const WIDGET = /^\s*([A-Z][A-Za-z'\u2019.-]+(?: [A-Z][A-Za-z'\u2019.-]+){0,3})\s+(?:\d+|an?|one)\s+(?:minute|hour|day|week|month|year)s?\s+ago\b[\s:,.-]*/;
@@ -207,6 +208,10 @@ export function testimonialsHtml(f) {
     if (k) seenName.add(k);
     t.push(x);
   }
+  return t;
+}
+export function testimonialsHtml(f) {
+  const t = clientWords(f);
   if (!t.length) return '';
   const shown = t.slice(0, 3);
   const many = shown.length > 1;
