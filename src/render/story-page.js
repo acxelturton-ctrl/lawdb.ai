@@ -5,6 +5,8 @@ import * as C from './firm-chunks.generated.js';
 import { esc, safeUrl } from './firm-page.js';
 import { BLOG_CSS, safePostUrl } from './blog-cards.js';
 import { storyPath } from '../lib/stories.js';
+import { topicOfTitle, topicPath } from '../topics/index.js';
+import { STATES } from '../lib/us.js';
 import { NETWORKS, cleanSocial } from '../lib/social.js';
 import { ADSENSE_HEAD } from '../lib/adsense.js';
 
@@ -67,6 +69,7 @@ export function storyBody({ post, firm, more, nearby }) {
   const date = fmtDate(post.publishedAt);
   const tags = (firm.tags || []).slice(0, 4).map((t) => `<span>${esc(t)}</span>`).join('');
   const call = firm.phone ? `<a href="tel:${esc(String(firm.phone).replace(/[^+\d]/g, ''))}">Call ${esc(firm.name)}</a>` : '';
+  const topic = topicOfTitle(post.title), inState = topic && STATES[firm.state];
   return `<article class="st">` +
     (post.image && safePostUrl(post.image) ? `<span class="st-img"><img src="${esc(post.image)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>` : '') +
     `<div class="st-firm"><span class="st-av">${avatarOf(firm)}</span><span><a class="n" href="/${esc(firm.slug)}">${esc(firm.name)}</a>${firm.featured ? '<span class="ft">Featured</span>' : ''}<small>${esc(firm.city)}, ${esc(firm.state)}${date ? ' &middot; ' + esc(date) : ''}</small></span><button class="lw-fbtn" type="button" data-follow="${esc(firm.slug)}" style="margin-left:auto">Follow</button></div>` +
@@ -75,6 +78,7 @@ export function storyBody({ post, firm, more, nearby }) {
     `<div class="st-cta"><a class="st-go" href="${esc(post.url)}" target="_blank" rel="${firm.featured ? 'noopener sponsored' : 'noopener nofollow'}">Read the full article on ${esc(host)} &rarr;</a><button class="lw-sbtn" type="button" data-save="${Number(post.id)}">Save</button></div>` +
     `<p class="st-note">This is a short preview. The article was written by ${esc(firm.name)} and the full text is on their website.</p>` +
     `<div class="st-box"><h2>About ${esc(firm.name)}</h2>${tags ? `<div class="st-chips">${tags}</div>` : ''}<div class="st-row"><a href="/${esc(firm.slug)}">See their LawDB profile</a>${call}</div>${socialRow(firm)}</div>` +
+    (topic ? `<div class="st-box"><h2>${esc(topic.name)}</h2><ul><li><a href="${topicPath(topic)}">${esc(topic.storyLink)}</a></li>${inState ? `<li><a href="${topicPath(topic, firm.state)}">${esc(topic.name)} in ${esc(inState)}</a></li>` : ''}</ul></div>` : '') +
     (more.length ? `<div class="st-box"><h2>More from ${esc(firm.name)}</h2><ul>${more.map((m) => `<li><a href="${esc(storyPath(firm.slug, m.id, m.title))}" data-story>${esc(m.title)}</a></li>`).join('')}</ul></div>` : '') +
     (nearby.length ? `<div class="st-box"><h2>More law firms in ${esc(firm.city)}</h2><ul>${nearby.map((n) => `<li><a href="/${esc(n.slug)}">${esc(n.name)}</a></li>`).join('')}</ul></div>` : '') +
     `</article>`;

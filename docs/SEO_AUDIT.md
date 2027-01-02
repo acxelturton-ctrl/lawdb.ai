@@ -21,3 +21,17 @@ Method: fetched robots.txt and the four sitemaps from the live site, then 46 pag
 3. **Practice-area pages are not linked to city or state pages** (because those pages do not exist), so authority cannot flow from the guides to the firm listings by city.
 4. **robots.txt lists both the sitemap index and each child sitemap.** Harmless; one index entry would be tidier.
 5. **Search Console is not connected for lawdb.ai in this repository** (no nightly sitemap submission or page inspection like lawdb.ca has). Worth adding once the hub pages exist.
+
+# Second pass (2 January 2027)
+
+17 live page types and 14 firms checked. Status, canonicals, alt text and structured data were healthy. Fixed:
+
+| Page | Problem | Fix |
+|---|---|---|
+| Firm pages (about 3,500) | Most shared one filler description; some stopped at an initial ("founded by George S.") | The opening of the firm's own profile, cut at a word (`metaFromAbout`). The title names the main field: "Dunk Law Firm \| Personal Injury Lawyers in Houston, TX" (`firmTitle`) |
+| State and city pages | Two h1s and two share pictures | One of each |
+| State, city and practice pages | "Family Law Lawyers"; descriptions cut off mid-sentence | The words people type (`PRACTICE_PEOPLE`); short descriptions with the count and the main cities |
+| Lawyer pages | Titles near 100 characters, descriptions of 200 | Near 65 and 155 |
+| Truck accident lawyers | New | A page for the subject and one for each state with three firms or more, in the sitemap and linked from the injury pages and truck stories |
+
+Stories from firms that are not Featured stay out of search on purpose: the article belongs to the firm's own site.

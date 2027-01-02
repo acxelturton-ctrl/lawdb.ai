@@ -2,10 +2,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, existsSync } from 'node:fs';
 import worker from '../src/worker.js';
-import { TOPICS } from '../src/topics/index.js';
+import { TOPICS, parseTopicPath } from '../src/topics/index.js';
 import { STATE_RULES, BLAME } from '../src/lib/state-rules.js';
 import { STATES } from '../src/lib/us.js';
 import { isReserved } from '../src/lib/reserved-paths.js';
+import { metaFromAbout, firmTitle } from '../src/render/firm-page.js';
 import { sitemapPaths } from '../src/lib/hubs.js';
 
 let bad = 0;
@@ -16,7 +17,7 @@ class Stmt { constructor(s) { this.s = s; this.a = []; } bind(...a) { this.a = a
 const env = { DB: { prepare: (s) => new Stmt(s) }, PUBLIC_CACHE_TTL: '0', ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const firm = (slug, name, state, { types = ['injury'], featured = 0, status = 'live', feed = 1 } = {}) => {
-  raw.prepare('INSERT INTO firms (slug, name, city, state, featured, data, status) VALUES (?,?,?,?,?,?,?)').run(slug, name, 'Springfield', state, featured, JSON.stringify({ caseTypes: types, phone: '+12175550100', initials: 'AB' }), status);
+  raw.prepare('INSERT INTO firms (slug, name, city, state, featured, data, status) VALUES (?,?,?,?,?,?,?)').run(slug, name, 'Springfield', state, featured, JSON.stringify({ name, city: 'Springfield', state, caseTypes: types, phone: '+12175550100', initials: 'AB' }), status);
   raw.prepare('INSERT INTO firm_feeds (firm_slug, enabled) VALUES (?, ?)').run(slug, feed);
 };
 let id = 100;
@@ -39,21 +40,34 @@ const names = (h) => [...h.matchAll(/class="tp-name" href="\/([a-z]+)"/g)].map((
 const page = await get('/truck-accident-lawyers');
 ok(page.r.status === 200 && /<h1>Truck accident lawyers<\/h1>/.test(page.t) && page.t.includes('<link rel="canonical" href="https://lawdb.ai/truck-accident-lawyers">') && page.t.includes('<svg viewBox'), 'the page is served at its address, with its drawing');
 ok(names(page.t) === 'gold,many,ohio' && page.t.includes('4 firms in 2 states'), `the first look: Featured first, then one firm from each state (${names(page.t)})`);
-const tx = await get('/truck-accident-lawyers?state=tx');
-ok(names(tx.t) === 'gold,many,one' && tx.t.includes('in Texas</span>') && tx.t.includes('canonical" href="https://lawdb.ai/truck-accident-lawyers"'), `one state: its injury firms that wrote about trucks; no food trucks, divorce firms, hidden firms or firms whose articles are switched off (${names(tx.t)})`);
+const go = await get('/truck-accident-lawyers?state=tx');
+ok(go.r.status === 301 && go.r.headers.get('location') === 'https://lawdb.ai/truck-accident-lawyers/texas', 'a state picked without JavaScript goes to that state’s own page');
+const tx = await get('/truck-accident-lawyers/texas');
+ok(names(tx.t) === 'gold,many,one' && tx.t.includes('<h1>Truck accident lawyers in Texas</h1>') && tx.t.includes('canonical" href="https://lawdb.ai/truck-accident-lawyers/texas"') && !tx.t.includes('noindex'), `one state: its injury firms that wrote about trucks; no food trucks, divorce firms, hidden firms or firms whose articles are switched off (${names(tx.t)})`);
 ok(JSON.parse((await get('/truck-accident-lawyers?state=AZ&partial=1')).t).html === '' && !JSON.parse((await get('/truck-accident-lawyers?state=OH&partial=1')).t).html.includes('One Dead'), 'a listing that forwards to another firm’s site is left out, and a local crash report does not count');
 ok(tx.t.includes('3 articles on truck crashes') && tx.t.includes('One &amp; &lt;b&gt;Sons') && !tx.t.includes('<b>Sons'), 'the same headline twice counts once, and a name is escaped');
 ok(tx.t.includes('<b>2 years</b>') && tx.t.includes('§ 16.003'), 'the state’s own rules are on the page without JavaScript');
 const part = JSON.parse((await get('/truck-accident-lawyers?state=VT&partial=1')).t);
 ok(part.html === '' && part.line.includes('/vermont/personal-injury-lawyers'), 'a state with none says so and points to its injury firms');
-ok((await get('/truck-accident-lawyers?state=%3Cscript%3E')).t.includes('4 firms in 2 states'), 'a state that is not one is ignored');
+ok((await get('/truck-accident-lawyers?state=%3Cscript%3E')).r.headers.get('location') === 'https://lawdb.ai/truck-accident-lawyers', 'a state that is not one is ignored');
+const oh = await get('/truck-accident-lawyers/ohio');
+ok(oh.r.status === 200 && oh.t.includes('noindex,follow') && !(await sitemapPaths(env)).includes('/truck-accident-lawyers/ohio') && (await sitemapPaths(env)).includes('/truck-accident-lawyers/texas') && page.t.includes('href="/truck-accident-lawyers/texas"'), 'a state with fewer than three firms stays out of search; the others are in the sitemap and linked');
+ok([page, tx].every(({ t }) => (t.match(/<h1[ >]/g) || []).length === 1 && /<title>[^<]{20,65}<\/title>/.test(t) && /name="description" content="[^"]{70,175}"/.test(t) && [...t.matchAll(/ld\+json">([\s\S]*?)<\/script>/g)].every((m) => JSON.parse(m[1])['@type'])), 'one h1, a title and a description that fit, and structured data that parses');
+ok((await get('/texas/personal-injury-lawyers')).t.includes('href="/truck-accident-lawyers/texas"') && (await get('/news/many/what-a-tractor-trailer-weighs-105')).t.includes('href="/truck-accident-lawyers/texas"'), 'the state’s injury page and truck stories link to it');
+ok(!parseTopicPath('/truck-accident-lawyers/narnia') && !parseTopicPath('/truck-accident-lawyers/texas/x') && !parseTopicPath('/toString'), 'nothing else under the address is a page');
 ok(page.t.includes('/news/one/something-fell-off-a-truck-1333041') && !page.t.includes('spoliation-in-truck-cases'), 'chosen articles show while they and their firm are live');
 ok((await sitemapPaths(env)).includes('/truck-accident-lawyers') && readFileSync(new URL('../personal-injury-lawyers.html', import.meta.url), 'utf8').includes('href="/truck-accident-lawyers"'), 'it is in the sitemap and linked from Personal injury');
+
+// what a firm's page says in search results
+ok(metaFromAbout('Keller Law is a personal injury law firm in Albuquerque, New Mexico, founded by George S. Keller in 1990. It is small.') === 'Keller Law is a personal injury law firm in Albuquerque, New Mexico, founded by George S. Keller in 1990. It is small.', 'an initial does not end the sentence');
+const long = metaFromAbout(`Based in Ocala, Florida, Dean Law is a law firm ${'that helps owners, buyers and '.repeat(8)}sellers.`);
+ok(long.length <= 155 && /[a-z]…$/.test(long) && !/ (?:and|that)…$/.test(long) && metaFromAbout('Short.') === '', 'a long opening is cut at a word');
+ok(firmTitle({ name: 'Dean Law | Best Lawyers', city: 'Ocala', state: 'FL', caseTypes: ['injury', 'family'], about: 'Dean Law is a real estate law firm in Ocala.' }) === 'Dean Law | Real Estate Lawyers in Ocala, FL | LawDB' && firmTitle({ name: 'Dean Law', city: 'Ocala', state: 'FL', caseTypes: ['family'] }) === 'Dean Law | Family Lawyers in Ocala, FL | LawDB', 'the title names the kind of lawyer');
 
 // every topic
 ok(Object.keys(STATES).every((s) => { const r = STATE_RULES[s]; return r && r[0] >= 1 && r[0] <= 6 && r[1].length > 5 && BLAME[r[2]]; }) && Object.keys(STATE_RULES).length === 51, 'all 50 states and D.C. have a deadline, its statute and a blame rule');
 for (const t of Object.values(TOPICS)) {
-  ok(isReserved(t.slug) && existsSync(new URL(`..${t.image}`, import.meta.url)) && t.description.length <= 190 && t.title.length <= 70, `${t.slug}: reserved, has a share picture, title and description fit`);
+  ok(isReserved(t.slug) && existsSync(new URL(`..${t.image}`, import.meta.url)) && t.description.length <= 158 && t.title.length <= 70, `${t.slug}: reserved, has a share picture, title and description fit`);
   const words = JSON.stringify({ ...t, art: '' });
   const hit = /—|navigat\w+ the|it is important to|it’s important to|crucial|comprehensive|compassionate|experienced (?:attorney|lawyer)|look no further|maximum compensation|\bbest (?:lawyer|attorney|law)|guarantee|don't hesitate|in today's/i.exec(words);
   ok(!hit, `${t.slug}: no stock phrases and nothing a state bar would stop${hit ? ` (found "${hit[0]}")` : ''}`);

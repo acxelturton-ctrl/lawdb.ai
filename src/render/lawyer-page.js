@@ -2,7 +2,7 @@
 // (src/lib/lawyers.js), whatever plan their firm is on. A lawyer linked to a listed firm has the firm's header card and tabs above their own part, as on lawdb.ca (`profile`, loaded by
 // src/routes/lawyer-page.js); one with no firm has the same page without them.
 import * as C from './firm-chunks.generated.js';
-import { esc, jsonForHtml, profileCard, breadcrumb, carousel, likeAside } from './firm-page.js';
+import { esc, jsonForHtml, profileCard, breadcrumb, carousel, likeAside, metaFromAbout } from './firm-page.js';
 import { TABNAV_CSS, tabNavHtml, tabPath, lawyerPath, lawyerAvatar, LAWYER_NOTE } from './firm-tabs.js';
 import { NET_LABEL, showPhone } from '../lib/lawyers.js';
 import { lawyerAbout } from '../lib/lawyer-bio.js';
@@ -13,13 +13,20 @@ const CSS = '<style>.lp-main{max-width:760px}.lp-links .pf-btn{flex:none}@media(
 
 const abs = (html) => html.replace(/\b(href|src)="\.\.\//g, '$1="/');
 
+// "Dana Morris - Criminal Defense Attorney | Panama City, FL | LawDB": the title and the firm only while they fit a search result
+function titleOf(l, where) {
+  const role = l.title ? ` - ${l.title}` : '', at = l.firmName ? ` at ${l.firmName}` : '';
+  const tries = [`${l.name}${role}${at} | ${where} | LawDB`, `${l.name}${role} | ${where} | LawDB`, `${l.name}, Lawyer${at} | ${where}`, `${l.name}, Lawyer | ${where} | LawDB`];
+  return tries.find((t) => t.length <= 65) || tries[3];
+}
+
 export function lawyerMeta(l) {
   const about = lawyerAbout({ lawyer: l, firmName: l.firmName, city: l.city, state: l.state });
   const where = `${l.city}, ${l.state}`;
   return {
     about,
-    title: `${l.name}${l.title ? ` - ${l.title}` : ''}${l.firmName ? ` at ${l.firmName}` : ''} | ${where} | LawDB`,
-    description: (l.bio && l.bio.length ? l.bio[0].slice(0, 200) : about.description),
+    title: titleOf(l, where),
+    description: metaFromAbout((l.bio || [])[0]) || about.description,
   };
 }
 

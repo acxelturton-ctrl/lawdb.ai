@@ -3,7 +3,8 @@
 // A page with fewer than MIN_INDEXABLE firms still loads but carries a noindex tag and stays out of /sitemap-hubs.xml (a thin page does a directory more harm than good).
 import { SLUG_STATE, STATES, STATE_SLUG } from './us.js';
 import { PRACTICE } from './practice.js';
-import { TOPICS } from '../topics/index.js';
+import { TOPICS, topicPath } from '../topics/index.js';
+import { topicFirms } from './topic-firms.js';
 import { SHOW_GOOGLE_RATINGS } from './ratings-switch.js';
 
 export const MIN_INDEXABLE = 3;
@@ -13,6 +14,11 @@ export const MAX_FIRMS_SHOWN = 60;
 export const PRACTICE_BY_SLUG = Object.fromEntries(Object.entries(PRACTICE).map(([ct, [slug, label]]) => [slug, { ct, slug, label }]));
 
 // Plural noun for titles and headings: "Family Lawyers in Miami, FL".
+// What people type before "lawyers" ("family lawyers", not "family law lawyers").
+export const PRACTICE_PEOPLE = {
+  family: 'Family', criminal: 'Criminal Defense', injury: 'Personal Injury', traffic: 'Traffic Ticket', realestate: 'Real Estate',
+  wills: 'Estate Planning', business: 'Business', employment: 'Employment', immigration: 'Immigration', litigation: 'Civil Litigation',
+};
 export const PRACTICE_NOUN = {
   family: 'Family Law', criminal: 'Criminal Defense', injury: 'Personal Injury', traffic: 'Traffic Ticket', realestate: 'Real Estate',
   wills: 'Wills & Estate', business: 'Business', employment: 'Employment', immigration: 'Immigration', litigation: 'Civil Litigation',
@@ -109,7 +115,11 @@ export async function sitemapPaths(env) {
     if (!STATE_SLUG[r.state] || !citySlug(r.city) || !PRACTICE[r.ct]) continue;
     add(spCount, `${r.state}|${r.ct}`, r.n); add(cpCount, `${r.state}|${citySlug(r.city)}|${r.ct}`, r.n);
   }
-  const out = Object.keys(TOPICS).map((t) => `/${t}`);
+  const out = [];
+  for (const t of Object.values(TOPICS)) {
+    out.push(topicPath(t));
+    try { const { byState } = await topicFirms(env, t); for (const [s, n] of Object.entries(byState)) if (n >= MIN_INDEXABLE) out.push(topicPath(t, s)); } catch (err) { console.error('sitemap: states of a topic left out', t.slug, err); }
+  }
   for (const [s, n] of states) if (n >= MIN_INDEXABLE) out.push(hubPath({ state: s }));
   for (const [k, n] of spCount) { if (n >= MIN_INDEXABLE) { const [state, practice] = k.split('|'); out.push(hubPath({ state, practice })); } }
   for (const [k, n] of cities) { if (n >= MIN_INDEXABLE) { const [state, city] = k.split('|'); out.push(hubPath({ state, city })); } }

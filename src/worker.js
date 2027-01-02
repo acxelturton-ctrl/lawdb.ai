@@ -38,7 +38,7 @@ import { firmSitemap } from './routes/firm-sitemap.js';
 import { hubPage, hubSitemap } from './routes/hub-page.js';
 import { parseHubPath } from './lib/hubs.js';
 import { topicPage } from './routes/topic-page.js';
-import { topicOfPath } from './topics/index.js';
+import { parseTopicPath } from './topics/index.js';
 import { lawyerSitemap } from './routes/lawyer-sitemap.js';
 import { lawyerPage } from './routes/lawyer-page.js';
 import * as social from './routes/social.js';
@@ -319,7 +319,7 @@ export default {
         if (path === '/google2ac42884da01fc7b.html') return new Response('google-site-verification: google2ac42884da01fc7b.html', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
         const moved = legacyRedirect(url); // old addresses go to the clean one, permanently
         if (moved) return moved;
-        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : topicOfPath(path) ? topicPage : path === '/new-firms' ? newFirmsPage : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path === '/sitemap-hubs.xml' ? hubSitemap : path === '/sitemap-lawyers.xml' ? lawyerSitemap : path.startsWith('/lawyers/') ? lawyerPage : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') ? firmPage : isFirmRoot(path) ? firmPage : parseHubPath(path) ? hubPage : dyn.page);
+        const handler = DATA_FILES[path] || (path === '/report-listing' ? reportPage : path === '/news' ? newsPage : parseTopicPath(path) ? topicPage : path === '/new-firms' ? newFirmsPage : path === '/jobs' || path.startsWith('/jobs/') ? jobs.jobsPage : path === '/sitemap-jobs.xml' ? jobs.jobsSitemap : path === '/sitemap-news.xml' ? storySitemap : path === '/sitemap-firms.xml' ? firmSitemap : path === '/sitemap-hubs.xml' ? hubSitemap : path === '/sitemap-lawyers.xml' ? lawyerSitemap : path.startsWith('/lawyers/') ? lawyerPage : path.startsWith('/news/') ? storyPage : path.startsWith('/img/') ? serveImage : path.startsWith('/firms/') ? firmPage : isFirmRoot(path) ? firmPage : parseHubPath(path) ? hubPage : dyn.page);
         return await handler({ request, env, ctx });
       }
       const method = request.method === 'HEAD' ? 'GET' : request.method;

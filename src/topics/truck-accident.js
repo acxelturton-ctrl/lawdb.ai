@@ -7,12 +7,14 @@ const cfr = (s) => [`49 CFR ${s}`, `https://www.ecfr.gov/current/title-49/sectio
 export default {
   slug: 'truck-accident-lawyers',
   name: 'Truck accident lawyers',
+  storyLink: 'What a truck crash leaves behind, and what to save first',
+  more: ['What to save after a truck crash', 'Eight things on the truck worth a photograph, and the dates after which the company may throw its records away.'],
   linkText: 'Truck accident lawyers, and what to save first',
   parent: ['Personal injury', '/personal-injury-lawyers'],
-  title: 'Truck Accident Lawyers by State, and What to Save First | LawDB.ai',
-  description: 'Law firms that write about truck crashes, by state. Plus a clock that shows when the trucking company may throw its records away, your state’s deadline, and what to ask a lawyer.',
+  title: 'Truck Accident Lawyers: Find a Firm by State | LawDB.ai',
+  description: 'Find a law firm in your state that writes about truck crashes. See what to photograph first and when the company may throw its records away.',
   image: '/images/topics/truck-accident.jpg',
-  checked: 'January 2, 2027',
+  checked: 'January 2, 2027', checkedIso: '2027-01-02',
   lede: 'After a truck crash, the best evidence usually sits with the trucking company, and the rules let it throw most of that away on a schedule. Here is what to save first, and the law firms near you that write about these cases.',
 
   // which firms belong here: injury firms with their own articles on the subject (src/lib/topic-firms.js)

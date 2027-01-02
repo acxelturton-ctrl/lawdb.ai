@@ -1,7 +1,7 @@
 // The pages about one kind of case (src/render/topic-page.js): numbered notes one at a time, the firm list by state, and the evidence dates.
 (function () {
   var root = document.querySelector('.tp'); if (!root) return;
-  var $ = function (id) { return document.getElementById(id); }, data = JSON.parse($('tp-data').textContent);
+  var $ = function (id) { return document.getElementById(id); }, base = '/' + root.getAttribute('data-topic');
 
   // the drawing
   var dots = [].slice.call(root.querySelectorAll('.tp-dot')), notes = [].slice.call(root.querySelectorAll('.tp-points > li'));
@@ -27,20 +27,24 @@
   }
   trim();
 
-  // the state, shared by the three menus
-  var picks = [$('tp-state'), $('tp-state2'), $('tp-state3')], turn = 0;
-  function setState(s, go) {
+  // the top menu goes to the state's own page
+  var go = $('tp-go');
+  if (go) go.addEventListener('change', function () { go.form.submit(); });
+  if (!$('tp-data')) return;
+  var data = JSON.parse($('tp-data').textContent);
+  $('tp-state').form.addEventListener('submit', function (e) { var s = $('tp-state').value; e.preventDefault(); if (s) location.href = base + '/' + data.slugs[s]; else $('firms').scrollIntoView(); });
+
+  // the two menus further down change the page in place
+  var picks = [$('tp-state2'), $('tp-state3')], turn = 0;
+  function setState(s) {
     picks.forEach(function (p) { p.value = s; });
     $('tp-in').textContent = s ? ' in ' + data.names[s] : ''; $('tp-rules').innerHTML = s ? data.rules[s] : '';
-    var mine = ++turn, list = $('tp-firms'), q = s ? '?state=' + s : ''; list.classList.add('wait');
-    fetch('/' + root.getAttribute('data-topic') + '?partial=1' + (s ? '&state=' + s : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    var mine = ++turn, list = $('tp-firms'); list.classList.add('wait');
+    fetch(base + '?partial=1' + (s ? '&state=' + s : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       if (mine !== turn) return; list.innerHTML = d.html; $('tp-line').innerHTML = d.line; trim(); list.classList.remove('wait');
-      try { history.replaceState(null, '', location.pathname + q); } catch (e) {}
-      if (go) $('firms').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    }).catch(function () { if (mine === turn) location.href = location.pathname + q + '#firms'; });
+    }).catch(function () { if (mine === turn) location.href = s ? base + '/' + data.slugs[s] : base; });
   }
-  picks[1].addEventListener('change', function () { setState(this.value); }); picks[2].addEventListener('change', function () { setState(this.value); });
-  picks[0].form.addEventListener('submit', function (e) { e.preventDefault(); setState(picks[0].value, true); });
+  picks.forEach(function (p) { p.addEventListener('change', function () { setState(this.value); }); });
 
   // the evidence clock: whole days, in the reader's own calendar
   var day = $('tp-day'); if (!day) return; day.parentNode.hidden = false;
